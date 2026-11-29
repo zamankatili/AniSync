@@ -19,7 +19,7 @@ export function useTasteProfile() {
   );
 
   const signature = useMemo(() => tasteSignature(weights), [weights]);
-  const keys = useMemo(() => topTasteKeys(weights), [weights]);
+  const keys = useMemo(() => topTasteKeys(weights, 10), [weights]);
 
   return { weights, signature, keys, hasSignal: keys.length > 0 };
 }

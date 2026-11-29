@@ -81,6 +81,55 @@ export function scoreGenres(genres: string[], weights: TasteWeights): number {
   return score;
 }
 
+/** Profil eşleştirmesi için gereken en küçük, herkese açık alan kümesi. */
+export interface TasteMatchProfile {
+  uid: string;
+  name?: string;
+  handle?: string;
+  avatarSeed?: string;
+  photoURL?: string;
+  bio?: string;
+  favoriteGenres?: string[] | null;
+}
+
+export interface TasteMatch extends TasteMatchProfile {
+  /** İki profilde de bulunan kanonik türler; önem sırasına göre. */
+  sharedKeys: string[];
+  /** Zevk ağırlıklarının toplamı; yüzde değil, ham eşleşme skoru. */
+  score: number;
+}
+
+export function findTasteMatches(
+  profiles: TasteMatchProfile[],
+  selfUid: string | null | undefined,
+  weights: TasteWeights,
+  limit = 8,
+): TasteMatch[] {
+  return profiles
+    .filter((profile) => profile.uid && profile.uid !== selfUid)
+    .map((profile) => {
+      const keys = Array.from(
+        new Set((profile.favoriteGenres ?? []).map(normalizeGenreKey).filter(Boolean)),
+      );
+      const sharedKeys = keys
+        .filter((key) => (weights[key] ?? 0) > 0)
+        .sort((a, b) => (weights[b] ?? 0) - (weights[a] ?? 0) || a.localeCompare(b));
+      return {
+        ...profile,
+        sharedKeys,
+        score: sharedKeys.reduce((sum, key) => sum + (weights[key] ?? 0), 0),
+      };
+    })
+    .filter((match) => match.sharedKeys.length > 0)
+    .sort(
+      (a, b) =>
+        b.score - a.score ||
+        b.sharedKeys.length - a.sharedKeys.length ||
+        (a.handle || a.name || '').localeCompare(b.handle || b.name || ''),
+    )
+    .slice(0, limit);
+}
+
 export interface RankedItem<T> {
   item: T;
   score: number;

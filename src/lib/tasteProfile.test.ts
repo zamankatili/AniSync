@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { localizeGenre, normalizeGenreKey, genresMatch } from './genreNames';
+import { genreAliasesFor, localizeGenre, normalizeGenreKey, genresMatch } from './genreNames';
 import {
   buildTasteWeights,
+  findTasteMatches,
   pickDiverse,
   rankByTaste,
   scoreGenres,
@@ -21,6 +22,9 @@ describe('taste profile', () => {
     expect(localizeGenre('dark fantasy', 'tr')).toBe('Karanlık Fantazi');
     expect(localizeGenre('Aksiyon', 'en')).toBe('Action');
     expect(localizeGenre('Fantezi', 'fr')).toBe('Fantastique');
+    expect(genreAliasesFor('Action')).toEqual(
+      expect.arrayContaining(['Action', 'Aksiyon', 'aksiyon']),
+    );
   });
 
   it('weights explicit favorites above completed and watching items', () => {
@@ -68,5 +72,23 @@ describe('taste profile', () => {
     expect(picked).toHaveLength(3);
     expect(picked[0]).toBe('a2');
     expect(new Set(picked).size).toBe(3);
+  });
+
+  it('matches public profiles by canonical shared genres without percentages', () => {
+    const weights = buildTasteWeights({ favoriteGenres: ['Aksiyon', 'Fantasy'] });
+    const matches = findTasteMatches(
+      [
+        { uid: 'me', favoriteGenres: ['Action'] },
+        { uid: 'u1', favoriteGenres: ['Action', 'Fantasy'] },
+        { uid: 'u2', favoriteGenres: ['Aksiyon'] },
+        { uid: 'u3', favoriteGenres: ['Horror'] },
+      ],
+      'me',
+      weights,
+    );
+
+    expect(matches.map((m) => m.uid)).toEqual(['u1', 'u2']);
+    expect(matches[0].sharedKeys).toEqual(['action', 'fantasy']);
+    expect(matches[0].score).toBe(6);
   });
 });

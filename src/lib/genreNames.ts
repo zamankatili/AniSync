@@ -132,6 +132,21 @@ export function genresMatch(a: string, b: string): boolean {
   return keyA.length > 0 && keyA === keyB;
 }
 
+/**
+ * Aynı kanonik türün Firestore'da görülebilecek tüm yazımları.
+ * Profiller genelde AniList adı (`Action`) tutar; eski kayıtlar Türkçe
+ * (`Aksiyon`) olabilir. Sorgu bu yüzden varyantların tamamını arar.
+ */
+export function genreAliasesFor(name: string): string[] {
+  const entry = GENRE_ENTRY_BY_KEY[normalizeGenreKey(name)];
+  if (!entry) return [name].filter(Boolean);
+  const aliases = new Set<string>([entry.en, entry.tr]);
+  Object.entries(GENRE_MAP).forEach(([alias, value]) => {
+    if (value === entry) aliases.add(alias);
+  });
+  return Array.from(aliases);
+}
+
 /** Tek tür adını geçerli dile çevirir; bilinmiyorsa orijinali döner. */
 export function localizeGenre(name: string, lang?: string): string {
   if (!name) return name;

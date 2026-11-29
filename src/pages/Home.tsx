@@ -18,6 +18,7 @@ import { OtakuLevelBadge } from '../components/OtakuLevelBadge';
 import { DailyPromptCard } from '../components/DailyPromptCard';
 import { DailyPickModal } from '../components/DailyPickModal';
 import { UnifiedRecommendationHub } from '../components/UnifiedRecommendationHub';
+import { TasteMatchSection } from '../components/TasteMatchSection';
 
 import { MemeZone } from '../components/MemeZone';
 import { RecentActivityFeed } from '../components/RecentActivityFeed';
@@ -329,6 +330,9 @@ export const Home = () => {
 
             {/* Zevke göre öneri, küratör seçkisi ve rastgele keşif */}
             <UnifiedRecommendationHub />
+
+            {/* Aynı türleri seçen herkese açık profiller */}
+            <TasteMatchSection />
 
           </motion.div>
         ) : activeTab === 'activity' ? (
