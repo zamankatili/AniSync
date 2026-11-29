@@ -56,7 +56,6 @@ export const CreateWatchPartyModal: React.FC<CreateWatchPartyModalProps> = ({
   const [animeImage, setAnimeImage] = useState('');
   const [category, setCategory] = useState<'fragman' | 'sezon-ozel' | 'amv' | 'bolum-tartisma'>('fragman');
   const [isLocked, setIsLocked] = useState(false);
-  const [isPrivate, setIsPrivate] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -104,8 +103,7 @@ export const CreateWatchPartyModal: React.FC<CreateWatchPartyModalProps> = ({
         animeImage: animeImage.trim() || FALLBACK_ANIME_COVER,
         videoUrl: videoUrl.trim(),
         category,
-        isLocked,
-        isPrivate
+        isLocked
       }, currentUser);
 
       onClose();

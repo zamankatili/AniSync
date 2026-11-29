@@ -87,7 +87,8 @@ export const CommunityPulse: React.FC = () => {
           score: selectedAnime.score
         } : undefined
       });
-      addToast(t('watch_shared'), 'success');
+      if (currentUser) addToast(t('watch_shared'), 'success');
+      else addToast(t('local_only_toast'), 'info');
     } else if (createType === 'review') {
       addForumPost({
         title: selectedAnime ? t('review_title_with_score', { title: selectedAnime.title_english || selectedAnime.title, score: userScore }) : t('anime_review_title'),
@@ -103,7 +104,8 @@ export const CommunityPulse: React.FC = () => {
           score: userScore
         } : undefined
       });
-      addToast(t('review_shared'), 'success');
+      if (currentUser) addToast(t('review_shared'), 'success');
+      else addToast(t('local_only_toast'), 'info');
     } else if (createType === 'collection') {
       const chosenList = userNamedLists.find(l => l.id === selectedListId) || userNamedLists[0];
       const listAnimes = watchlist
@@ -130,7 +132,8 @@ export const CommunityPulse: React.FC = () => {
           }))
         }
       });
-      addToast(t('collection_shared'), 'success');
+      if (currentUser) addToast(t('collection_shared'), 'success');
+      else addToast(t('local_only_toast'), 'info');
     } else {
       addForumPost({
         title: postTitle || t('community_post'),
@@ -140,7 +143,8 @@ export const CommunityPulse: React.FC = () => {
         category: 'Discussion',
         type: 'discussion'
       });
-      addToast(t('post_shared_success'), 'success');
+      if (currentUser) addToast(t('post_shared_success'), 'success');
+      else addToast(t('local_only_toast'), 'info');
     }
 
     // Reset Form

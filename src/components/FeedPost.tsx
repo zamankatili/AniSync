@@ -106,7 +106,11 @@ export const FeedPost: React.FC<FeedPostProps> = ({ post, index }) => {
                   post.author.uid && "cursor-pointer hover:text-rose-500 transition-colors"
                 )}
               >{post.author.name}</h4>
-              {post.author.isFriend && <span className="bg-rose-600 text-white text-[10px] px-2 py-0.5 font-black uppercase tracking-wider border border-rose-600">{t('following_badge')}</span>}
+              {post.isLocal && (
+                <span className="border border-amber-400 bg-amber-400/10 px-2 py-0.5 text-[9px] font-black uppercase tracking-wider text-amber-400">
+                  {t('local_only_badge')}
+                </span>
+              )}
               <span className="text-xs text-neutral-500 font-bold uppercase tracking-wider">
                 • {post.createdAt ? formatRelativeTime(post.createdAt) : t('just_now')}
               </span>
@@ -255,6 +259,11 @@ export const FeedPost: React.FC<FeedPostProps> = ({ post, index }) => {
                         <div className="flex-1 bg-black p-3 border-2 border-white/20">
                           <div className="flex items-center gap-2 mb-1">
                             <span className="font-black text-white text-xs uppercase tracking-widest">{comment.author.name}</span>
+                            {comment.isLocal && (
+                              <span className="border border-amber-400 bg-amber-400/10 px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wider text-amber-400">
+                                {t('local_only_badge')}
+                              </span>
+                            )}
                             <span className="text-[10px] text-neutral-500 font-bold uppercase tracking-wider">• {comment.createdAt ? formatRelativeTime(comment.createdAt) : t('just_now')}</span>
                           </div>
                           <p className="text-neutral-300 text-xs font-bold uppercase tracking-wide leading-relaxed whitespace-pre-wrap">{comment.content}</p>
@@ -290,7 +299,7 @@ export const FeedPost: React.FC<FeedPostProps> = ({ post, index }) => {
                     disabled={!commentText.trim()}
                     className="bg-white text-black border-2 border-white font-black uppercase px-6 py-3 tracking-widest hover:bg-black hover:text-white transition-all disabled:opacity-50"
                   >
-                    YANITLA
+                    {t('reply_action')}
                   </button>
                 </form>
               </motion.div>

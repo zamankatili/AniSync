@@ -208,7 +208,14 @@ service cloud.firestore {
     match /customLists/{id} {
       allow read: if true;
       allow create: if canWrite() && request.resource.data.creatorId == request.auth.uid;
-      allow update, delete: if isAdmin() || (isSignedIn() && resource.data.creatorId == request.auth.uid);
+      allow update, delete: if isAdmin()
+        || (isSignedIn() && resource.data.creatorId == request.auth.uid)
+        // Diğer üyeler yalnız oy alanlarını değiştirebilir; liste içeriği sahibine kapalı.
+        || (canWrite()
+            && resource.data.creatorId != request.auth.uid
+            && affectedKeys().hasOnly(['upvotes', 'votedBy'])
+            && request.resource.data.upvotes is int
+            && request.resource.data.votedBy is list);
     }
 
     // ─── Sosyal akış ───────────────────────────────────────────
@@ -291,7 +298,11 @@ service cloud.firestore {
 
     // ─── İzleme partisi odaları ────────────────────────────────
     match /watchPartyRooms/{id} {
-      allow read: if true;
+      // `isPrivate` alanı UI'da açılmıyor; yine de gelecekte yanlışlıkla true
+      // yazılırsa oda yalnız host/admin tarafından okunabilir.
+      allow read: if resource.data.get('isPrivate', false) != true
+        || isAdmin()
+        || (isSignedIn() && resource.data.hostId == request.auth.uid);
       allow create: if canWrite() && request.resource.data.hostId == request.auth.uid;
       // Oynatma senkronu: host/admin her alanı; diğer imzalı kullanıcılar yalnız
       // kilit açıkken oynatma zamanını değiştirebilir. videoId/title/lock host'a kapalıdır.
@@ -306,13 +317,17 @@ service cloud.firestore {
       allow delete: if isAdmin() || (isSignedIn() && resource.data.hostId == request.auth.uid);
 
       match /messages/{mid} {
-        allow read: if true;
+        allow read: if get(/databases/$(database)/documents/watchPartyRooms/$(id)).data.get('isPrivate', false) != true
+          || isAdmin()
+          || (isSignedIn() && get(/databases/$(database)/documents/watchPartyRooms/$(id)).data.hostId == request.auth.uid);
         allow create: if canWrite() && request.resource.data.uid == request.auth.uid
           && request.resource.data.text.size() <= 500;
         allow delete: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
       }
       match /reactions/{rid} {
-        allow read: if true;
+        allow read: if get(/databases/$(database)/documents/watchPartyRooms/$(id)).data.get('isPrivate', false) != true
+          || isAdmin()
+          || (isSignedIn() && get(/databases/$(database)/documents/watchPartyRooms/$(id)).data.hostId == request.auth.uid);
         allow create: if canWrite() && request.resource.data.uid == request.auth.uid;
         allow delete: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
       }

@@ -146,7 +146,7 @@ export const SocialFeedSection: React.FC = () => {
       animeId: selectedAnime.mal_id,
       animeTitle: selectedAnime.title,
       animeImage: selectedAnime.image_url,
-      episodeNote: episodeNote.trim() || 'İzleme Güncellemesi',
+      episodeNote: episodeNote.trim() || t('social_feed_default_note'),
       rating,
       reviewText: reviewText.trim(),
       likes: 0,
@@ -164,26 +164,21 @@ export const SocialFeedSection: React.FC = () => {
       setRating(9);
     } catch (err) {
       console.error('Error posting social feed:', err);
-      // Optimistic local add
-      setPosts(prev => [{
-        id: 'local_' + Date.now(),
-        ...postPayload,
-        createdAt: new Date().toISOString()
-      } as SocialFeedPost, ...prev]);
-      addToast(t('social_feed_posted'), 'success');
-      setSelectedAnime(null);
-      setEpisodeNote('');
-      setReviewText('');
+      // Yerel sahte gönderi eklenmiyor: yeniden denemek için form korunur.
+      addToast(t('social_feed_post_failed'), 'error');
     } finally {
       setIsPosting(false);
     }
   };
 
-  // Toggle Like on Feed Post (yalnızca giriş yapmış kullanıcılar Firestore'a yazar; misafirler yerel)
+  // Beğeni gerçek topluluk sinyali olduğu için yalnız giriş yapmış kullanıcılar yazabilir.
   const handleToggleLike = async (post: SocialFeedPost) => {
-    const uid = currentUser?.uid;
-    const localUid = uid ?? 'guest_user';
-    const isLiked = post.likedBy?.includes(localUid);
+    if (!currentUser) {
+      addToast(t('login_required'), 'info');
+      return;
+    }
+    const uid = currentUser.uid;
+    const isLiked = post.likedBy?.includes(uid);
 
     // Optimistic UI update
     setPosts(prev => prev.map(p => {
@@ -191,13 +186,12 @@ export const SocialFeedSection: React.FC = () => {
         return {
           ...p,
           likes: isLiked ? Math.max(0, p.likes - 1) : p.likes + 1,
-          likedBy: isLiked ? p.likedBy?.filter(id => id !== localUid) : [...(p.likedBy || []), localUid]
+          likedBy: isLiked ? p.likedBy?.filter(id => id !== uid) : [...(p.likedBy || []), uid]
         };
       }
       return p;
     }));
 
-    if (!uid) return; // Misafir beğenisi yalnızca yerel
     try {
       const postRef = doc(db, 'socialFeed', post.id);
       if (isLiked) {

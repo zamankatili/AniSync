@@ -227,7 +227,12 @@ export const AdminPage: React.FC = () => {
     } catch { addToast(t('admin_action_failed', { defaultValue: 'Silinemedi' }), 'error'); } finally { setBusy(false); }
   };
 
-  const ALLOWED_REPORT_TARGETS = new Set(['socialFeed', 'globalChat', 'animeComments', 'forumPosts', 'recentActivities', 'sharedLives', 'customLists']);
+  // `users` kasıtlı olarak yok: rapor üzerinden kullanıcı dokümanı silinmez.
+  const ALLOWED_REPORT_TARGETS = new Set([
+    'socialFeed', 'globalChat', 'animeComments', 'forumPosts', 'recentActivities',
+    'sharedLives', 'customLists', 'animeReviews', 'chatRooms', 'roomRequests',
+    'watchPartyRooms', 'polls',
+  ]);
 
   const deleteTarget = async (row: ReportRow) => {
     if (!row.targetPath) return;

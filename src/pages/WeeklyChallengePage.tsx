@@ -27,7 +27,7 @@ import {
 export const WeeklyChallengePage: React.FC = () => {
   const navigate = useNavigate();
   const { addToast } = useToastStore();
-  const { addForumPost, userProfile } = useAppStore();
+  const { addForumPost, userProfile, currentUser } = useAppStore();
   const { t } = useAppTranslation();
 
   const {
@@ -73,7 +73,8 @@ export const WeeklyChallengePage: React.FC = () => {
         addToast(t('challenge_wrong_answer_note'), 'info');
       }
     } else {
-      addToast(t('challenge_saved_community', { xp: res.xpEarned }), 'success');
+      if (currentUser) addToast(t('challenge_saved_community', { xp: res.xpEarned }), 'success');
+      else addToast(t('challenge_saved_local', { xp: res.xpEarned }), 'info');
     }
   };
 

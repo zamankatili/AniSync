@@ -63,8 +63,28 @@ export const ReportButton: React.FC<Props> = ({ target, className, compact }) =>
     }
   };
 
-  const reasonLabel = (r: typeof REASON_KEYS[number]) =>
-    t(`report_reason_${r}`, { defaultValue: ({ spam: 'Spam', harassment: 'Taciz', hate: 'Nefret söylemi', misinformation: 'Yanlış bilgi', other: 'Diğer' } as any)[r] });
+  const reasonLabel = (r: typeof REASON_KEYS[number]) => t(`report_reason_${r}`);
+
+  // Kurallar reports.create için auth.uid istiyor; misafire çalışmayan bir buton göstermek yerine
+  // giriş davetini açıkça yazıyoruz.
+  if (!currentUser) {
+    return (
+      <button
+        type="button"
+        disabled
+        aria-label={t('report_login_required')}
+        title={t('report_login_required')}
+        className={cn(
+          'inline-flex cursor-not-allowed items-center gap-1 text-neutral-600 opacity-50',
+          compact ? 'text-[9px] font-black uppercase' : 'text-[10px] font-bold uppercase',
+          className
+        )}
+      >
+        <Flag size={compact ? 10 : 12} />
+        {compact ? '' : t('report')}
+      </button>
+    );
+  }
 
   return (
     <>

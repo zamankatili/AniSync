@@ -1,5 +1,5 @@
 ﻿import React, { createContext, useContext, useState, useEffect, useRef, ReactNode } from 'react';
-import { WatchlistItem, WatchStatus, Anime, ForumPost, Friend, UserProfile, UserNamedList } from '../types';
+import { WatchlistItem, WatchStatus, Anime, ForumPost, UserProfile, UserNamedList } from '../types';
 import { auth, googleProvider, db } from '../firebase';
 import { useDailyPoll } from '../hooks/useDailyPoll';
 import { onAuthStateChanged, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, User, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, updateProfile, getAdditionalUserInfo } from 'firebase/auth';
@@ -40,7 +40,6 @@ interface AppState {
   loadMoreForumPosts: () => Promise<void>;
   addForumPost: (post: Omit<ForumPost, 'id' | 'createdAt' | 'author'>) => void;
   deletePost: (postId: string) => void;
-  friends: Friend[];
   toggleLike: (postId: string) => void;
   addComment: (postId: string, content: string) => void;
   userProfile: UserProfile;
@@ -140,7 +139,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const forumLastDocRef = useRef<QueryDocumentSnapshot | null>(null);
   /** Canlı penceredeki kimlikler; eski sayfaları merge ederken ayırt etmek için. */
   const forumLiveIdsRef = useRef<Set<string>>(new Set());
-  const [friends] = useState<Friend[]>([]);
+  /** Hesap değişiminde cihazdaki zevk profilini bir önceki kişiden taşımamak için. */
+  const previousUidRef = useRef<string | null | undefined>(undefined);
 
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [uid, setUid] = useState<string | null>(null);
@@ -232,15 +232,34 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   // listener sızar. Listener ayrı effect'te uid'e bağlıdır.
   useEffect(() => {
     const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
+      const nextUid = user?.uid ?? null;
+      // `undefined` yalnızca ilk callback'i gösterir; ilk açılışta yerel profil
+      // korunur, gerçek hesap geçişlerinde ise önceki kişinin verisi silinir.
+      const accountChanged = previousUidRef.current !== undefined && previousUidRef.current !== nextUid;
+
+      if (accountChanged) {
+        try {
+          localStorage.removeItem('anisync_user_taste_dna');
+        } catch {
+          // localStorage kapalıysa yoksay
+        }
+      }
+      previousUidRef.current = nextUid;
+
       setCurrentUser(user);
-      setUid(user?.uid ?? null);
+      setUid(nextUid);
       setAuthLoading(false);
       if (user) {
-        setUserProfile(prev => ({
-          ...prev,
-          name: user.displayName || prev.name,
-          handle: user.email?.split('@')[0] || prev.handle,
-        }));
+        setUserProfile(prev => {
+          const base = accountChanged
+            ? { ...DEFAULT_GUEST_PROFILE, joinYear: new Date().getFullYear() }
+            : prev;
+          return {
+            ...base,
+            name: user.displayName || base.name,
+            handle: user.email?.split('@')[0] || base.handle,
+          };
+        });
       } else {
         // Çıkış: kişisel veriyi state'ten ve cihazdan temizle (paylaşılan cihaz).
         setWatchlist([]);
@@ -272,20 +291,34 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       photoURL: user.photoURL || null,
     }, { merge: true }).catch((err) => console.warn('Profile sync failed:', err));
 
-    // Rol ve ban alanlarını canlı dinle: ban anında yazma kapanır, kullanıcı bilgilendirilir.
-    // İstemci bu alanları yazamaz (firestore.rules) — yalnız okur.
+    // Rol/ban (istemci yazamaz) ve zevk profili alanlarını canlı dinle.
+    // Zevk alanları eksikse yerel değeri koru; kullanıcı yeni girişte
+    // onboarding'de seçtiği türleri yeniden kaybetmesin.
     const unsubUserDoc = onSnapshot(doc(db, `users/${uid}`), (snap) => {
       if (!alive || !snap.exists()) return;
-      const data = snap.data() as { role?: unknown; banUntil?: unknown; banReason?: unknown };
+      const data = snap.data() as {
+        role?: unknown;
+        banUntil?: unknown;
+        banReason?: unknown;
+        favoriteGenres?: unknown;
+        bio?: unknown;
+      };
       const role =
         data.role === 'admin' || data.role === 'moderator' || data.role === 'user'
           ? data.role
           : undefined;
+      const favoriteGenres = Array.isArray(data.favoriteGenres)
+        ? data.favoriteGenres.filter((genre): genre is string => typeof genre === 'string')
+        : undefined;
+      const bio = typeof data.bio === 'string' ? data.bio : undefined;
+
       setUserProfile(prev => ({
         ...prev,
         role,
         banUntil: typeof data.banUntil === 'number' ? data.banUntil : 0,
         banReason: typeof data.banReason === 'string' ? data.banReason : '',
+        ...(favoriteGenres !== undefined ? { favoriteGenres } : {}),
+        ...(bio !== undefined ? { bio } : {}),
       }));
     }, (err) => {
       console.warn('User doc listener error:', err);
@@ -771,7 +804,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       author: {
         name: currentUser?.displayName || userProfile.name,
         avatar: resolveAvatar(currentUser?.photoURL, userProfile.avatarSeed),
-        isFriend: true,
         uid: currentUser?.uid
       },
       id: Math.random().toString(36).substr(2, 9),
@@ -779,6 +811,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       likedBy: [],
       comments: []
     };
+    // Misafir gönderisi yalnız bu cihazda yaşar; arayüz bunu açıkça etiketler.
+    if (!currentUser) newPost.isLocal = true;
     if (!currentUser) {
       setForumPosts([newPost, ...forumPosts]);
     } else {
@@ -792,11 +826,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     if (!post) return;
     
     if (!currentUser) {
-      setForumPosts(prev => prev.map(p => p.id === postId ? {
-        ...p,
-        likes: p.isLikedByMe ? p.likes - 1 : p.likes + 1,
-        isLikedByMe: !p.isLikedByMe
-      } : p));
+      // Misafir beğenisi gerçek bir topluluk sinyali değil; sayaç şişirmeyelim.
+      addToast(i18n.t('login_required'), 'info');
       return;
     }
     
@@ -847,12 +878,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       id: Math.random().toString(36).substring(2, 9),
       author: {
         name: currentUser?.displayName || userProfile.name,
-        avatar: resolveAvatar(currentUser?.photoURL, userProfile.avatarSeed),
-        isFriend: true
+        avatar: resolveAvatar(currentUser?.photoURL, userProfile.avatarSeed)
       },
       content,
       createdAt: new Date().toISOString(),
-      likes: 0
+      likes: 0,
+      ...(!currentUser ? { isLocal: true } : {})
     };
     
     if (!currentUser) {
@@ -879,7 +910,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     <AppContext.Provider value={{
       watchlist, addToWatchlist, updateWatchlistItem, incrementEpisode, decrementEpisode, setEpisodeCount, importWatchlistItems, removeFromWatchlist,
       userNamedLists, createUserNamedList, updateUserNamedList, deleteUserNamedList, toggleAnimeInNamedList,
-      forumPosts, forumHasMore, forumMoreLoading, loadMoreForumPosts, addForumPost, deletePost, friends, toggleLike, addComment,
+      forumPosts, forumHasMore, forumMoreLoading, loadMoreForumPosts, addForumPost, deletePost, toggleLike, addComment,
       userProfile, updateUserProfile, currentUser, authLoading, loginWithGoogle, loginWithEmail, registerWithEmail, resetPassword, logout,
       activePoll
     }}>

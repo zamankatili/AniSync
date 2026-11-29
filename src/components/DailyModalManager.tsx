@@ -18,7 +18,7 @@ import { useLocation } from 'react-router-dom';
  * manuel butonlarla istendiğinde her zaman açılabilir. Admin sayfasında açmaz.
  */
 export const DailyModalManager = () => {
-  const { activePoll, currentUser, authLoading } = useAppStore();
+  const { activePoll, currentUser, authLoading, userProfile } = useAppStore();
   const { getDayProgress, selectDay } = useWeeklyChallengeStore();
   const location = useLocation();
 
@@ -58,8 +58,12 @@ export const DailyModalManager = () => {
         setWhich('challenge');
         return;
       }
-      // 3) Otaku DNA (hiç yapılmadıysa)
-      if (!localStorage.getItem('anisync_user_taste_dna')) {
+      // 3) Otaku DNA (gerçek bir zevk profili yoksa). Hesaplı kullanıcıda
+      // `favoriteGenres` uzak profilden gelir; misafirde anket sonucu cihazda durur.
+      const hasTasteProfile =
+        (userProfile.favoriteGenres?.length ?? 0) >= 2 ||
+        !!localStorage.getItem('anisync_user_taste_dna');
+      if (!hasTasteProfile) {
         markShown(dailyKey);
         setWhich('taste');
       }
@@ -69,7 +73,7 @@ export const DailyModalManager = () => {
     const timer = window.setTimeout(() => void decide(), 4500);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activePoll, currentUser, authLoading, location.pathname]);
+  }, [activePoll, currentUser, authLoading, location.pathname, userProfile.favoriteGenres?.length]);
 
   if (which === 'poll') {
     return <DailyPollModal isOpen={true} onClose={() => setWhich('none')} />;

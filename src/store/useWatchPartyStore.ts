@@ -156,11 +156,10 @@ export const useWatchPartyStore = create<WatchPartyState>((set, get) => ({
       const docRef = await addDoc(collection(db, 'watchPartyRooms'), newRoom);
       return docRef.id;
     } catch (err) {
-      console.warn('Could not save to firestore, using local fallback room ID:', err);
-      const fallbackId = 'room-custom-' + Date.now();
-      const fullRoom = { id: fallbackId, ...newRoom };
-      set((st) => ({ rooms: [fullRoom, ...st.rooms], activeRoom: fullRoom }));
-      return fallbackId;
+      // Firestore'a yazılmayan oda için sahte ID üretmiyoruz; katılım yine
+      // var olmayan bir dokümanı dinlerdi. Modal dürüst hata göstersin.
+      console.warn('Could not save watch party room to Firestore:', err);
+      throw err;
     }
   },
 

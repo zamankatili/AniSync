@@ -12,6 +12,7 @@ import { useToastStore } from '../store/useToastStore';
 import { cn } from '../lib/utils';
 import { resolveAvatar, getDefaultAvatar } from '../lib/avatar';
 import { useAppTranslation } from '../hooks/useAppTranslation';
+import { ReportButton } from './ReportButton';
 
 export interface CommunityReview {
   id: string;
@@ -330,9 +331,20 @@ export const AnimeCommunityReviews: React.FC<AnimeCommunityReviewsProps> = ({
                     <span>{t('helpful', { count: rev.likes })}</span>
                   </button>
 
-                  <span className="text-[10px] text-neutral-500 font-bold uppercase">
-                    {t('verified_review')}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] text-neutral-500 font-bold uppercase">
+                      {t('verified_review')}
+                    </span>
+                    {currentUser?.uid !== rev.userId && (
+                      <ReportButton
+                        compact
+                        target={{
+                          targetPath: `animeReviews/${rev.animeId}/userReviews/${rev.userId}`,
+                          targetLabel: rev.blurb.slice(0, 80),
+                        }}
+                      />
+                    )}
+                  </div>
                 </div>
               </motion.div>
             );

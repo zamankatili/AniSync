@@ -37,12 +37,13 @@ export interface Comment {
   author: {
     name: string;
     avatar: string;
-    isFriend: boolean;
     uid?: string;
   };
   content: string;
   createdAt: string;
   likes: number;
+  /** Misafir yorumu yalnız bu cihazda tutulur; Firestore'a yazılmaz. */
+  isLocal?: boolean;
 }
 
 export type PostType = 'discussion' | 'recommendation' | 'list_share' | 'meme_share' | 'watch_status' | 'review';
@@ -52,7 +53,6 @@ export interface ForumPost {
   author: {
     name: string;
     avatar: string;
-    isFriend: boolean;
     uid?: string;
   };
   title: string;
@@ -64,6 +64,8 @@ export interface ForumPost {
   type: PostType;
   createdAt: string;
   isLikedByMe?: boolean;
+  /** Misafir gönderisi yalnız bu cihazda tutulur; Firestore'a yazılmaz. */
+  isLocal?: boolean;
   comments?: Comment[];
   memeUrl?: string;
   animeRef?: {
@@ -108,14 +110,6 @@ export interface SocialFeedPost {
   likes: number;
   likedBy?: string[];
   createdAt: any;
-}
-
-export interface Friend {
-  id: string;
-  name: string;
-  avatar: string;
-  lastOnline: string;
-  currentlyWatching?: string;
 }
 
 export interface CustomList {

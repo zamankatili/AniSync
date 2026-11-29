@@ -32,7 +32,7 @@ export const WeeklyChallengeWidget: React.FC<WeeklyChallengeWidgetProps> = ({
 }) => {
   const navigate = useNavigate();
   const { addToast } = useToastStore();
-  const { addForumPost } = useAppStore();
+  const { addForumPost, currentUser } = useAppStore();
   const { t } = useAppTranslation();
 
   const {
@@ -79,7 +79,8 @@ export const WeeklyChallengeWidget: React.FC<WeeklyChallengeWidgetProps> = ({
         addToast(t('challenge_wrong_answer_note'), 'info');
       }
     } else {
-      addToast(t('challenge_saved_community', { xp: result.xpEarned }), 'success');
+      if (currentUser) addToast(t('challenge_saved_community', { xp: result.xpEarned }), 'success');
+      else addToast(t('challenge_saved_local', { xp: result.xpEarned }), 'info');
     }
   };
 

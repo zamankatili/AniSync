@@ -253,7 +253,7 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
                   </span>
                   {msg.isLocal && (
                     <span className="border border-amber-400 bg-amber-400/10 px-1.5 py-0.5 text-[8px] font-black uppercase text-amber-400">
-                      {t('chat_local_room_badge')}
+                      {t('local_only_badge')}
                     </span>
                   )}
                   {mentionsMe && (
