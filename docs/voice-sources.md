@@ -1,11 +1,11 @@
 # Voice Duel — clip sources and attribution
 
-Last verified: **2026-11-14**
+Last verified: **2026-11-29**
 
 All clips used by **KİM BU KARAKTER? / VOICE DUEL** come from official
-channels only. As of 14 Nov 2026 the pool is Madoka-free and covers
-five popular series (Chainsaw Man, Jujutsu Kaisen, ONE PIECE,
-Demon Slayer, Naruto/Boruto).
+channels only. As of 29 Nov 2026 the pool is Madoka-free and covers eight
+series: Chainsaw Man, Jujutsu Kaisen, ONE PIECE, Demon Slayer,
+Naruto/Boruto, SPY × FAMILY, My Hero Academia and Attack on Titan.
 
 Official sourcing channels:
 
@@ -16,6 +16,8 @@ Official sourcing channels:
 - TOHO animation — <https://www.youtube.com/@TOHOanimation>
 - アニプレックス チャンネル — <https://www.youtube.com/@aniplexch>
 - Crunchyroll — <https://www.youtube.com/@Crunchyroll>
+- 進撃の巨人 - Attack on Titan Official — <https://www.youtube.com/@AttackonTitan_OfficialChannel>
+- ジャンプチャンネル — <https://www.youtube.com/@jumpchannel>
 
 Chainsaw Man clips remain from the official MAPPA campaign videos;
 the original Madoka Exedra clips were retired on 2026-11-14 by request
@@ -23,7 +25,11 @@ the original Madoka Exedra clips were retired on 2026-11-14 by request
 
 If you add a clip, verify it is published by an official rights holder
 and record it in the table below. YouTube IDs were verified via
-`/oembed` against the publisher channels on 2026-11-14.
+`/oembed` against the publisher channels on 2026-11-14 and 2026-11-29.
+Segments were checked against the available YouTube transcript/caption
+data where possible; official PVs without transcripts use their opening
+dialogue window (00:00–00:15). Crunchyroll Dubs and fan channels are not
+used as sources — only the Japanese rights-holder channels listed above.
 
 ## Clip inventory
 
@@ -50,10 +56,33 @@ and record it in the table below. YouTube IDs were verified via
 | `zenenin-naoya-pv` | Zenin Naoya | Jujutsu Kaisen | <https://www.youtube.com/watch?v=zVtYVDcYb_Q> | 00:00–00:15 | zor |
 | `kenjaku-pv` | Kenjaku | Jujutsu Kaisen | <https://www.youtube.com/watch?v=v4B0SHoPFYs> | 00:00–00:15 | zor |
 | `kochou-shinobu-pv` | Kochou Shinobu | Demon Slayer | <https://www.youtube.com/watch?v=ZRj8up3hkys> | 00:00–00:16 | zor |
+| `anya-forger-meet` | Anya Forger | SPY × FAMILY | <https://www.youtube.com/watch?v=yX9SGEfeBEw> | 00:00–00:15 | kolay |
+| `loid-forger-meet` | Loid Forger | SPY × FAMILY | <https://www.youtube.com/watch?v=fBaaqkmrJyE> | 00:00–00:18 | kolay |
+| `yor-forger-meet` | Yor Forger | SPY × FAMILY | <https://www.youtube.com/watch?v=GSZAjyfYpFg> | 00:00–00:15 | orta |
+| `deku-character-pv` | Izuku Midoriya | My Hero Academia | <https://www.youtube.com/watch?v=ryywX4MLlG0> | 00:04–00:18 | kolay |
+| `bakugo-character-pv` | Katsuki Bakugo | My Hero Academia | <https://www.youtube.com/watch?v=oY8-0Y5MKIM> | 00:00–00:18 | kolay |
+| `ochaco-mvp-voice` | Ochaco Uraraka | My Hero Academia | <https://www.youtube.com/watch?v=yBkeuY-RYBw> | 00:28–00:43 | orta |
+| `eren-monologue` | Eren Yeager | Attack on Titan | <https://www.youtube.com/watch?v=j1iXekIqMp0> | 00:04–00:19 | orta |
+| `mikasa-iconic-speech` | Mikasa Ackerman | Attack on Titan | <https://www.youtube.com/watch?v=IExKZwZRm5o> | 00:36–00:45 | kolay |
+| `armin-monologue` | Armin Arlert | Attack on Titan | <https://www.youtube.com/watch?v=iCc63IrPKUg> | 00:04–00:19 | orta |
+| `naruto-character-pv` | Naruto Uzumaki | Naruto / Boruto | <https://www.youtube.com/watch?v=CCawClrxLUI> | 00:00–00:15 | kolay |
+| `sasuke-character-pv` | Sasuke Uchiha | Naruto / Boruto | <https://www.youtube.com/watch?v=X2yVAfI-uqo> | 00:00–00:15 | orta |
+| `gaara-character-pv` | Gaara | Naruto / Boruto | <https://www.youtube.com/watch?v=FcuBBs2SxnY> | 00:00–00:15 | orta |
+
+## Publisher verification (2026-11-29)
+
+| Publisher | Verified clips | oEmbed author / channel |
+| --- | --- | --- |
+| TOHO animation チャンネル | Anya, Loid, Yor, Deku, Bakugo, Ochaco | `TOHO animation チャンネル` / <https://www.youtube.com/@TOHOanimation> |
+| 進撃の巨人 - Attack on Titan Official | Eren, Mikasa, Armin | `進撃の巨人 - Attack on Titan Official` / <https://www.youtube.com/@AttackonTitan_OfficialChannel> |
+| ジャンプチャンネル | Naruto, Sasuke, Gaara | `ジャンプチャンネル` / <https://www.youtube.com/@jumpchannel> |
+
+Rejected candidates: `VdZuvTKslRM` (fan channel `AttackOnTitanHunter`)
+and `rqKqIQaeT8c` (`Crunchyroll Dubs`, licensor-ish but not the Japanese
+official anime channel). Neither is used.
 
 ## Backlog (official-only)
 
-Not yet shipped — waiting on verifiable official videos for **Naruto**
-(proper character PVs), **Spy × Family**, **My Hero Academia** and
-**Attack on Titan**. Add them only with publisher-channel verification
-per the rules above; see `TODO.md` for the routine.
+No known gaps remain for the four most-requested series. Add future clips
+only with publisher-channel verification per the rules above; see
+`TODO.md` for the routine.

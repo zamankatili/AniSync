@@ -40,13 +40,25 @@ describe('voiceDuel getRound', () => {
     }
   });
 
-  it('documents at least three popular series from official sources', () => {
+  it('documents popular series from official sources', () => {
     const series = new Set(VOICE_CLIPS.map((clip) => clip.series));
     expect(series.has('Chainsaw Man')).toBe(true);
     expect(series.has('Jujutsu Kaisen')).toBe(true);
     expect(series.has('Demon Slayer: Kimetsu no Yaiba')).toBe(true);
+    expect(series.has('SPY × FAMILY')).toBe(true);
+    expect(series.has('My Hero Academia')).toBe(true);
+    expect(series.has('Attack on Titan')).toBe(true);
+    expect(series.has('Naruto / Boruto')).toBe(true);
     // Madoka çıkarıldı; Magica hiçbir şekilde geri gelmemeli.
     expect(series.has('Puella Magi Madoka Magica')).toBe(false);
     expect(series.has('Puella Magi Magia Exedra')).toBe(false);
+  });
+
+  it('includes named Naruto, Sasuke and Gaara clips instead of a generic Orochimaru-only pool', () => {
+    const names = new Set(VOICE_CLIPS.map((clip) => clip.name));
+    expect(names.has('Naruto Uzumaki')).toBe(true);
+    expect(names.has('Sasuke Uchiha')).toBe(true);
+    expect(names.has('Gaara')).toBe(true);
+    expect(VOICE_CLIPS.length).toBeGreaterThanOrEqual(30);
   });
 });
