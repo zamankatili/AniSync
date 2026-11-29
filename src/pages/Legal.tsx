@@ -34,7 +34,7 @@ export const LegalPage: React.FC<{ kind: LegalKind }> = ({ kind }) => {
         <div>
           <h1 className="text-3xl md:text-4xl font-black text-white uppercase tracking-tighter">{t(titleKey)}</h1>
           <p className="text-[10px] font-black uppercase tracking-widest text-neutral-500 mt-2">
-            {t('legal_updated')}: 11.11.2026
+            {t('legal_updated')}: 29.11.2026
           </p>
         </div>
       </header>

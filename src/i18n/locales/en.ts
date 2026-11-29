@@ -407,6 +407,8 @@ export default {
       "ai_why_this": "Why This Anime?",
       "ai_editor_note": "Editor's Note",
       "ai_pick_badge": "AI PICK",
+      "ai_powered_badge": "AI POWERED",
+      "ai_editor_badge": "EDITOR",
       "refresh_recs": "REFRESH PICKS",
       "analyzing": "ANALYZING...",
       "ai_rec_error": "Could not load AI recommendations.",
@@ -1901,7 +1903,7 @@ export default {
       "legal_privacy_h1": "What data do we store?",
       "legal_privacy_p1": "We store your email address, display name and profile image, plus your watchlist, ratings, posts, comments, poll choices and room messages as you use the app.",
       "legal_privacy_h2": "Where is the data kept?",
-      "legal_privacy_p2": "Authentication and database run on Google Firebase (Auth + Firestore); hosting runs on Vercel. We use no ad networks or third-party trackers. Language/theme preferences and your guest watchlist stay in your browser's localStorage.",
+      "legal_privacy_p2": "Authentication and database run on Google Firebase (Auth + Firestore); hosting runs on Vercel. We use no ad networks or third-party trackers. Language/theme preferences and your guest watchlist stay in your browser's localStorage. For the visit counter, one anonymous timestamp is stored per device per local day; the day history stays only in this browser.",
       "legal_privacy_h3": "Third-party sources",
       "legal_privacy_p3": "Anime and manga data comes from AniList and Jikan (MyAnimeList), book data from OpenLibrary, game data from Steam; videos are embedded from YouTube. Their own privacy policies apply. If a source is unavailable we never invent data.",
       "legal_privacy_h4": "Your rights and account deletion",
@@ -1956,6 +1958,18 @@ export default {
       "online_page_refresh": "Updates about every minute",
       "online_page_privacy_title": "Privacy",
       "online_page_privacy": "Guests are not tracked. Only the last-seen time of signed-in members is used.",
-      "online_page_today_desc": "The active-today count includes signed-in members whose last-seen record falls on your local day."
+      "online_page_today_desc": "The active-today count includes signed-in members whose last-seen record falls on your local day.",
+      "online_member_last_seen": "Last seen: {{time}}",
+      "site_visits_title": "VISIT COUNTER",
+      "site_visits_day": "Day",
+      "site_visits_week": "Week",
+      "site_visits_month": "Month",
+      "site_visits_year": "Year",
+      "site_visits_total": "Total",
+      "site_visits_source_community": "Community",
+      "site_visits_source_device": "This device",
+      "site_visits_community_desc": "Community counts are approximate; each device sends one anonymous record per local day. No identity is stored.",
+      "site_visits_device_desc": "Firestore is unavailable right now; only this device's local-day records are shown.",
+      "site_visits_details": "Details"
     }
 };

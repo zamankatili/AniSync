@@ -407,6 +407,8 @@ export default {
       "ai_why_this": "Pourquoi Cet Anime ?",
       "ai_editor_note": "Note de la rédaction",
       "ai_pick_badge": "CHOIX IA",
+      "ai_powered_badge": "ALIMENTÉ PAR IA",
+      "ai_editor_badge": "RÉDACTION",
       "refresh_recs": "ACTUALISER",
       "analyzing": "ANALYSE EN COURS...",
       "ai_rec_error": "Impossible de charger les suggestions IA.",
@@ -1901,7 +1903,7 @@ export default {
       "legal_privacy_h1": "Quelles données stockons-nous ?",
       "legal_privacy_p1": "Nous stockons ton adresse e-mail, ton nom affiché et ton image de profil, ainsi que ta liste de visionnage, tes notes, publications, commentaires, choix de sondage et messages de salle au fil de ton utilisation.",
       "legal_privacy_h2": "Où sont conservées les données ?",
-      "legal_privacy_p2": "L'authentification et la base de données sont sur Google Firebase (Auth + Firestore), l'hébergement sur Vercel. Aucun réseau publicitaire ni traceur tiers. Les préférences de langue/thème et la liste d'invité restent dans le localStorage du navigateur.",
+      "legal_privacy_p2": "L'authentification et la base de données sont sur Google Firebase (Auth + Firestore), l'hébergement sur Vercel. Aucun réseau publicitaire ni traceur tiers. Les préférences de langue/thème et la liste d'invité restent dans le localStorage du navigateur. Pour le compteur de visites, un horodatage anonyme est conservé par appareil et par jour local ; l'historique des jours reste dans ce navigateur.",
       "legal_privacy_h3": "Sources tierces",
       "legal_privacy_p3": "Les données anime et manga viennent d'AniList et Jikan (MyAnimeList), les livres d'OpenLibrary, les jeux de Steam ; les vidéos sont intégrées depuis YouTube. Leurs politiques de confidentialité s'appliquent. Si une source est indisponible, nous n'inventons jamais de données.",
       "legal_privacy_h4": "Tes droits et la suppression du compte",
@@ -1956,6 +1958,18 @@ export default {
       "online_page_refresh": "Mise à jour environ chaque minute",
       "online_page_privacy_title": "Confidentialité",
       "online_page_privacy": "Les invités ne sont pas suivis. Seule l'heure de dernière activité des membres connectés est utilisée.",
-      "online_page_today_desc": "Le total du jour compte les membres connectés dont la dernière activité tombe le jour de ton fuseau horaire."
+      "online_page_today_desc": "Le total du jour compte les membres connectés dont la dernière activité tombe le jour de ton fuseau horaire.",
+      "online_member_last_seen": "Dernière activité : {{time}}",
+      "site_visits_title": "COMPTEUR DE VISITES",
+      "site_visits_day": "Jour",
+      "site_visits_week": "Semaine",
+      "site_visits_month": "Mois",
+      "site_visits_year": "Année",
+      "site_visits_total": "Total",
+      "site_visits_source_community": "Communauté",
+      "site_visits_source_device": "Cet appareil",
+      "site_visits_community_desc": "Les chiffres de la communauté sont approximatifs : chaque appareil envoie un enregistrement anonyme par jour local. Aucune identité n'est conservée.",
+      "site_visits_device_desc": "Firestore est indisponible ; seuls les enregistrements de cet appareil pour ses jours locaux sont affichés.",
+      "site_visits_details": "Détails"
     }
 };

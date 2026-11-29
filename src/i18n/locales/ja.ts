@@ -407,6 +407,8 @@ export default {
       "ai_why_this": "なぜこのアニメ？",
       "ai_editor_note": "編集部のメモ",
       "ai_pick_badge": "AIピック",
+      "ai_powered_badge": "AI生成",
+      "ai_editor_badge": "編集部",
       "refresh_recs": "おすすめを更新",
       "analyzing": "分析中...",
       "ai_rec_error": "AIおすすめを取得できませんでした。",
@@ -1901,7 +1903,7 @@ export default {
       "legal_privacy_h1": "保存するデータ",
       "legal_privacy_p1": "メールアドレス、表示名、プロフィール画像に加え、利用に伴い視聴リスト、評価、投稿、コメント、投票内容、ルームメッセージを保存します。",
       "legal_privacy_h2": "データの保管場所",
-      "legal_privacy_p2": "認証とデータベースはGoogle Firebase（Auth + Firestore）、ホスティングはVercelです。広告ネットワークや第三者トラッカーは使用しません。言語・テーマ設定とゲスト視聴リストはブラウザのlocalStorageに残ります。",
+      "legal_privacy_p2": "認証とデータベースはGoogle Firebase（Auth + Firestore）、ホスティングはVercelです。広告ネットワークや第三者トラッカーは使用しません。言語・テーマ設定とゲスト視聴リストはブラウザのlocalStorageに残ります。閲覧カウンターでは、各端末の現地日ごとに1件の匿名タイムスタンプを保存し、日付履歴はこのブラウザにのみ残ります。",
       "legal_privacy_h3": "第三者ソース",
       "legal_privacy_p3": "アニメ・マンガはAniListとJikan（MyAnimeList）、書籍はOpenLibrary、ゲームはSteamから取得し、動画はYouTubeから埋め込み表示します。各サービスのプライバシーポリシーが適用されます。取得できない場合、データを捏造しません。",
       "legal_privacy_h4": "権利とアカウント削除",
@@ -1956,6 +1958,18 @@ export default {
       "online_page_refresh": "約1分ごとに更新",
       "online_page_privacy_title": "プライバシー",
       "online_page_privacy": "ゲストは追跡されません。使用するのはサインイン済みメンバーの最終確認時刻のみです。",
-      "online_page_today_desc": "今日のアクティブ数は、あなたのローカル日付に最終確認記録があるサインイン済みメンバーを数えます。"
+      "online_page_today_desc": "今日のアクティブ数は、あなたのローカル日付に最終確認記録があるサインイン済みメンバーを数えます。",
+      "online_member_last_seen": "最終確認: {{time}}",
+      "site_visits_title": "閲覧カウンター",
+      "site_visits_day": "日",
+      "site_visits_week": "週",
+      "site_visits_month": "月",
+      "site_visits_year": "年",
+      "site_visits_total": "合計",
+      "site_visits_source_community": "コミュニティ",
+      "site_visits_source_device": "この端末",
+      "site_visits_community_desc": "コミュニティ数は概算です。各端末は現地日ごとに1件の匿名記録を送信し、身元情報は保存されません。",
+      "site_visits_device_desc": "Firestoreが現在利用できないため、この端末の現地日の記録のみ表示しています。",
+      "site_visits_details": "詳細"
     }
 };

@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Clock, ShieldCheck, Users } from 'lucide-react';
 import { OnlineMemberGrid } from '../components/OnlineMemberGrid';
+import { SiteVisitCounter } from '../components/SiteVisitCounter';
 import { useAppStore } from '../context/AppStore';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 import { useActiveTodayCount, useOnlineMembers } from '../hooks/usePresence';
@@ -118,6 +119,8 @@ export const OnlinePage = () => {
           )}
         </div>
       </section>
+
+      <SiteVisitCounter variant="detailed" />
 
       <section className="border-4 border-amber-400 bg-black p-5 text-white">
         <p className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-amber-300">

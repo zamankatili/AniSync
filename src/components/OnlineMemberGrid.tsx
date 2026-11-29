@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 import { resolveAvatar } from '../lib/avatar';
 import type { OnlineMember } from '../lib/presence';
+import { formatRelativeTime } from '../lib/relativeTime';
 import { cn } from '../lib/utils';
 
 interface OnlineMemberGridProps {
@@ -19,7 +20,7 @@ export const OnlineMemberGrid: React.FC<OnlineMemberGridProps> = ({
   max = 12,
   variant = 'compact',
 }) => {
-  const { t } = useAppTranslation();
+  const { t, i18n } = useAppTranslation();
   const shown = members.slice(0, max);
   const overflow = Math.max(0, members.length - shown.length);
   const comfortable = variant === 'comfortable';
@@ -30,17 +31,21 @@ export const OnlineMemberGrid: React.FC<OnlineMemberGridProps> = ({
     <ul className={cn('grid gap-2', comfortable ? 'sm:grid-cols-2' : 'grid-cols-4 sm:grid-cols-5')}>
       {shown.map((member) => {
         const isSelf = currentUid === member.uid;
-        const displayName = isSelf ? t('online_now_self') : member.name;
+        const displayName = member.name;
+        const lastSeen = formatRelativeTime(new Date(member.lastSeen).toISOString(), i18n.language);
         return (
           <li key={member.uid} className="min-w-0">
             <Link
               to={isSelf ? '/profile' : `/profile/${member.uid}`}
-              aria-label={displayName}
+              aria-label={isSelf ? `${displayName} — ${t('online_now_self')}` : displayName}
               title={displayName}
               className={cn(
                 'min-h-[44px] min-w-[44px] border-2 transition-colors focus-visible:outline-none',
                 comfortable
-                  ? 'flex items-center gap-3 border-white/20 bg-neutral-950 p-2 hover:border-amber-400 focus-visible:border-amber-400'
+                  ? cn(
+                      'flex items-center gap-3 p-2 hover:border-amber-400 focus-visible:border-amber-400',
+                      isSelf ? 'border-amber-400/70 bg-amber-950/30' : 'border-white/20 bg-neutral-950',
+                    )
                   : 'flex flex-col items-center gap-1 border-transparent p-0.5 hover:border-amber-400 focus-visible:border-amber-400',
               )}
             >
@@ -72,10 +77,19 @@ export const OnlineMemberGrid: React.FC<OnlineMemberGridProps> = ({
                 >
                   {displayName}
                 </span>
-                {comfortable && member.handle && (
-                  <span className="mt-0.5 block truncate text-[10px] font-bold text-neutral-500">
-                    @{member.handle}
-                  </span>
+                {comfortable && (
+                  <>
+                    {member.handle && (
+                      <span className="mt-0.5 block truncate text-[10px] font-bold text-neutral-500">
+                        @{member.handle}
+                      </span>
+                    )}
+                    {lastSeen && (
+                      <span className="mt-0.5 block truncate text-[10px] font-bold text-amber-200/80">
+                        {t('online_member_last_seen', { time: lastSeen })}
+                      </span>
+                    )}
+                  </>
                 )}
               </span>
 

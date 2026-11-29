@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useAppTranslation } from '../hooks/useAppTranslation';
+import { SiteVisitCounter } from './SiteVisitCounter';
 
 /**
  * Tüm sayfaların altında görünen yasal/veri kaynağı şeridi.
@@ -35,6 +36,10 @@ export const Footer: React.FC = () => {
           {' · '}
           <a href="https://store.steampowered.com" target="_blank" rel="noreferrer" className="underline hover:text-white">Steam</a>
         </p>
+      </div>
+
+      <div className="mt-4">
+        <SiteVisitCounter variant="compact" />
       </div>
     </footer>
   );

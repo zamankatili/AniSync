@@ -37,9 +37,9 @@ const FALLBACK_RECOMMENDATIONS: AIRecommendationItem[] = [
     genres: ['Fantezi', 'Macera', 'Dram'],
     score: 9.32,
     episodes: 28,
-    reason: 'Editör seçkisi: yavaş tempolu fantezi, derin karakter gelişimi ve huzurlu atmosfer arayanlara.',
+    reason: '',
     imageUrl: 'https://cdn.myanimelist.net/images/anime/1015/138006l.jpg',
-    synopsis: 'Büyük iblis kralı yenen kahraman kafilesinin büyücüsü Frieren, insan yaşamının kısalığını ve bağ kurmanın önemini anlıyor.'
+    synopsis: ''
   },
   {
     id: 52299,
@@ -48,9 +48,9 @@ const FALLBACK_RECOMMENDATIONS: AIRecommendationItem[] = [
     genres: ['Aksiyon', 'Fantezi', 'Güçlenme'],
     score: 8.52,
     episodes: 12,
-    reason: 'Editör seçkisi: aksiyon ve seviye atlama temalı serileri sevenler için.',
+    reason: '',
     imageUrl: 'https://cdn.myanimelist.net/images/anime/1208/135328l.jpg',
-    synopsis: 'En zayıf e-rütbe avcı Sung Jinwoo, gizemli bir zindan görevinde sistem tarafından seçilerek sınırsız seviye atlama yeteneği kazanır.'
+    synopsis: ''
   },
   {
     id: 40748,
@@ -59,9 +59,9 @@ const FALLBACK_RECOMMENDATIONS: AIRecommendationItem[] = [
     genres: ['Aksiyon', 'Doğaüstü', 'Okul'],
     score: 8.81,
     episodes: 23,
-    reason: 'Editör seçkisi: hızlı dövüş koreografisi ve karanlık atmosfer sevenler için.',
+    reason: '',
     imageUrl: 'https://cdn.myanimelist.net/images/anime/1171/123961l.jpg',
-    synopsis: 'Satoru Gojo ve Suguru Geto\'nun gençlik günleri ile unutulmaz Shibuya Olayı arkının nefes kesen mücadelesi.'
+    synopsis: ''
   },
   {
     id: 54492,
@@ -70,9 +70,9 @@ const FALLBACK_RECOMMENDATIONS: AIRecommendationItem[] = [
     genres: ['Gizem', 'Tarihi', 'Dram'],
     score: 8.78,
     episodes: 24,
-    reason: 'Editör seçkisi: zeki bir protagonist ve saray entrikası/gizem sevenler için.',
+    reason: '',
     imageUrl: 'https://cdn.myanimelist.net/images/anime/1708/138033l.jpg',
-    synopsis: 'Eczacı kız Maomao, imparatorluk sarayına hizmetçi olarak satılır ve tıbbi bilgileriyle gizemli zehirlenme vakalarını çözer.'
+    synopsis: ''
   }
 ];
 
@@ -142,7 +142,7 @@ export const AIRecommendationsSection: React.FC = () => {
     const anime = await fetchAnimeFallback(rec.id);
     if (!anime) {
       // Uydurma metadata ile listeye eklemek yerine dürüstçe hata ver.
-      addToast(t('ai_rec_add_failed', { defaultValue: 'Bu serinin bilgileri şu an alınamadı. Lütfen detay sayfasından ekle.' }), 'error');
+      addToast(t('ai_rec_add_failed'), 'error');
       return;
     }
     addToWatchlist(anime, 'plan_to_watch');
@@ -179,13 +179,13 @@ export const AIRecommendationsSection: React.FC = () => {
                 {isAiGenerated ? t('ai_recs_title') : t('ai_recs_curated')}
               </h2>
               <span className={`${isAiGenerated ? 'bg-rose-600' : 'bg-neutral-800'} text-white font-black text-[10px] px-2 py-0.5 border border-white uppercase flex items-center gap-1 shadow-[2px_2px_0px_0px_#fff]`}>
-                <Sparkles size={11} /> {isAiGenerated ? 'AI POWERED' : 'EDITOR'}
+                <Sparkles size={11} /> {isAiGenerated ? t('ai_powered_badge') : t('ai_editor_badge')}
               </span>
             </div>
             <p className="text-xs text-neutral-400 font-bold uppercase tracking-wider">
               {isAiGenerated
                 ? t('ai_recs_subtitle', { count: watchlist.length })
-                : t('ai_recs_curated_subtitle', { defaultValue: 'Yapay zekâ şu an devre dışı — aşağıdakiler elle seçilmiş editör önerileridir.' })}
+                : t('ai_recs_curated_subtitle')}
             </p>
           </div>
         </div>
@@ -205,9 +205,7 @@ export const AIRecommendationsSection: React.FC = () => {
         <div className="mb-4 border-2 border-amber-400/60 bg-amber-950/40 px-3 py-2 text-[11px] font-bold text-amber-200 uppercase tracking-wide relative z-10 flex items-start gap-2">
           <Sparkles size={14} className="shrink-0 mt-0.5" />
           <span>
-            {t('ai_recs_unavailable_desc', {
-              defaultValue: 'AI öneri servisi şu an kapalı. Kartlar sahte yüzdeler içermez; elle seçilmiş editör önerileridir.',
-            })}
+            {t('ai_recs_unavailable_desc')}
           </span>
         </div>
       )}
@@ -229,7 +227,7 @@ export const AIRecommendationsSection: React.FC = () => {
               {isAiGenerated && (
                 <div className="absolute top-2 right-2 bg-amber-400 text-black font-black text-[10px] px-2 py-0.5 border border-black uppercase flex items-center gap-1 shadow-[2px_2px_0px_0px_#000] z-10">
                   <Zap size={10} fill="currentColor" />
-                  <span>{t('ai_pick_badge', { defaultValue: 'AI PICK' })}</span>
+                  <span>{t('ai_pick_badge')}</span>
                 </div>
               )}
 
@@ -269,7 +267,7 @@ export const AIRecommendationsSection: React.FC = () => {
                   {/* AI Reason Box */}
                   <div className="p-2 bg-amber-950/60 border border-amber-500/40 text-[11px] font-bold text-amber-200 leading-snug mb-3">
                     <span className="text-amber-400 font-black uppercase block mb-0.5 flex items-center gap-1">
-                      <Sparkles size={11} /> {isAiGenerated ? t('ai_why_this') : t('ai_editor_note', { defaultValue: 'EDİTÖR NOTU' })}
+                      <Sparkles size={11} /> {isAiGenerated ? t('ai_why_this') : t('ai_editor_note')}
                     </span>
                     {pickLocalized(AI_FALLBACK_REASONS[rec.id], rec.reason)}
                   </div>
