@@ -37,6 +37,18 @@ export const ALLOWED_EVENT_PARAMS = [
 
 const EVENT_NAME_PATTERN = /^[a-z][a-z0-9_]{2,39}$/;
 
+/**
+ * Zevk → öneri → ortak zevk → geri bildirim döngüsünün olay şeması.
+ * Parametreler allowlist ile sınırlıdır; başlık, UID veya serbest metin yok.
+ */
+export const TASTE_LOOP_EVENTS = {
+  TASTE_SAVED: 'taste_saved',
+  RECOMMENDATION_OPENED: 'recommendation_opened',
+  RECOMMENDATION_ADDED: 'recommendation_added',
+  TASTE_MATCH_OPENED: 'taste_match_opened',
+  TASTE_FEEDBACK: 'taste_feedback',
+} as const;
+
 declare global {
   interface Window {
     dataLayer?: unknown[];

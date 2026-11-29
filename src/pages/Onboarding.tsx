@@ -12,6 +12,7 @@ import { fetchRecommendationsByGenres } from '../lib/api/anilist';
 import type { UnifiedMedia } from '../types/unified';
 import { unifiedToAnime, isListable } from '../lib/unifiedToAnime';
 import { getSafeImageUrl, cn } from '../lib/utils';
+import { TASTE_LOOP_EVENTS, trackEvent } from '../lib/analytics';
 
 const MAX_GENRES = 8;
 const SKIP_KEY = 'anisync_onboarding_pending';
@@ -84,6 +85,11 @@ export default function Onboarding() {
       handle: handle.trim() || userProfile.handle,
       favoriteGenres: [...selectedGenres],
     });
+    trackEvent(TASTE_LOOP_EVENTS.TASTE_SAVED, {
+      surface: 'onboarding',
+      count: selectedGenres.length,
+      result: 'saved',
+    });
     clearPending();
     addToast(t('onboarding_done'), 'success');
     navigate('/', { replace: true });
@@ -98,6 +104,12 @@ export default function Onboarding() {
     if (!isListable(media)) return;
     const anime = unifiedToAnime(media);
     addToWatchlist(anime, 'plan_to_watch');
+    trackEvent(TASTE_LOOP_EVENTS.RECOMMENDATION_ADDED, {
+      surface: 'onboarding',
+      source: 'taste',
+      result: 'added',
+      count: 1,
+    });
     addToast(t('anime_card_added_to_list', { title: anime.title }), 'success');
     setAddedIds((prev) => new Set(prev).add(media.sourceId));
   };

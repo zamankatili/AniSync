@@ -6,6 +6,7 @@ import {
   sanitizeAnalyticsPath,
   sanitizeEventName,
   sanitizeEventParams,
+  TASTE_LOOP_EVENTS,
   trackConversionOnce,
   trackEvent,
   trackPageView,
@@ -39,6 +40,13 @@ describe('analytics', () => {
   it('keeps non-identity routes readable', () => {
     expect(sanitizeAnalyticsPath('/voice-duel')).toBe('/voice-duel');
     expect(sanitizeAnalyticsPath('/lore')).toBe('/lore');
+  });
+
+  it('keeps taste-loop event names within the GA4 allowlist', () => {
+    Object.values(TASTE_LOOP_EVENTS).forEach((name) => {
+      expect(sanitizeEventName(name)).toBe(name);
+      expect(name).toMatch(/^[a-z][a-z0-9_]{2,39}$/);
+    });
   });
 
   it('rejects unsafe custom event names', () => {

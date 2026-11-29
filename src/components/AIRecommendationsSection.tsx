@@ -15,6 +15,7 @@ import { AI_FALLBACK_REASONS, pickLocalized } from '../data/localizedContent';
 import { cn, getSafeImageUrl } from '../lib/utils';
 import { apiUrl } from '../lib/apiBase';
 import { fetchAnimeFallback } from '../lib/api/animeBridge';
+import { TASTE_LOOP_EVENTS, trackEvent } from '../lib/analytics';
 
 export interface AIRecommendationItem {
   id: number;
@@ -157,6 +158,12 @@ export const AIRecommendationsSection: React.FC = () => {
       return;
     }
     addToWatchlist(anime, 'plan_to_watch');
+    trackEvent(TASTE_LOOP_EVENTS.RECOMMENDATION_ADDED, {
+      surface: 'ai_recommendations',
+      source: isAiGenerated ? 'ai' : 'curated',
+      result: 'added',
+      count: 1,
+    });
     setAddedIds((prev) => new Set(prev).add(rec.id));
     addToast(t('added_to_list_toast', { title: rec.title }), 'success');
   };

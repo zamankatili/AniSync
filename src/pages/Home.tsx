@@ -19,6 +19,7 @@ import { DailyPromptCard } from '../components/DailyPromptCard';
 import { DailyPickModal } from '../components/DailyPickModal';
 import { UnifiedRecommendationHub } from '../components/UnifiedRecommendationHub';
 import { TasteMatchSection } from '../components/TasteMatchSection';
+import { TASTE_LOOP_EVENTS, trackEvent } from '../lib/analytics';
 
 import { MemeZone } from '../components/MemeZone';
 import { RecentActivityFeed } from '../components/RecentActivityFeed';
@@ -100,12 +101,23 @@ export const Home = () => {
 
   const handleViewDailyPick = () => {
     closeDailyPick();
+    const source = picksPersonalized ? 'taste' : 'trending';
+    trackEvent(TASTE_LOOP_EVENTS.RECOMMENDATION_OPENED, {
+      surface: 'daily_pick',
+      source,
+      result: 'details',
+    });
     const path = unifiedDetailPath(todayPick?.id);
     if (path) navigate(path);
   };
 
   const handleDiscussDailyPick = () => {
     closeDailyPick();
+    trackEvent(TASTE_LOOP_EVENTS.RECOMMENDATION_OPENED, {
+      surface: 'daily_pick',
+      source: picksPersonalized ? 'taste' : 'trending',
+      result: 'discussion',
+    });
     setActiveTab('feed');
     setNewPostContent(`${t('daily_pick_discussion_prefix', { title: todayPick?.displayTitle ?? '' })} `);
     window.setTimeout(() => postInputRef.current?.focus(), 60);

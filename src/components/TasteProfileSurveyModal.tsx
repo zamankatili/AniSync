@@ -10,6 +10,7 @@ import { cn } from '../lib/utils';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 import { fetchAnimeFallback, toLegacyAnime } from '../lib/api/animeBridge';
 import { getJikanMedia } from '../lib/api/jikan';
+import { TASTE_LOOP_EVENTS, trackEvent } from '../lib/analytics';
 import { Anime } from '../types';
 
 interface TasteProfileSurveyModalProps {
@@ -161,6 +162,11 @@ export const TasteProfileSurveyModal: React.FC<TasteProfileSurveyModalProps> = (
     });
 
     localStorage.setItem('anisync_user_taste_dna', JSON.stringify(computedResult));
+    trackEvent(TASTE_LOOP_EVENTS.TASTE_SAVED, {
+      surface: 'survey',
+      count: selectedGenres.length,
+      result: computedResult.dnaBadge,
+    });
     addToast(t('taste_profile_created', { title: computedResult.dnaTitle }), 'success');
 
     if (onCompleted) {

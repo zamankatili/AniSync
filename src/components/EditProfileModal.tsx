@@ -11,6 +11,7 @@ import { useAppTranslation } from '../hooks/useAppTranslation';
 import { localizeGenre } from '../lib/genreNames';
 import { resolveAvatar } from '../lib/avatar';
 import { GENRE_OPTIONS } from '../data/genres';
+import { TASTE_LOOP_EVENTS, trackEvent } from '../lib/analytics';
 
 interface EditProfileModalProps {
   isOpen: boolean;
@@ -40,6 +41,11 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     updateUserProfile({ name, handle, avatarSeed, favoriteGenres });
+    trackEvent(TASTE_LOOP_EVENTS.TASTE_SAVED, {
+      surface: 'profile',
+      count: favoriteGenres.length,
+      result: 'saved',
+    });
     addToast(t('profile_updated_toast'), 'success');
     onClose();
   };

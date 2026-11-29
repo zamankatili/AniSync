@@ -30,6 +30,7 @@ import { ImportExportModal } from '../components/ImportExportModal';
 import { MyListStatusDonutChart } from '../components/MyListStatusDonutChart';
 import { CreateNamedListModal } from '../components/CreateNamedListModal';
 import { ManageAnimeListsModal } from '../components/ManageAnimeListsModal';
+import { TASTE_LOOP_EVENTS, trackEvent } from '../lib/analytics';
 
 export const MyList = () => {
   const { t } = useAppTranslation();
@@ -73,11 +74,24 @@ export const MyList = () => {
     : watchlist.filter(item => activeCustomList?.animeIds?.includes(item.anime.mal_id));
 
   const handleStatusChange = (mal_id: number, e: React.ChangeEvent<HTMLSelectElement>) => {
-    updateWatchlistItem(mal_id, { status: e.target.value as WatchStatus });
+    const status = e.target.value as WatchStatus;
+    updateWatchlistItem(mal_id, { status });
+    trackEvent(TASTE_LOOP_EVENTS.TASTE_FEEDBACK, {
+      surface: 'my_list',
+      mode: status,
+      result: 'status_changed',
+    });
   };
 
   const handleScoreChange = (mal_id: number, score: number) => {
     updateWatchlistItem(mal_id, { userScore: score });
+    if (score > 0) {
+      trackEvent(TASTE_LOOP_EVENTS.TASTE_FEEDBACK, {
+        surface: 'my_list',
+        result: 'rated',
+        count: score,
+      });
+    }
   };
 
   const handleDeleteCustomList = (listId: string, listName: string) => {

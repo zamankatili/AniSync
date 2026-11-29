@@ -12,6 +12,7 @@ import { useAppTranslation } from '../hooks/useAppTranslation';
 import { useTasteProfile } from '../hooks/useTasteProfile';
 import { localizeGenre, normalizeGenreKey } from '../lib/genreNames';
 import { pickDiverse, rankByTaste } from '../lib/tasteProfile';
+import { TASTE_LOOP_EVENTS, trackEvent } from '../lib/analytics';
 import { Anime } from '../types';
 
 const POPULAR_RECOMMENDATION_POOL: Anime[] = [
@@ -272,6 +273,12 @@ export const RecommendedForYouCarousel: React.FC = () => {
                   onClick={() => {
                     if (!isSaved) {
                       addToWatchlist(anime, 'plan_to_watch');
+                      trackEvent(TASTE_LOOP_EVENTS.RECOMMENDATION_ADDED, {
+                        surface: 'recommendation_carousel',
+                        source: hasSignal ? 'taste' : 'popular',
+                        result: 'added',
+                        count: 1,
+                      });
                       addToast(t('rec_carousel_added_to_list', { title: anime.title }), 'success');
                     }
                   }}

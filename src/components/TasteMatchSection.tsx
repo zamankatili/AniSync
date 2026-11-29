@@ -5,6 +5,7 @@ import { useAppTranslation } from '../hooks/useAppTranslation';
 import { useTasteMatches } from '../hooks/useTasteMatches';
 import { localizeGenre } from '../lib/genreNames';
 import { resolveAvatar } from '../lib/avatar';
+import { TASTE_LOOP_EVENTS, trackEvent } from '../lib/analytics';
 
 /** Ortak türlere göre profil önerisi; yüzde, takip veya arkadaşlık iddiası yok. */
 export const TasteMatchSection: React.FC = () => {
@@ -40,6 +41,14 @@ export const TasteMatchSection: React.FC = () => {
           <li key={match.uid} className="min-w-0">
             <Link
               to={`/profile/${match.uid}`}
+              onClick={() =>
+                trackEvent(TASTE_LOOP_EVENTS.TASTE_MATCH_OPENED, {
+                  surface: 'home',
+                  source: 'shared_genre',
+                  count: match.sharedKeys.length,
+                  result: 'profile',
+                })
+              }
               title={displayName}
               className="flex min-h-[44px] items-center gap-3 border-2 border-white/20 bg-neutral-950 p-2 transition-colors hover:border-amber-400 focus-visible:border-amber-400 focus-visible:outline-none"
             >
