@@ -263,6 +263,8 @@ export default {
       "tag_feature_soon": "Le tag d'anime arrive bientôt !",
       "share": "PARTAGER",
       "daily_pick": "SÉLECTION DU JOUR",
+      "open_daily_pick": "OUVRIR LA SÉLECTION DU JOUR",
+      "daily_pick_discussion_prefix": "À propos de {{title}} :",
       "join_discussion": "REJOINDRE LA DISCUSSION",
       "no_post_yet": "AUCUN POST POUR LE MOMENT",
       "be_first_post": "PUBLIEZ LE PREMIER POST ET LANCEZ LA DISCUSSION !",

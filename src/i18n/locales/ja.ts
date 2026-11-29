@@ -263,6 +263,8 @@ export default {
       "tag_feature_soon": "アニメのタグ付けはまもなく追加されます！",
       "share": "共有する",
       "daily_pick": "今日のピックアップ",
+      "open_daily_pick": "今日のピックアップを開く",
+      "daily_pick_discussion_prefix": "{{title}}について：",
       "join_discussion": "ディスカッションに参加",
       "no_post_yet": "まだ投稿がありません",
       "be_first_post": "最初の投稿を共有して、ディスカッションを始めましょう！",

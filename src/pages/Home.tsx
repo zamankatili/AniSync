@@ -2,13 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { useAppStore } from '../context/AppStore';
 import { useToastStore } from '../store/useToastStore';
 import {
-  MessageSquare, Star,
   Sparkles, Search as SearchIcon, Image as ImageIcon, Flame,
   Activity, Music, ChevronRight, Tv2, Newspaper, BookOpen,
 } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { cn, getSafeImageUrl } from '../lib/utils';
+import { cn } from '../lib/utils';
 import { unifiedDetailPath } from '../lib/mediaLinks';
 import { resolveAvatar } from '../lib/avatar';
 import { useDailyPicks } from '../hooks/useDailyPicks';
@@ -17,6 +16,7 @@ import { DailyChallengeModal } from '../components/DailyChallengeModal';
 import { TasteProfileSurveyModal } from '../components/TasteProfileSurveyModal';
 import { OtakuLevelBadge } from '../components/OtakuLevelBadge';
 import { DailyPromptCard } from '../components/DailyPromptCard';
+import { DailyPickModal } from '../components/DailyPickModal';
 
 import { MemeZone } from '../components/MemeZone';
 import { RecentActivityFeed } from '../components/RecentActivityFeed';
@@ -27,7 +27,6 @@ import { OnlineNow } from '../components/OnlineNow';
 import { MultiMediaHub } from '../components/MultiMediaHub';
 import { useWeeklyChallengeStore } from '../store/useWeeklyChallengeStore';
 import { useAppTranslation } from '../hooks/useAppTranslation';
-import { localizeGenres } from '../lib/genreNames';
 
 /** Sekme sırası — klavye (ok tuşları) gezinmesi ve roving tabindex bunu kullanır. */
 const HOME_TAB_IDS = ['feed', 'activity', 'multimedia', 'memes', 'news'] as const;
@@ -45,6 +44,8 @@ export const Home = () => {
   const [isPollModalOpen, setIsPollModalOpen] = useState(false);
   const [isChallengeModalOpen, setIsChallengeModalOpen] = useState(false);
   const [isTasteModalOpen, setIsTasteModalOpen] = useState(false);
+  const [isDailyPickOpen, setIsDailyPickOpen] = useState(false);
+  const dailyPickTriggerRef = React.useRef<HTMLButtonElement>(null);
 
   /**
    * WAI-ARIA sekmeler deseni: ok tuşları sekmeler arasında gezinir, Home/End
@@ -89,6 +90,24 @@ export const Home = () => {
 
   const { items: picksToday, personalized: picksPersonalized, state: picksState } = useDailyPicks(1);
   const todayPick = picksToday[0] ?? null;
+
+  const closeDailyPick = () => {
+    setIsDailyPickOpen(false);
+    dailyPickTriggerRef.current?.focus();
+  };
+
+  const handleViewDailyPick = () => {
+    closeDailyPick();
+    const path = unifiedDetailPath(todayPick?.id);
+    if (path) navigate(path);
+  };
+
+  const handleDiscussDailyPick = () => {
+    closeDailyPick();
+    setActiveTab('feed');
+    setNewPostContent(`${t('daily_pick_discussion_prefix', { title: todayPick?.displayTitle ?? '' })} `);
+    window.setTimeout(() => postInputRef.current?.focus(), 60);
+  };
 
   const handlePost = (e: React.FormEvent) => {
     e.preventDefault();
@@ -279,46 +298,29 @@ export const Home = () => {
             {/* Compact Recent Activity Feed showing community list additions */}
             <RecentActivityFeed compact={true} onViewAll={() => setActiveTab('activity')} />
 
-            {/* System Post: Daily Pick (canlı AniList sezon trendi) */}
+            {/* Günün Önerisi — popup tetikleyicisi */}
             {picksState === 'ready' && todayPick && (
-            <div className="bg-rose-600 p-5 md:p-6 border-2 border-white neo-shadow-white mb-8 relative overflow-hidden">
+            <div className="bg-rose-600 p-4 md:p-5 border-2 border-white neo-shadow-white mb-8 relative overflow-hidden">
               <div className="absolute top-0 right-0 p-4 opacity-20 pointer-events-none">
-                <Sparkles size={120} strokeWidth={1} />
+                <Sparkles size={100} strokeWidth={1} />
               </div>
-              <div className="flex items-center gap-2 mb-4 relative z-10">
-                <Sparkles size={20} className="text-white" strokeWidth={2.5} />
-                <span className="font-black tracking-widest text-white uppercase">{t('daily_pick')}{picksPersonalized ? ` · ${t('picks_personalized')}` : ''}</span>
-              </div>
-              <h2 lang="en" className="text-3xl font-black text-white mb-2 uppercase tracking-tight relative z-10">{todayPick.title.english || todayPick.title.romaji || todayPick.displayTitle}</h2>
-              <p lang="en" className="text-rose-100 font-bold mb-5 relative z-10 max-w-[90%] line-clamp-2">{todayPick.synopsis}</p>
-              <div className="bg-black p-4 flex gap-4 border-2 border-white relative z-10 group">
-                 <img src={getSafeImageUrl(todayPick.cover?.large ?? todayPick.cover?.medium)} alt={todayPick.displayTitle} className="w-20 h-28 object-cover border-2 border-white transition-all" referrerPolicy="no-referrer" />
-                 <div className="flex flex-col justify-center">
-                    <div lang="en" className="font-black text-white mb-1 tracking-wider uppercase">{todayPick.displayTitle}</div>
-                    <div lang="en" className="text-sm text-neutral-400 font-bold uppercase">{localizeGenres(todayPick.genres ?? []).slice(0, 3).join(', ')} • {todayPick.episodes ?? '—'} {t('episodes')}</div>
-                    <div className="text-sm text-rose-500 flex items-center gap-1 font-black mt-2"><Star size={16} strokeWidth={2.5} fill="currentColor" /> {todayPick.averageScore != null ? (todayPick.averageScore / 10).toFixed(1) : '—'}</div>
-                 </div>
-              </div>
-              <div className="flex gap-4 mt-6 relative z-10 flex-wrap">
+              <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
+                <div className="min-w-0">
+                  <div className="mb-1 flex items-center gap-2">
+                    <Sparkles size={18} className="text-white" strokeWidth={2.5} />
+                    <span className="text-xs font-black uppercase tracking-widest text-white">{t('daily_pick')}{picksPersonalized ? ` · ${t('picks_personalized')}` : ''}</span>
+                  </div>
+                  <h2 lang="en" className="truncate text-xl font-black uppercase tracking-tight text-white md:text-2xl">{todayPick.title.english || todayPick.title.romaji || todayPick.displayTitle}</h2>
+                </div>
                 <button
-                  onClick={() => {
-                    const path = unifiedDetailPath(todayPick.id);
-                    if (path) navigate(path);
-                  }}
-                  className="flex items-center bg-black text-white px-4 py-2 gap-2 border-2 border-white font-black hover:bg-white hover:text-black transition-all uppercase tracking-wider"
+                  ref={dailyPickTriggerRef}
+                  type="button"
+                  onClick={() => setIsDailyPickOpen(true)}
+                  aria-haspopup="dialog"
+                  aria-expanded={isDailyPickOpen}
+                  className="flex min-h-[44px] items-center gap-2 border-2 border-white bg-black px-4 py-2 text-xs font-black uppercase tracking-wider text-white transition-colors hover:bg-white hover:text-black"
                 >
-                  <ChevronRight size={18} strokeWidth={2.5} /> {t('view_details')}
-                </button>
-                <button
-                  onClick={() => {
-                    if (postInputRef.current) {
-                      postInputRef.current.focus();
-                      setNewPostContent(`${todayPick.displayTitle} hakkında: `);
-                    }
-                  }}
-                  className="flex items-center bg-white text-black px-4 py-2 gap-2 border-2 border-white font-black hover:bg-black hover:text-white transition-all uppercase tracking-wider"
-                >
-                  <MessageSquare size={18} strokeWidth={2.5} /> {t('join_discussion')}
+                  <Sparkles size={16} strokeWidth={2.5} /> {t('open_daily_pick')}
                 </button>
               </div>
             </div>
@@ -581,6 +583,15 @@ export const Home = () => {
       <TasteProfileSurveyModal
         isOpen={isTasteModalOpen}
         onClose={() => setIsTasteModalOpen(false)}
+      />
+
+      <DailyPickModal
+        open={isDailyPickOpen}
+        anime={todayPick}
+        personalized={picksPersonalized}
+        onClose={closeDailyPick}
+        onViewDetails={handleViewDailyPick}
+        onDiscuss={handleDiscussDailyPick}
       />
     </div>
   );

@@ -263,6 +263,8 @@ export default {
       "tag_feature_soon": "Anime tagging coming soon!",
       "share": "SHARE",
       "daily_pick": "DAILY PICK",
+      "open_daily_pick": "OPEN DAILY PICK",
+      "daily_pick_discussion_prefix": "About {{title}}:",
       "join_discussion": "JOIN DISCUSSION",
       "no_post_yet": "NO POSTS YET",
       "be_first_post": "SHARE THE FIRST POST AND START THE DISCUSSION!",

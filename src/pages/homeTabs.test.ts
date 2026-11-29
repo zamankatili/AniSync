@@ -56,7 +56,8 @@ describe('Home — sekme erişilebilirliği', () => {
   });
 
   it('keeps mobile tap targets at 44px on the tab strip', () => {
-    expect(home.match(/min-h-\[44px\]/g)?.length).toBe(5);
+    const tabStrip = home.slice(home.indexOf('role="tablist"'), home.indexOf('role="tabpanel"'));
+    expect(tabStrip.match(/min-h-\[44px\]/g)?.length).toBe(5);
   });
 });
 
@@ -73,5 +74,35 @@ describe('Home — yerelleştirilmiş gönderi başlığı', () => {
       expect(value, `missing community_post in ${lang}`).toBeTruthy();
       expect(value).not.toBe('community_post');
     }
+  });
+});
+
+describe('Home — günün önerisi popup', () => {
+  const modal = readFileSync(resolve(process.cwd(), 'src/components/DailyPickModal.tsx'), 'utf8');
+
+  it('opens the dialog from a trigger and renders the modal', () => {
+    expect(home).toContain('onClick={() => setIsDailyPickOpen(true)}');
+    expect(home).toContain('<DailyPickModal');
+    expect(home).toContain('aria-haspopup="dialog"');
+  });
+
+  it('closes the dialog and restores focus to the trigger', () => {
+    expect(home).toContain('dailyPickTriggerRef.current?.focus()');
+  });
+
+  it('is an accessible, dismissible dialog', () => {
+    expect(modal).toContain('role="dialog"');
+    expect(modal).toContain('aria-modal="true"');
+    expect(modal).toContain("e.key === 'Escape'");
+    expect(modal).toContain('min-h-[44px]');
+  });
+
+  it('localizes the discussion prefix in all four languages', () => {
+    const bundles = { tr, en, ja, fr } as const;
+    for (const [lang, bundle] of Object.entries(bundles)) {
+      const value = (bundle as { translation: Record<string, string> }).translation['daily_pick_discussion_prefix'];
+      expect(value, `missing daily_pick_discussion_prefix in ${lang}`).toContain('{{title}}');
+    }
+    expect(home).not.toContain('hakkında: ');
   });
 });

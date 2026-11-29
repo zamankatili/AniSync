@@ -263,6 +263,8 @@ export default {
       "tag_feature_soon": "Gönderiye anime etiketleme yakında gelecek!",
       "share": "PAYLAŞ",
       "daily_pick": "GÜNÜN ÖNERİSİ",
+      "open_daily_pick": "GÜNÜN ÖNERİSİNİ AÇ",
+      "daily_pick_discussion_prefix": "{{title}} hakkında:",
       "join_discussion": "TARTIŞMAYA KATIL",
       "no_post_yet": "HİÇ GÖNDERİ YOK",
       "be_first_post": "İLK GÖNDERİYİ SEN PAYLAŞ VE TARTIŞMAYI BAŞLAT!",
