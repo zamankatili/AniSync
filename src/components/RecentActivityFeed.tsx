@@ -12,7 +12,7 @@ import { useSoundStore } from '../store/useSoundStore';
 import { 
   Activity, BookmarkPlus, Check, Star, ExternalLink, Filter, 
   Layers, Clock, Film, Sparkles, RefreshCw, Plus,
-  Volume2, VolumeX, Radio, Eye, Flame, ArrowRight, X
+  Volume2, VolumeX, Eye, Flame, ArrowRight, X
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -267,10 +267,6 @@ export const RecentActivityFeed: React.FC<RecentActivityFeedProps> = ({
               <span className="w-2 h-2 rounded-full bg-white animate-ping" />
               {t('recent_activity_live_feed')}
             </span>
-            <span className="text-xs font-black text-amber-400 uppercase tracking-widest hidden sm:inline flex items-center gap-1">
-              <Radio size={14} className="animate-pulse text-amber-400" />
-              {t('recent_activity_firestore')}
-            </span>
           </div>
 
           <div className="flex items-center gap-2">
@@ -431,9 +427,6 @@ export const RecentActivityFeed: React.FC<RecentActivityFeedProps> = ({
             <div className="flex items-center gap-2 mb-2 flex-wrap">
               <span className="px-2.5 py-0.5 bg-red-600 text-white font-black text-xs uppercase tracking-widest border border-white flex items-center gap-1.5">
                 <span className="w-2 h-2 rounded-full bg-white animate-ping" /> {t('recent_activity_live_broadcast')}
-              </span>
-              <span className="px-2.5 py-0.5 bg-amber-400 text-black font-black text-xs uppercase tracking-widest border border-black flex items-center gap-1.5">
-                <Radio size={12} className="text-black" /> {t('recent_activity_firestore')}
               </span>
               <span className="text-xs text-neutral-400 font-bold uppercase tracking-wider">
                 {t('recent_activity_community_actions')}

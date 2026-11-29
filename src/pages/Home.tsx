@@ -20,7 +20,6 @@ import { DailyPromptCard } from '../components/DailyPromptCard';
 
 import { MemeZone } from '../components/MemeZone';
 import { RecentActivityFeed } from '../components/RecentActivityFeed';
-import { QuickContinueWatching } from '../components/QuickContinueWatching';
 import { TodayAiringWidget } from '../components/TodayAiringWidget';
 import { AnimeNewsFeed } from '../components/AnimeNewsFeed';
 import { CommunityPulse } from '../components/CommunityPulse';
@@ -273,9 +272,6 @@ export const Home = () => {
                 </form>
               </div>
             </div>
-
-            {/* Quick Continue Watching Bar with +1 Episode Tracker */}
-            <QuickContinueWatching />
 
             {/* Community Pulse Social Stream (Watch status, reviews, collection updates) */}
             <CommunityPulse />
