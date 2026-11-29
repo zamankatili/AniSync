@@ -1,14 +1,16 @@
 /**
  * Günün Önerileri — bu sezonun CANLI AniList trendlerinden günün seçkisi.
  *
- * Kullanıcı `favoriteGenres` seçmişse sıralama tür eşleşmesine göre yapılır;
- * seçmemişse gün-n-index'i ile liste kaydırılır (her gün farklı ama tutarlı).
+ * Zevk sinyali seçilen türlerden ve izleme listesindeki durum/puanlardan
+ * türetilir; aynı ana tür peş peşe gelmesin diye basit çeşitlilik uygulanır.
+ * Sinyal yoksa gün-indeksi ile liste kaydırılır (her gün farklı ama tutarlı).
  * Uydurma yok: kapak/puan/bölüm/genres hepsi canlı kayıttan gelir.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { fetchSeasonalTrendingAnime } from '../lib/api/anilist';
 import type { UnifiedMedia } from '../types/unified';
-import { useAppStore } from '../context/AppStore';
+import { useTasteProfile } from './useTasteProfile';
+import { pickDiverse, rankByTaste } from '../lib/tasteProfile';
 
 export type PicksState = 'loading' | 'ready' | 'error';
 
@@ -21,8 +23,7 @@ export interface UseDailyPicksResult {
 }
 
 export function useDailyPicks(count = 3): UseDailyPicksResult {
-  const { userProfile } = useAppStore();
-  const favKey = (userProfile?.favoriteGenres ?? []).slice().sort().join('|');
+  const { weights, signature, hasSignal } = useTasteProfile();
   const [items, setItems] = useState<UnifiedMedia[]>([]);
   const [personalized, setPersonalized] = useState(false);
   const [state, setState] = useState<PicksState>('loading');
@@ -33,37 +34,27 @@ export function useDailyPicks(count = 3): UseDailyPicksResult {
   useEffect(() => {
     let cancelled = false;
     setState('loading');
-    const favoriteGenres = favKey ? favKey.split('|') : [];
 
     fetchSeasonalTrendingAnime(24)
       .then((result) => {
         if (cancelled) return;
-        const favs = favoriteGenres.map((g) => g.toLowerCase());
-        const scored = result.items
-          .map((item) => ({
-            item,
-            score: (item.genres || []).filter((g) => favs.includes(String(g).toLowerCase())).length,
-          }))
-          .sort((a, b) => b.score - a.score);
-
-        const hasMatches = scored.length > 0 && scored[0].score > 0;
+        const ranked = rankByTaste(result.items, (item) => item.genres, weights);
+        const hasMatches = hasSignal && ranked.length > 0 && ranked[0].score > 0;
         let picked: UnifiedMedia[];
 
         if (hasMatches) {
-          picked = scored.slice(0, count).map((s) => s.item);
+          picked = pickDiverse(ranked, count);
         } else {
+          // Sinyal yoksa gün-indeksi ile kaydır; aynı gün herkeste tutarlı.
           const dayIndex = Math.floor(Date.now() / 86400000);
-          const base = Math.max(1, scored.length);
+          const base = Math.max(1, ranked.length);
           const offset = dayIndex % base;
-          picked = [];
-          for (let k = 0; k < count && picked.length < base; k += 1) {
-            const candidate = scored[(offset + k * (count + 1)) % base]?.item;
-            if (candidate) picked.push(candidate);
-          }
+          const rotated = [...ranked.slice(offset), ...ranked.slice(0, offset)];
+          picked = pickDiverse(rotated, count);
         }
 
         setItems(picked);
-        setPersonalized(hasMatches && favs.length > 0);
+        setPersonalized(hasMatches);
         setState('ready');
       })
       .catch(() => {
@@ -73,9 +64,9 @@ export function useDailyPicks(count = 3): UseDailyPicksResult {
     return () => {
       cancelled = true;
     };
-    // favKey öğelerinin birleşimidir — primitive, her render'da kimlik değişmez.
+    // `signature` zevk ağırlıklarının kararlı özetidir; her render'da değişmez.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [favKey, count, nonce]);
+  }, [signature, hasSignal, count, nonce]);
 
   return { items, personalized, state, refresh };
 }

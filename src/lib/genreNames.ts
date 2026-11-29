@@ -95,16 +95,48 @@ const GENRE_MAP: Record<string, GenreI18n> = {
   uzaylı: { en: 'Sci-Fi', tr: 'Uzaylı', ja: '宇宙人', fr: 'Extraterrestre' },
 };
 
+/**
+ * Türkçe takma adlar ve kanonik İngilizce adlar aynı girdiye işaret eder.
+ * Örn. `karanlık fantazi` → `dark fantasy` → çeviri tablosundaki girdi.
+ */
+const GENRE_ENTRY_BY_KEY: Record<string, GenreI18n> = {};
+Object.entries(GENRE_MAP).forEach(([alias, entry]) => {
+  GENRE_ENTRY_BY_KEY[alias] = entry;
+  GENRE_ENTRY_BY_KEY[entry.en.toLocaleLowerCase('en')] = entry;
+});
+
 const baseLang = (lang?: string): string => {
   const raw = lang || i18n.language || 'tr';
   return String(raw).split('-')[0].toLowerCase();
 };
 
+/**
+ * Tür adını karşılaştırma için kanonik İngilizce anahtara indirger.
+ *
+ * AniList İngilizce (`Action`), eski Jikan/demo kayıtları Türkçe (`Aksiyon`,
+ * `Fantezi`) verir. Eşleştirme bu iki kümeyi karıştırmaması için önce kanonik
+ * anahtara çevrilir. Bilinmeyen değerler küçültülüp olduğu gibi döner.
+ */
+export function normalizeGenreKey(name: string): string {
+  if (!name) return '';
+  const key = name.trim().toLocaleLowerCase('tr');
+  const entry = GENRE_MAP[key];
+  if (entry) return entry.en.toLocaleLowerCase('en');
+  return key;
+}
+
+/** İki tür adı aynı kanonik türe işaret ediyorsa true. */
+export function genresMatch(a: string, b: string): boolean {
+  const keyA = normalizeGenreKey(a);
+  const keyB = normalizeGenreKey(b);
+  return keyA.length > 0 && keyA === keyB;
+}
+
 /** Tek tür adını geçerli dile çevirir; bilinmiyorsa orijinali döner. */
 export function localizeGenre(name: string, lang?: string): string {
   if (!name) return name;
   const base = baseLang(lang);
-  const entry = GENRE_MAP[name.trim().toLowerCase()];
+  const entry = GENRE_ENTRY_BY_KEY[normalizeGenreKey(name)];
   if (!entry) return name;
   const translated = (entry as any)[base];
   return translated || entry.en;

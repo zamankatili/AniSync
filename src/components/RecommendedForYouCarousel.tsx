@@ -9,6 +9,9 @@ import {
 import { motion } from 'framer-motion';
 import { cn, getSafeImageUrl } from '../lib/utils';
 import { useAppTranslation } from '../hooks/useAppTranslation';
+import { useTasteProfile } from '../hooks/useTasteProfile';
+import { localizeGenre, normalizeGenreKey } from '../lib/genreNames';
+import { pickDiverse, rankByTaste } from '../lib/tasteProfile';
 import { Anime } from '../types';
 
 const POPULAR_RECOMMENDATION_POOL: Anime[] = [
@@ -121,53 +124,21 @@ const POPULAR_RECOMMENDATION_POOL: Anime[] = [
 
 export const RecommendedForYouCarousel: React.FC = () => {
   const { watchlist, addToWatchlist } = useAppStore();
+  const { weights, keys: tasteKeys, hasSignal } = useTasteProfile();
   const { addToast } = useToastStore();
   const { t } = useAppTranslation();
   const navigate = useNavigate();
   const carouselRef = useRef<HTMLDivElement>(null);
 
-  // 1. Identify completed items and extract completed genres
-  const completedItems = useMemo(() => {
-    return watchlist.filter(item => item.status === 'completed');
-  }, [watchlist]);
-
-  const completedGenres = useMemo(() => {
-    const genreMap: Record<string, number> = {};
-    completedItems.forEach(item => {
-      item.anime?.genres?.forEach(g => {
-        if (g.name) {
-          genreMap[g.name] = (genreMap[g.name] || 0) + 1;
-        }
-      });
-    });
-    return Object.entries(genreMap)
-      .sort((a, b) => b[1] - a[1])
-      .map(entry => entry[0]);
-  }, [completedItems]);
-
-  // 2. Select recommendations based on completed genres
+  // Seçilen türler + tamamlanan/izlenen yapımlar + yüksek kullanıcı puanı
+  // aynı ağırlık hesabıyla puanlanır; Türkçe/İngilizce tür adları eşleşir.
   const recommendedList = useMemo(() => {
-    if (completedGenres.length === 0) {
-      // Return popular recommendation pool if no completed animes yet
-      return POPULAR_RECOMMENDATION_POOL;
-    }
-
-    // Filter or score candidates based on matching completed genres
-    const completedIds = new Set(completedItems.map(i => i.anime.mal_id));
-    
-    // Sort pool by count of matching genres
-    const candidates = POPULAR_RECOMMENDATION_POOL.filter(item => !completedIds.has(item.mal_id));
-    
-    if (candidates.length === 0) {
-      return POPULAR_RECOMMENDATION_POOL;
-    }
-
-    return candidates.sort((a, b) => {
-      const matchA = a.genres.filter(g => completedGenres.includes(g.name)).length;
-      const matchB = b.genres.filter(g => completedGenres.includes(g.name)).length;
-      return matchB - matchA;
-    });
-  }, [completedGenres, completedItems]);
+    const savedIds = new Set(watchlist.map(item => item.anime.mal_id));
+    const candidates = POPULAR_RECOMMENDATION_POOL.filter(item => !savedIds.has(item.mal_id));
+    const pool = candidates.length > 0 ? candidates : POPULAR_RECOMMENDATION_POOL;
+    const ranked = rankByTaste(pool, item => item.genres.map(g => g.name), weights);
+    return pickDiverse(ranked, pool.length);
+  }, [watchlist, weights]);
 
   const scrollLeft = () => {
     if (carouselRef.current) {
@@ -192,14 +163,14 @@ export const RecommendedForYouCarousel: React.FC = () => {
             </span>
             <span className="bg-white text-black font-black text-[10px] px-2 py-0.5 border border-black uppercase flex items-center gap-1">
               <CheckCircle2 size={11} className="text-emerald-600" />
-              {completedItems.length > 0 ? t('rec_carousel_based_on_count', { count: completedItems.length }) : t('rec_carousel_popular_list')}
+              {hasSignal ? t('picks_personalized') : t('rec_carousel_popular_list')}
             </span>
           </div>
 
           <p className="text-xs text-neutral-300 font-bold uppercase tracking-wider mt-1">
-            {completedGenres.length > 0 ? (
+            {hasSignal ? (
               <>
-                {t('rec_carousel_based_on_genres')} (<span className="text-rose-400 font-black">{completedGenres.slice(0, 3).join(', ')}</span>) {t('rec_carousel_personalized_desc')}
+                {t('rec_carousel_based_on_genres')} (<span className="text-rose-400 font-black">{tasteKeys.slice(0, 3).map(key => localizeGenre(key)).join(', ')}</span>) {t('rec_carousel_personalized_desc')}
               </>
             ) : (
               t('rec_carousel_personalized_desc_empty')
@@ -234,7 +205,9 @@ export const RecommendedForYouCarousel: React.FC = () => {
       >
         {recommendedList.map((anime) => {
           const isSaved = watchlist.some(w => w.anime.mal_id === anime.mal_id);
-          const matchingGenreCount = anime.genres.filter(g => completedGenres.includes(g.name)).length;
+          const matchingGenreCount = anime.genres.filter(
+            g => tasteKeys.includes(normalizeGenreKey(g.name)),
+          ).length;
 
           return (
             <div
@@ -271,12 +244,12 @@ export const RecommendedForYouCarousel: React.FC = () => {
                       key={idx} 
                       className={cn(
                         "text-[9px] font-black uppercase px-1.5 py-0.2 border",
-                        completedGenres.includes(g.name)
+                        tasteKeys.includes(normalizeGenreKey(g.name))
                           ? "bg-rose-950 text-rose-300 border-rose-500"
                           : "bg-neutral-900 text-neutral-400 border-white/20"
                       )}
                     >
-                      {g.name}
+                      {localizeGenre(g.name)}
                     </span>
                   ))}
                 </div>

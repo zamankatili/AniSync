@@ -9,6 +9,7 @@ import { useToastStore } from '../store/useToastStore';
 import { useNavigate } from 'react-router-dom';
 import { auth } from '../firebase';
 import { useAppTranslation } from '../hooks/useAppTranslation';
+import { useTasteProfile } from '../hooks/useTasteProfile';
 import { localizeGenre } from '../lib/genreNames';
 import { AI_FALLBACK_REASONS, pickLocalized } from '../data/localizedContent';
 import { cn, getSafeImageUrl } from '../lib/utils';
@@ -78,6 +79,7 @@ const FALLBACK_RECOMMENDATIONS: AIRecommendationItem[] = [
 
 export const AIRecommendationsSection: React.FC = () => {
   const { watchlist, addToWatchlist } = useAppStore();
+  const { keys: tasteKeys, signature: tasteKey, hasSignal } = useTasteProfile();
   const { addToast } = useToastStore();
   const { t, i18n } = useAppTranslation();
   const navigate = useNavigate();
@@ -89,9 +91,17 @@ export const AIRecommendationsSection: React.FC = () => {
   const [addedIds, setAddedIds] = useState<Set<number>>(new Set());
 
   const userSavedTitles = watchlist.map(item => item.anime.title_english || item.anime.title).slice(0, 10);
-  const userSavedGenres = Array.from(new Set(watchlist.flatMap(item => (item.anime.genres || []).map(g => g.name)))).slice(0, 8);
+  // AniList tür vocabülerine göre kanonik İngilizce adlar gönderilir; Türkçe
+  // etiketler yalnız arayüzde localizeGenre ile gösterilir.
+  const userSavedGenres = tasteKeys.slice(0, 8).map(key => localizeGenre(key, 'en'));
 
   const fetchAIRecommendations = async () => {
+    if (!hasSignal) {
+      setRecommendations(FALLBACK_RECOMMENDATIONS);
+      setIsAiGenerated(false);
+      setAiUnavailable(true);
+      return;
+    }
     setLoading(true);
     try {
       const token = await auth.currentUser?.getIdToken();
@@ -132,7 +142,8 @@ export const AIRecommendationsSection: React.FC = () => {
 
   useEffect(() => {
     fetchAIRecommendations();
-  }, [watchlist.length]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tasteKey, hasSignal]);
 
   const handleAddToList = async (rec: AIRecommendationItem) => {
     if (!(rec.id > 0)) {
