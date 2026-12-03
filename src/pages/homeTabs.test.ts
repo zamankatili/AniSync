@@ -29,10 +29,10 @@ describe('Home — sekme erişilebilirliği', () => {
     expect(home.match(/^\s*aria-selected=\{/gm)?.length).toBe(5);
   });
 
-  it('keeps the feed tab selected by default and exposes discover tab', () => {
+  it('keeps the feed tab selected by default and exposes activity tab', () => {
     expect(home).toContain("aria-selected={activeTab === 'feed'}");
-    expect(home).toContain("home-tab-discover");
-    expect(home).toContain("t('home_tab_discover')");
+    expect(home).toContain("home-tab-activity");
+    expect(home).toContain("t('home_tab_activity')");
   });
 
   it('links every tab to the single tabpanel', () => {

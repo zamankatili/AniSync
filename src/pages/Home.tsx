@@ -20,7 +20,7 @@ import { DailyPickModal } from '../components/DailyPickModal';
 import { UnifiedRecommendationHub } from '../components/UnifiedRecommendationHub';
 import { TasteMatchSection } from '../components/TasteMatchSection';
 import { TASTE_LOOP_EVENTS, trackEvent } from '../lib/analytics';
-import { Discover } from './Discover';
+
 
 import { MemeZone } from '../components/MemeZone';
 import { RecentActivityFeed } from '../components/RecentActivityFeed';
@@ -33,7 +33,7 @@ import { useWeeklyChallengeStore } from '../store/useWeeklyChallengeStore';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 
 /** Sekme sırası — klavye (ok tuşları) gezinmesi ve roving tabindex bunu kullanır. */
-const HOME_TAB_IDS = ['feed', 'discover', 'multimedia', 'memes', 'news'] as const;
+const HOME_TAB_IDS = ['feed', 'activity', 'multimedia', 'memes', 'news'] as const;
 type HomeTabId = (typeof HOME_TAB_IDS)[number];
 
 export const Home = () => {
@@ -192,15 +192,16 @@ export const Home = () => {
             </button>
             <button 
               role="tab"
-              id="home-tab-discover"
+              id="home-tab-activity"
               aria-controls="home-tabpanel"
-              aria-selected={activeTab === 'discover'}
-              tabIndex={activeTab === 'discover' ? 0 : -1}
-              onClick={() => setActiveTab('discover')}
-              className={cn("shrink-0 min-h-[44px] px-2.5 font-black uppercase tracking-wide text-[10px] sm:text-xs whitespace-nowrap transition-colors border-l-4 border-white flex items-center justify-center gap-1 cursor-pointer", activeTab === 'discover' ? "bg-amber-400 text-black" : "text-white hover:bg-neutral-900")}
+              aria-selected={activeTab === 'activity'}
+              tabIndex={activeTab === 'activity' ? 0 : -1}
+              onClick={() => setActiveTab('activity')}
+              className={cn("shrink-0 min-h-[44px] px-2.5 font-black uppercase tracking-wide text-[10px] sm:text-xs whitespace-nowrap transition-colors border-l-4 border-white flex items-center justify-center gap-1 cursor-pointer", activeTab === 'activity' ? "bg-amber-400 text-black" : "text-white hover:bg-neutral-900")}
             >
-              <Sparkles size={14} strokeWidth={3} className={activeTab === 'discover' ? "text-black" : "text-amber-400"} />
-              {t('home_tab_discover')}
+              <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-ping shrink-0" />
+              <Activity size={14} strokeWidth={3} className={activeTab === 'activity' ? "text-black" : "text-amber-400"} />
+              {t('home_tab_activity')}
             </button>
             <button 
               role="tab"
@@ -365,15 +366,15 @@ export const Home = () => {
             <TasteMatchSection />
 
           </motion.div>
-        ) : activeTab === 'discover' ? (
+        ) : activeTab === 'activity' ? (
           <motion.div
-            key="discover"
+            key="activity"
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -15 }}
             className="pb-20"
           >
-            <Discover />
+            <RecentActivityFeed />
           </motion.div>
         ) : activeTab === 'multimedia' ? (
           <motion.div
@@ -426,10 +427,10 @@ export const Home = () => {
             {t('live_stream_desc')}
           </p>
           <button 
-            onClick={() => setActiveTab('discover')}
+            onClick={() => setActiveTab('activity')}
             className="w-full bg-amber-400 text-black font-black uppercase tracking-widest py-2.5 border-2 border-black hover:bg-amber-300 transition-all text-xs flex items-center justify-center gap-2 neo-shadow cursor-pointer active:translate-x-0.5 active:translate-y-0.5"
           >
-            <Sparkles size={15} strokeWidth={2.5} /> {t('home_tab_discover')} →
+            <Activity size={15} strokeWidth={2.5} /> {t('open_live_stream')} →
           </button>
         </div>
 
