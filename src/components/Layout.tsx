@@ -37,6 +37,7 @@ const NAV_GROUPS: { sectionKey: string; items: { path: string; labelKey: string;
     sectionKey: 'nav_section_browse',
     items: [
       { path: '/', labelKey: 'home', icon: Home },
+      { path: '/discover', labelKey: 'discover', icon: Compass },
       { path: '/calendar', labelKey: 'calendar', icon: Calendar },
       { path: '/list', labelKey: 'my_list', icon: List },
       { path: '/lists', labelKey: 'top_lists', icon: LayoutList },
@@ -58,7 +59,6 @@ const NAV_GROUPS: { sectionKey: string; items: { path: string; labelKey: string;
   {
     sectionKey: 'nav_section_explore',
     items: [
-      { path: '/discover', labelKey: 'discover', icon: Compass },
       { path: '/lore', labelKey: 'fan_lore', icon: BookOpen },
       { path: '/scenes', labelKey: 'nav_iconic_scenes', icon: Clapperboard },
       { path: '/grid-maker', labelKey: 'grid_maker', icon: Grid3X3 },

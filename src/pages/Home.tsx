@@ -20,6 +20,7 @@ import { DailyPickModal } from '../components/DailyPickModal';
 import { UnifiedRecommendationHub } from '../components/UnifiedRecommendationHub';
 import { TasteMatchSection } from '../components/TasteMatchSection';
 import { TASTE_LOOP_EVENTS, trackEvent } from '../lib/analytics';
+import { Discover } from './Discover';
 
 import { MemeZone } from '../components/MemeZone';
 import { RecentActivityFeed } from '../components/RecentActivityFeed';
@@ -32,7 +33,7 @@ import { useWeeklyChallengeStore } from '../store/useWeeklyChallengeStore';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 
 /** Sekme sırası — klavye (ok tuşları) gezinmesi ve roving tabindex bunu kullanır. */
-const HOME_TAB_IDS = ['feed', 'activity', 'multimedia', 'memes', 'news'] as const;
+const HOME_TAB_IDS = ['feed', 'discover', 'multimedia', 'memes', 'news'] as const;
 type HomeTabId = (typeof HOME_TAB_IDS)[number];
 
 export const Home = () => {
@@ -48,6 +49,7 @@ export const Home = () => {
   const [isChallengeModalOpen, setIsChallengeModalOpen] = useState(false);
   const [isTasteModalOpen, setIsTasteModalOpen] = useState(false);
   const [isDailyPickOpen, setIsDailyPickOpen] = useState(false);
+  const [dailyPickAutoOpened, setDailyPickAutoOpened] = useState(false);
   const dailyPickTriggerRef = React.useRef<HTMLButtonElement>(null);
 
   /**
@@ -93,6 +95,23 @@ export const Home = () => {
 
   const { items: picksToday, personalized: picksPersonalized, state: picksState } = useDailyPicks(1);
   const todayPick = picksToday[0] ?? null;
+
+  // Günün ilk ziyaretinde Günün Önerisi popup'ını otomatik aç.
+  useEffect(() => {
+    if (dailyPickAutoOpened || picksState !== 'ready' || !todayPick) return;
+    const todayKey = `anisync_daily_pick_seen_${new Date().toLocaleDateString('en-CA')}`;
+    try {
+      if (localStorage.getItem(todayKey)) {
+        setDailyPickAutoOpened(true);
+        return;
+      }
+      localStorage.setItem(todayKey, '1');
+    } catch {
+      // localStorage erişilemezse sessizce devam et; popup yine de gösterilir.
+    }
+    setIsDailyPickOpen(true);
+    setDailyPickAutoOpened(true);
+  }, [dailyPickAutoOpened, picksState, todayPick]);
 
   const closeDailyPick = () => {
     setIsDailyPickOpen(false);
@@ -173,16 +192,15 @@ export const Home = () => {
             </button>
             <button 
               role="tab"
-              id="home-tab-activity"
+              id="home-tab-discover"
               aria-controls="home-tabpanel"
-              aria-selected={activeTab === 'activity'}
-              tabIndex={activeTab === 'activity' ? 0 : -1}
-              onClick={() => setActiveTab('activity')}
-              className={cn("shrink-0 min-h-[44px] px-2.5 font-black uppercase tracking-wide text-[10px] sm:text-xs whitespace-nowrap transition-colors border-l-4 border-white flex items-center justify-center gap-1 cursor-pointer", activeTab === 'activity' ? "bg-amber-400 text-black" : "text-white hover:bg-neutral-900")}
+              aria-selected={activeTab === 'discover'}
+              tabIndex={activeTab === 'discover' ? 0 : -1}
+              onClick={() => setActiveTab('discover')}
+              className={cn("shrink-0 min-h-[44px] px-2.5 font-black uppercase tracking-wide text-[10px] sm:text-xs whitespace-nowrap transition-colors border-l-4 border-white flex items-center justify-center gap-1 cursor-pointer", activeTab === 'discover' ? "bg-amber-400 text-black" : "text-white hover:bg-neutral-900")}
             >
-              <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-ping shrink-0" />
-              <Activity size={14} strokeWidth={3} className={activeTab === 'activity' ? "text-black" : "text-amber-400"} />
-              {t('home_tab_activity')}
+              <Sparkles size={14} strokeWidth={3} className={activeTab === 'discover' ? "text-black" : "text-amber-400"} />
+              {t('home_tab_discover')}
             </button>
             <button 
               role="tab"
@@ -310,7 +328,7 @@ export const Home = () => {
             <CommunityPulse />
 
             {/* Compact Recent Activity Feed showing community list additions */}
-            <RecentActivityFeed compact={true} onViewAll={() => setActiveTab('activity')} />
+            <RecentActivityFeed compact={true} />
 
             {/* Günün Önerisi — popup tetikleyicisi */}
             {picksState === 'ready' && todayPick && (
@@ -347,15 +365,15 @@ export const Home = () => {
             <TasteMatchSection />
 
           </motion.div>
-        ) : activeTab === 'activity' ? (
+        ) : activeTab === 'discover' ? (
           <motion.div
-            key="activity"
+            key="discover"
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -15 }}
             className="pb-20"
           >
-            <RecentActivityFeed />
+            <Discover />
           </motion.div>
         ) : activeTab === 'multimedia' ? (
           <motion.div
@@ -408,10 +426,10 @@ export const Home = () => {
             {t('live_stream_desc')}
           </p>
           <button 
-            onClick={() => setActiveTab('activity')}
+            onClick={() => setActiveTab('discover')}
             className="w-full bg-amber-400 text-black font-black uppercase tracking-widest py-2.5 border-2 border-black hover:bg-amber-300 transition-all text-xs flex items-center justify-center gap-2 neo-shadow cursor-pointer active:translate-x-0.5 active:translate-y-0.5"
           >
-            <Activity size={15} strokeWidth={2.5} /> {t('open_live_stream')} →
+            <Sparkles size={15} strokeWidth={2.5} /> {t('home_tab_discover')} →
           </button>
         </div>
 

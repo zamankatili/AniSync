@@ -29,8 +29,10 @@ describe('Home — sekme erişilebilirliği', () => {
     expect(home.match(/^\s*aria-selected=\{/gm)?.length).toBe(5);
   });
 
-  it('keeps the feed tab selected by default', () => {
+  it('keeps the feed tab selected by default and exposes discover tab', () => {
     expect(home).toContain("aria-selected={activeTab === 'feed'}");
+    expect(home).toContain("home-tab-discover");
+    expect(home).toContain("t('home_tab_discover')");
   });
 
   it('links every tab to the single tabpanel', () => {
@@ -84,6 +86,7 @@ describe('Home — günün önerisi popup', () => {
     expect(home).toContain('onClick={() => setIsDailyPickOpen(true)}');
     expect(home).toContain('<DailyPickModal');
     expect(home).toContain('aria-haspopup="dialog"');
+    expect(home).toContain('anisync_daily_pick_seen_');
   });
 
   it('closes the dialog and restores focus to the trigger', () => {

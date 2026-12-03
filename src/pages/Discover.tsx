@@ -45,9 +45,9 @@ export const Discover = () => {
   const [isRolling, setIsRolling] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
   const [selectedGenres, setSelectedGenres] = useState<number[]>([]);
-  const [selectedRegion, setSelectedRegion] = useState<AniListCountry | null>(null);
+  const [selectedRegion, setSelectedRegion] = useState<AniListCountry | null>('JP');
   const [regionItems, setRegionItems] = useState<Anime[]>([]);
-  const [regionState, setRegionState] = useState<'idle' | 'loading' | 'ready' | 'empty'>('idle');
+  const [regionState, setRegionState] = useState<'idle' | 'loading' | 'ready' | 'empty'>('loading');
   const [heroEmpty, setHeroEmpty] = useState(false);
   const regionRequest = useRef(0);
   const { items: dailyPicks, personalized, state: picksState, refresh: refreshPicks } = useDailyPicks(3);
@@ -56,6 +56,12 @@ export const Discover = () => {
   useEffect(() => {
     fetchTop();
   }, [fetchTop]);
+
+  // Varsayılan bölge Japonya: ilk açılışta JP kataloğunu yükle.
+  useEffect(() => {
+    selectRegion('JP');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   /**
    * Bölge seçimi — o bölgenin popüler yapımları AniList `countryOfOrigin`
@@ -297,6 +303,100 @@ export const Discover = () => {
         </div>
       </section>
 
+      {/* Günün Önerileri — keşif motorunun hemen altında, trendlerin üstünde */}
+      <section>
+        <div className="flex items-center justify-between mb-8 pb-4 border-b-4 border-white/20 gap-4 flex-wrap">
+          <div>
+            <h2 className="text-3xl font-black text-white uppercase tracking-tighter flex items-center gap-4 flex-wrap">
+              <Calendar size={28} strokeWidth={2.5} className="text-rose-500" />
+              {t('daily_recs')}
+              {personalized && (
+                <span className="text-[9px] bg-amber-400 text-black font-black px-2 py-1 border border-black uppercase tracking-widest">
+                  {t('picks_personalized')}
+                </span>
+              )}
+            </h2>
+            <p className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest mt-1">{t('picks_live')}</p>
+          </div>
+          <button
+            onClick={refreshPicks}
+            className="flex items-center gap-2 px-3 py-1.5 bg-black border-2 border-white text-white font-black text-xs uppercase hover:bg-white hover:text-black transition-colors"
+          >
+            <RotateCcw size={14} className={picksState === 'loading' ? 'animate-spin' : ''} />
+            {t('refresh')}
+          </button>
+        </div>
+
+        {picksState === 'loading' ? (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            {[...Array(3)].map((_, i) => (
+              <div key={i} className="aspect-[3/4] border-4 border-white/20 bg-white/5 animate-pulse" />
+            ))}
+          </div>
+        ) : picksState === 'error' ? (
+          <AnimeErrorCard
+            code="RATE_LIMIT"
+            title={t('trending_error_title')}
+            message={t('trending_error_message')}
+            onRetry={refreshPicks}
+          />
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            {dailyPicks.map((pick) => {
+              const anime = toLegacyAnime(pick, typeof pick.externalIds?.mal === 'number' ? pick.externalIds.mal : 0);
+              return (
+                <AnimeCard key={pick.id} anime={anime} />
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* Trending Section */}
+      <section>
+        <div className="flex items-center justify-between mb-8 pb-4 border-b-4 border-white/20">
+          <h2 className="text-3xl font-black text-white uppercase tracking-tighter flex items-center gap-4">
+            {t('trending_now')}
+            <span className="flex h-3 w-3 rounded-full bg-rose-500 relative">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+            </span>
+          </h2>
+
+          <button
+            onClick={() => fetchTop()}
+            className="flex items-center gap-2 px-3 py-1.5 bg-black border-2 border-white text-white font-black text-xs uppercase hover:bg-white hover:text-black transition-colors"
+          >
+            <RotateCcw size={14} className={loading ? "animate-spin" : ""} />
+            {t('refresh')}
+          </button>
+        </div>
+
+        {loading && (!trending || trending.length === 0) ? (
+          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-6">
+            {[...Array(10)].map((_, i) => (
+              <div key={i} className="aspect-[3/4] border-2 border-white/20 bg-white/5 animate-pulse"></div>
+            ))}
+          </div>
+        ) : trending && trending.length > 0 ? (
+          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-6">
+            {trending.map((anime) => (
+              <AnimeCard key={anime.mal_id} anime={anime} />
+            ))}
+          </div>
+        ) : error ? (
+          <AnimeErrorCard
+            code="RATE_LIMIT"
+            title={t('trending_error_title')}
+            message={error || t('trending_error_message')}
+            onRetry={() => fetchTop()}
+          />
+        ) : (
+          <div className="p-8 text-center bg-black border-2 border-white/20 text-neutral-400 font-black uppercase">
+            {t('trending_loading')}
+          </div>
+        )}
+      </section>
+
       {/* Bölgesel Keşif — Çin (donghua) dahil menşe ülke filtresi */}
       <section>
         <div className="flex items-start justify-between mb-8 pb-4 border-b-4 border-white/20 gap-4 flex-wrap">
@@ -390,100 +490,6 @@ export const Discover = () => {
       {/* Recharts Genre Data Visualization Section */}
       <section>
         <GenreTrendingVisualization />
-      </section>
-
-      {/* Günün Önerileri — CANLI bu sezonun trendlerinden, zevkine göre */}
-      <section>
-        <div className="flex items-center justify-between mb-8 pb-4 border-b-4 border-white/20 gap-4 flex-wrap">
-          <div>
-            <h2 className="text-3xl font-black text-white uppercase tracking-tighter flex items-center gap-4 flex-wrap">
-              <Calendar size={28} strokeWidth={2.5} className="text-rose-500" />
-              {t('daily_recs')}
-              {personalized && (
-                <span className="text-[9px] bg-amber-400 text-black font-black px-2 py-1 border border-black uppercase tracking-widest">
-                  {t('picks_personalized')}
-                </span>
-              )}
-            </h2>
-            <p className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest mt-1">{t('picks_live')}</p>
-          </div>
-          <button
-            onClick={refreshPicks}
-            className="flex items-center gap-2 px-3 py-1.5 bg-black border-2 border-white text-white font-black text-xs uppercase hover:bg-white hover:text-black transition-colors"
-          >
-            <RotateCcw size={14} className={picksState === 'loading' ? 'animate-spin' : ''} />
-            {t('refresh')}
-          </button>
-        </div>
-
-        {picksState === 'loading' ? (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {[...Array(3)].map((_, i) => (
-              <div key={i} className="aspect-[3/4] border-4 border-white/20 bg-white/5 animate-pulse" />
-            ))}
-          </div>
-        ) : picksState === 'error' ? (
-          <AnimeErrorCard
-            code="RATE_LIMIT"
-            title={t('trending_error_title')}
-            message={t('trending_error_message')}
-            onRetry={refreshPicks}
-          />
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {dailyPicks.map((pick) => {
-              const anime = toLegacyAnime(pick, typeof pick.externalIds?.mal === 'number' ? pick.externalIds.mal : 0);
-              return (
-                <AnimeCard key={pick.id} anime={anime} />
-              );
-            })}
-          </div>
-        )}
-      </section>
-
-      {/* Trending Section */}
-      <section>
-        <div className="flex items-center justify-between mb-8 pb-4 border-b-4 border-white/20">
-          <h2 className="text-3xl font-black text-white uppercase tracking-tighter flex items-center gap-4">
-            {t('trending_now')}
-            <span className="flex h-3 w-3 rounded-full bg-rose-500 relative">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
-            </span>
-          </h2>
-
-          <button
-            onClick={() => fetchTop()}
-            className="flex items-center gap-2 px-3 py-1.5 bg-black border-2 border-white text-white font-black text-xs uppercase hover:bg-white hover:text-black transition-colors"
-          >
-            <RotateCcw size={14} className={loading ? "animate-spin" : ""} />
-            {t('refresh')}
-          </button>
-        </div>
-
-        {loading && (!trending || trending.length === 0) ? (
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-6">
-            {[...Array(10)].map((_, i) => (
-              <div key={i} className="aspect-[3/4] border-2 border-white/20 bg-white/5 animate-pulse"></div>
-            ))}
-          </div>
-        ) : trending && trending.length > 0 ? (
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-6">
-            {trending.map((anime) => (
-              <AnimeCard key={anime.mal_id} anime={anime} />
-            ))}
-          </div>
-        ) : error ? (
-          <AnimeErrorCard
-            code="RATE_LIMIT"
-            title={t('trending_error_title')}
-            message={error || t('trending_error_message')}
-            onRetry={() => fetchTop()}
-          />
-        ) : (
-          <div className="p-8 text-center bg-black border-2 border-white/20 text-neutral-400 font-black uppercase">
-            {t('trending_loading')}
-          </div>
-        )}
       </section>
 
       {/* Multi-Media (Manga, Novel, Games) & Waifu/Husbando Character Shrine */}

@@ -55,7 +55,7 @@ export default {
       "my_list": "LİSTEM",
       "profile": "PROFİL",
       "home_tab_feed": "SOSYAL AKIŞ",
-      "home_tab_activity": "CANLI AKIŞ",
+      "home_tab_discover": "KEŞFET",
       "home_tab_multimedia": "MANGA & OYUN",
       "home_tab_memes": "MEME ZONE",
       "home_tab_news": "HABERLER",

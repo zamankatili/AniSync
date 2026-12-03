@@ -55,7 +55,7 @@ export default {
       "my_list": "マイリスト",
       "profile": "プロフィール",
       "home_tab_feed": "ソーシャルフィード",
-      "home_tab_activity": "ライブフィード",
+      "home_tab_discover": "発見",
       "home_tab_multimedia": "マンガ＆ゲーム",
       "home_tab_memes": "ミームゾーン",
       "home_tab_news": "ニュース",

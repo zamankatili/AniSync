@@ -55,7 +55,7 @@ export default {
       "my_list": "MY LIST",
       "profile": "PROFILE",
       "home_tab_feed": "SOCIAL FEED",
-      "home_tab_activity": "LIVE FEED",
+      "home_tab_discover": "DISCOVER",
       "home_tab_multimedia": "MANGA & GAMES",
       "home_tab_memes": "MEME ZONE",
       "home_tab_news": "NEWS",

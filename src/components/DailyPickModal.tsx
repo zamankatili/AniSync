@@ -5,6 +5,7 @@ import { useAppTranslation } from '../hooks/useAppTranslation';
 import { localizeGenres } from '../lib/genreNames';
 import { getSafeImageUrl } from '../lib/utils';
 import type { UnifiedMedia } from '../types/unified';
+import { ChibiMascot } from './ChibiMascot';
 
 interface DailyPickModalProps {
   open: boolean;
@@ -70,7 +71,7 @@ export const DailyPickModal: React.FC<DailyPickModalProps> = ({
           >
             <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b-4 border-black bg-rose-600 px-4 py-3 text-white">
               <div className="flex min-w-0 items-center gap-2">
-                <Sparkles size={20} strokeWidth={2.5} className="shrink-0" />
+                <ChibiMascot className="h-10 w-10 shrink-0" />
                 <p className="truncate font-black uppercase tracking-widest text-sm">
                   {t('daily_pick')}
                   {personalized ? ` · ${t('picks_personalized')}` : ''}
