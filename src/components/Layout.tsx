@@ -11,6 +11,7 @@ import { useToastStore } from '../store/useToastStore';
 import { AuthModal } from './AuthModal';
 import { AiringScheduleModal } from './AiringScheduleModal';
 import { DailyModalManager } from './DailyModalManager';
+import { HowItWorksModal } from './HowItWorksModal';
 import { XpBridge } from './XpBridge';
 import { resolveAvatar } from '../lib/avatar';
 import { AnimeRadioPlayer } from './AnimeRadioPlayer';
@@ -632,6 +633,7 @@ export const Layout = () => {
       </main>
 
       <AuthModal isOpen={isAuthModalOpen} onClose={() => setIsAuthModalOpen(false)} />
+      <HowItWorksModal />
       <DailyModalManager />
       <XpBridge />
       <AiringScheduleModal 

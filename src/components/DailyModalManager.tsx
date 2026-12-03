@@ -7,6 +7,7 @@ import { DailyPollModal } from './DailyPollModal';
 import { DailyChallengeModal } from './DailyChallengeModal';
 import { TasteProfileSurveyModal } from './TasteProfileSurveyModal';
 import { useLocation } from 'react-router-dom';
+import { useHowItWorksStore } from '../store/useHowItWorksStore';
 
 /**
  * Günlük Modal Orkestratörü — günde 1 kez, sayfaya yerleştikten ~4 saniye sonra
@@ -21,11 +22,15 @@ export const DailyModalManager = () => {
   const { activePoll, currentUser, authLoading, userProfile } = useAppStore();
   const { getDayProgress, selectDay } = useWeeklyChallengeStore();
   const location = useLocation();
+  const howItWorksOpen = useHowItWorksStore((s) => s.isOpen);
+  const howItWorksSeen = useHowItWorksStore((s) => s.hasSeen);
 
   const [which, setWhich] = useState<'none' | 'poll' | 'challenge' | 'taste'>('none');
 
   useEffect(() => {
     if (authLoading) return;
+    // İlk ziyaret rehberi açıkken veya henüz görülmediyse günlük modalları sıraya alma
+    if (howItWorksOpen || !howItWorksSeen) return;
     // Yönetim ve tam-ekran oyun ekranlarını rahatsız etme
     const path = location.pathname;
     if (
@@ -73,7 +78,7 @@ export const DailyModalManager = () => {
     const timer = window.setTimeout(() => void decide(), 4500);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activePoll, currentUser, authLoading, location.pathname, userProfile.favoriteGenres?.length]);
+  }, [activePoll, currentUser, authLoading, location.pathname, userProfile.favoriteGenres?.length, howItWorksOpen, howItWorksSeen]);
 
   if (which === 'poll') {
     return <DailyPollModal isOpen={true} onClose={() => setWhich('none')} />;

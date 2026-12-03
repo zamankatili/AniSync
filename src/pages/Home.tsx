@@ -20,6 +20,7 @@ import { DailyPickModal } from '../components/DailyPickModal';
 import { UnifiedRecommendationHub } from '../components/UnifiedRecommendationHub';
 import { TasteMatchSection } from '../components/TasteMatchSection';
 import { TASTE_LOOP_EVENTS, trackEvent } from '../lib/analytics';
+import { useHowItWorksStore } from '../store/useHowItWorksStore';
 
 
 import { MemeZone } from '../components/MemeZone';
@@ -77,6 +78,10 @@ export const Home = () => {
   const challengeProgress = getOverallProgress();
 
   const postInputRef = React.useRef<HTMLTextAreaElement>(null);
+  const howItWorksOpen = useHowItWorksStore((s) => s.isOpen);
+  const howItWorksSeen = useHowItWorksStore((s) => s.hasSeen);
+  const openHowItWorks = useHowItWorksStore((s) => s.open);
+  const maybeAutoOpenHowItWorks = useHowItWorksStore((s) => s.maybeAutoOpen);
 
   /** Günün sorusu yanıtla → feed sekmesine geç, soru ile doldur, odaklan. */
   const handleDailyQuestionAnswer = (question: string) => {
@@ -93,12 +98,21 @@ export const Home = () => {
     navigate('/', { replace: true, state: {} });
   }, [location.state, navigate]);
 
+  // İlk ziyaret rehberini otomatik aç (günde değil, ilk kez).
+  useEffect(() => {
+    if (howItWorksSeen) return;
+    const timer = window.setTimeout(() => maybeAutoOpenHowItWorks(), 1200);
+    return () => window.clearTimeout(timer);
+  }, [howItWorksSeen, maybeAutoOpenHowItWorks]);
+
   const { items: picksToday, personalized: picksPersonalized, state: picksState } = useDailyPicks(1);
   const todayPick = picksToday[0] ?? null;
 
   // Günün ilk ziyaretinde Günün Önerisi popup'ını otomatik aç.
+  // İlk ziyaret rehberi açıkken veya henüz görülmediyse bekle; çakışma olmasın.
   useEffect(() => {
     if (dailyPickAutoOpened || picksState !== 'ready' || !todayPick) return;
+    if (howItWorksOpen || !howItWorksSeen) return;
     const todayKey = `anisync_daily_pick_seen_${new Date().toLocaleDateString('en-CA')}`;
     try {
       if (localStorage.getItem(todayKey)) {
@@ -111,7 +125,7 @@ export const Home = () => {
     }
     setIsDailyPickOpen(true);
     setDailyPickAutoOpened(true);
-  }, [dailyPickAutoOpened, picksState, todayPick]);
+  }, [dailyPickAutoOpened, picksState, todayPick, howItWorksOpen, howItWorksSeen]);
 
   const closeDailyPick = () => {
     setIsDailyPickOpen(false);
@@ -170,7 +184,16 @@ export const Home = () => {
       {/* Main Feed */}
       <div className="flex-1 min-w-0 max-w-2xl w-full">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-4xl font-black text-white tracking-tighter uppercase whitespace-pre-wrap">{t('home')}</h1>
+          <div className="flex items-center gap-3">
+            <h1 className="text-4xl font-black text-white tracking-tighter uppercase whitespace-pre-wrap">{t('home')}</h1>
+            <button
+              type="button"
+              onClick={openHowItWorks}
+              className="min-h-[44px] px-3 py-2 border-2 border-white bg-black text-white font-black uppercase tracking-wider text-[10px] sm:text-xs hover:bg-white hover:text-black transition-colors neo-shadow-white"
+            >
+              {t('how_it_works_cta')}
+            </button>
+          </div>
           
           {/* Mobilde tek satırda kaydırılabilir sekme şeridi; masaüstünde tamamı sığar. */}
           <div
