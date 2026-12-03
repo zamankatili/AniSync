@@ -1,18 +1,59 @@
 ﻿import React, { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { BookOpen, Compass, Sparkles, Users, X, ChevronRight, ChevronLeft } from 'lucide-react';
+import { BookOpen, Compass, Sparkles, Users, X, ChevronRight, ChevronLeft, ArrowUpRight } from 'lucide-react';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 import { useHowItWorksStore } from '../store/useHowItWorksStore';
 
-const STEPS = [
-  { icon: Sparkles, titleKey: 'how_it_works_step1_title', descKey: 'how_it_works_step1_desc', accent: 'bg-rose-600 text-white' },
-  { icon: Compass, titleKey: 'how_it_works_step2_title', descKey: 'how_it_works_step2_desc', accent: 'bg-amber-400 text-black' },
-  { icon: BookOpen, titleKey: 'how_it_works_step3_title', descKey: 'how_it_works_step3_desc', accent: 'bg-sky-400 text-black' },
-  { icon: Users, titleKey: 'how_it_works_step4_title', descKey: 'how_it_works_step4_desc', accent: 'bg-emerald-400 text-black' },
-] as const;
+type Step = {
+  icon: React.ComponentType<{ size?: number; strokeWidth?: number }>;
+  titleKey: string;
+  descKey: string;
+  accent: string;
+  to?: string;
+  actionKey?: string;
+  menuHintKey?: string;
+};
+
+const STEPS: Step[] = [
+  {
+    icon: Sparkles,
+    titleKey: 'how_it_works_step1_title',
+    descKey: 'how_it_works_step1_desc',
+    accent: 'bg-rose-600 text-white',
+  },
+  {
+    icon: Compass,
+    titleKey: 'how_it_works_step2_title',
+    descKey: 'how_it_works_step2_desc',
+    accent: 'bg-amber-400 text-black',
+    to: '/discover',
+    actionKey: 'how_it_works_go_discover',
+    menuHintKey: 'how_it_works_menu_discover',
+  },
+  {
+    icon: BookOpen,
+    titleKey: 'how_it_works_step3_title',
+    descKey: 'how_it_works_step3_desc',
+    accent: 'bg-sky-400 text-black',
+    to: '/list',
+    actionKey: 'how_it_works_go_list',
+    menuHintKey: 'how_it_works_menu_list',
+  },
+  {
+    icon: Users,
+    titleKey: 'how_it_works_step4_title',
+    descKey: 'how_it_works_step4_desc',
+    accent: 'bg-emerald-400 text-black',
+    to: '/',
+    actionKey: 'how_it_works_go_community',
+    menuHintKey: 'how_it_works_menu_community',
+  },
+];
 
 export const HowItWorksModal: React.FC = () => {
   const { t } = useAppTranslation();
+  const navigate = useNavigate();
   const { isOpen, close } = useHowItWorksStore();
   const [step, setStep] = useState(0);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -53,6 +94,12 @@ export const HowItWorksModal: React.FC = () => {
   const current = STEPS[step];
   const Icon = current.icon;
   const isLast = step === STEPS.length - 1;
+
+  const goToStepTarget = () => {
+    if (!current.to) return;
+    close();
+    navigate(current.to);
+  };
 
   return (
     <AnimatePresence>
@@ -102,9 +149,30 @@ export const HowItWorksModal: React.FC = () => {
               <h2 id="how-it-works-title" className="text-2xl md:text-3xl font-black uppercase tracking-tight mb-3">
                 {t(current.titleKey)}
               </h2>
-              <p className="text-sm md:text-base font-bold leading-relaxed text-neutral-700 mb-6">
+              <p className="text-sm md:text-base font-bold leading-relaxed text-neutral-700 mb-4">
                 {t(current.descKey)}
               </p>
+
+              {current.menuHintKey && (
+                <div className="mb-6 border-2 border-black bg-amber-50 p-3">
+                  <p className="text-[10px] font-black uppercase tracking-widest text-neutral-600 mb-1">
+                    {t('how_it_works_menu_label')}
+                  </p>
+                  <p className="text-xs font-bold uppercase tracking-wide text-black">
+                    {t(current.menuHintKey)}
+                  </p>
+                </div>
+              )}
+
+              {current.to && current.actionKey && (
+                <button
+                  type="button"
+                  onClick={goToStepTarget}
+                  className="mb-6 w-full min-h-[44px] px-4 py-2 border-2 border-black bg-white text-black font-black uppercase tracking-wider text-xs flex items-center justify-center gap-2 hover:bg-amber-400 transition-colors"
+                >
+                  {t(current.actionKey)} <ArrowUpRight size={16} strokeWidth={3} />
+                </button>
+              )}
 
               <div className="flex flex-wrap gap-3 justify-between items-center">
                 <button
