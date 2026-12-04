@@ -1,8 +1,8 @@
 ﻿import React, { createContext, useContext, useState, useEffect, useRef, ReactNode } from 'react';
 import { WatchlistItem, WatchStatus, Anime, ForumPost, UserProfile, UserNamedList } from '../types';
-import { auth, googleProvider, db } from '../firebase';
+import { auth, googleProvider, appleProvider, db } from '../firebase';
 import { useDailyPoll } from '../hooks/useDailyPoll';
-import { onAuthStateChanged, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, User, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, updateProfile, getAdditionalUserInfo } from 'firebase/auth';
+import { onAuthStateChanged, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, User, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, updateProfile, getAdditionalUserInfo, type AuthProvider } from 'firebase/auth';
 import { collection, doc, setDoc, deleteDoc, onSnapshot, query, orderBy, getDoc, writeBatch, addDoc, serverTimestamp, limit, startAfter, getDocs, type QueryDocumentSnapshot } from 'firebase/firestore';
 import { resolveAvatar } from '../lib/avatar';
 import { trackConversionOnce } from '../lib/analytics';
@@ -47,6 +47,7 @@ interface AppState {
   currentUser: User | null;
   authLoading: boolean;
   loginWithGoogle: () => Promise<void>;
+  loginWithApple: () => Promise<void>;
   loginWithEmail: (email: string, pass: string) => Promise<void>;
   registerWithEmail: (email: string, pass: string) => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
@@ -371,18 +372,21 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
   };
 
-  const loginWithGoogle = async () => {
+  /**
+   * Google ve Apple aynı popup → yönlendirme yedekleme akışını kullanır.
+   * Popup engellenirse (mobil tarayıcı, katı gizlilik ayarı, gömülü WebView)
+   * tam sayfa yönlendirmesine düşeriz. Kullanıcı popup'ı kendisi kapattıysa
+   * yönlendirme başlatmayız — bu bir hata değil, vazgeçmedir.
+   */
+  const signInWithOAuth = async (provider: AuthProvider, surface: 'google' | 'apple') => {
     try {
-      const credential = await signInWithPopup(auth, googleProvider);
+      const credential = await signInWithPopup(auth, provider);
       if (getAdditionalUserInfo(credential)?.isNewUser) {
         markOnboardingPending();
-        trackConversionOnce('signup', 'signup', { surface: 'google' });
+        trackConversionOnce('signup', 'signup', { surface });
       }
     } catch (error) {
       const code = (error as { code?: string })?.code ?? '';
-      // Popup engellendiğinde (mobil tarayıcı, katı gizlilik ayarı, gömülü
-      // WebView) tam sayfa yönlendirmesine düş. Kullanıcı popup'ı kendisi
-      // kapattıysa yönlendirme başlatmayız — bu bir hata değil, vazgeçmedir.
       const redirectable = new Set([
         'auth/popup-blocked',
         'auth/operation-not-supported-in-this-environment',
@@ -390,17 +394,20 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       ]);
       if (redirectable.has(code)) {
         try {
-          await signInWithRedirect(auth, googleProvider);
+          await signInWithRedirect(auth, provider);
           return;
         } catch (redirectError) {
-          console.error('Google redirect login failed:', redirectError);
+          console.error(`${surface} redirect login failed:`, redirectError);
           throw redirectError;
         }
       }
-      console.error('Login failed:', error);
+      console.error(`${surface} login failed:`, error);
       throw error;
     }
   };
+
+  const loginWithGoogle = () => signInWithOAuth(googleProvider, 'google');
+  const loginWithApple = () => signInWithOAuth(appleProvider, 'apple');
 
   // Yönlendirme akışından dönüşte Firebase sonucu burada tamamlanır.
   // Popup kullanılabilen tarayıcılarda credential null olur; sessiz geçilir.
@@ -411,11 +418,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         if (!alive || !credential) return;
         if (getAdditionalUserInfo(credential)?.isNewUser) {
           markOnboardingPending();
-          trackConversionOnce('signup', 'signup', { surface: 'google_redirect' });
+          const surface = credential.providerId === 'apple.com' ? 'apple_redirect' : 'google_redirect';
+          trackConversionOnce('signup', 'signup', { surface });
         }
       })
       .catch((error) => {
-        console.warn('Google redirect result could not be completed:', error);
+        console.warn('OAuth redirect result could not be completed:', error);
       });
     return () => {
       alive = false;
@@ -911,7 +919,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       watchlist, addToWatchlist, updateWatchlistItem, incrementEpisode, decrementEpisode, setEpisodeCount, importWatchlistItems, removeFromWatchlist,
       userNamedLists, createUserNamedList, updateUserNamedList, deleteUserNamedList, toggleAnimeInNamedList,
       forumPosts, forumHasMore, forumMoreLoading, loadMoreForumPosts, addForumPost, deletePost, toggleLike, addComment,
-      userProfile, updateUserProfile, currentUser, authLoading, loginWithGoogle, loginWithEmail, registerWithEmail, resetPassword, logout,
+      userProfile, updateUserProfile, currentUser, authLoading, loginWithGoogle, loginWithApple, loginWithEmail, registerWithEmail, resetPassword, logout,
       activePoll
     }}>
       {children}
