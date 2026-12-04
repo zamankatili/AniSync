@@ -84,17 +84,28 @@ export const AdminPage: React.FC = () => {
   const loadUsers = async () => {
     setLoading(true);
     try {
-      const snap = await getDocs(query(collection(db, 'users'), orderBy('joinedAt', 'desc'), limit(50)));
-      const rows: FirestoreUserDoc[] = snap.docs.map(d => ({ id: d.id, ...(d.data() as any) }));
+      // `joinedAt` alanı olmayan eski kayıtlar `orderBy` sorgusundan düşer
+      // (Firestore sıralama alanı bulunmayan dokümanları atlar). Bu yüzden
+      // sıralı sorgu boş dönerse düz listeye düşüp istemci tarafında sıralarız.
+      let rows: FirestoreUserDoc[] = [];
+      try {
+        const snap = await getDocs(query(collection(db, 'users'), orderBy('joinedAt', 'desc'), limit(50)));
+        rows = snap.docs.map(d => ({ id: d.id, ...(d.data() as any) }));
+      } catch {
+        rows = [];
+      }
+      if (rows.length === 0) {
+        const snap = await getDocs(query(collection(db, 'users'), limit(50)));
+        rows = snap.docs.map(d => ({ id: d.id, ...(d.data() as any) }));
+        rows.sort((a, b) => {
+          const at = typeof a.joinedAt === 'number' ? a.joinedAt : 0;
+          const bt = typeof b.joinedAt === 'number' ? b.joinedAt : 0;
+          return bt - at;
+        });
+      }
       setUsers(rows);
     } catch {
-      // joinedAt yoksa ts sıralaması yoksa hata verme; boş liste göster
-      try {
-        const snap = await getDocs(collection(db, 'users'));
-        setUsers(snap.docs.map(d => ({ id: d.id, ...(d.data() as any) })));
-      } catch {
-        addToast(t('admin_users_load_failed', { defaultValue: 'Kullanıcılar yüklenemedi' }), 'error');
-      }
+      addToast(t('admin_users_load_failed', { defaultValue: 'Kullanıcılar yüklenemedi' }), 'error');
     } finally {
       setLoading(false);
     }
