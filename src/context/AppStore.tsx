@@ -1,8 +1,9 @@
 ﻿import React, { createContext, useContext, useState, useEffect, useRef, ReactNode } from 'react';
+import { Capacitor } from '@capacitor/core';
 import { WatchlistItem, WatchStatus, Anime, ForumPost, UserProfile, UserNamedList } from '../types';
 import { auth, googleProvider, appleProvider, db } from '../firebase';
 import { useDailyPoll } from '../hooks/useDailyPoll';
-import { onAuthStateChanged, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, User, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification, updateProfile, getAdditionalUserInfo, type AuthProvider } from 'firebase/auth';
+import { onAuthStateChanged, signInWithPopup, signInWithRedirect, signInWithCredential, GoogleAuthProvider, OAuthProvider, getRedirectResult, signOut, User, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification, updateProfile, getAdditionalUserInfo, type AuthProvider } from 'firebase/auth';
 import { collection, doc, setDoc, deleteDoc, onSnapshot, query, orderBy, getDoc, writeBatch, addDoc, serverTimestamp, limit, startAfter, getDocs, type QueryDocumentSnapshot } from 'firebase/firestore';
 import { resolveAvatar } from '../lib/avatar';
 import { trackConversionOnce } from '../lib/analytics';
@@ -398,12 +399,54 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   /**
+   * Native (Capacitor) akışı: WebView popup/redirect çalışmaz; native Google/
+   * Apple arayüzünden token alıp JS SDK ile oturumu açarız
+   * (`skipNativeAuth: true`, bkz. capacitor.config.ts).
+   */
+  const signInNative = async (surface: 'google' | 'apple'): Promise<'popup'> => {
+    const { FirebaseAuthentication } = await import('@capacitor-firebase/authentication');
+    let pluginResult: Awaited<ReturnType<typeof FirebaseAuthentication.signInWithGoogle>>;
+    try {
+      pluginResult =
+        surface === 'google'
+          ? await FirebaseAuthentication.signInWithGoogle()
+          : await FirebaseAuthentication.signInWithApple();
+    } catch (err) {
+      const text = `${(err as { code?: string })?.code ?? ''} ${(err as { message?: string })?.message ?? String(err)}`;
+      if (/cancel/i.test(text)) {
+        throw { code: 'auth/popup-closed-by-user', message: 'Native sign-in cancelled' };
+      }
+      throw err;
+    }
+    const idToken = pluginResult.credential?.idToken;
+    if (!idToken) {
+      throw { code: 'auth/internal-error', message: 'Native sign-in returned no credential' };
+    }
+    const credential =
+      surface === 'google'
+        ? GoogleAuthProvider.credential(idToken, pluginResult.credential?.accessToken ?? null)
+        : new OAuthProvider('apple.com').credential({
+            idToken,
+            rawNonce: pluginResult.credential?.nonce,
+          });
+    const userCredential = await signInWithCredential(auth, credential);
+    if (getAdditionalUserInfo(userCredential)?.isNewUser) {
+      markOnboardingPending();
+      trackConversionOnce('signup', 'signup', { surface });
+    }
+    return 'popup';
+  };
+
+  /**
    * Google ve Apple aynı popup → yönlendirme yedekleme akışını kullanır.
    * Popup engellenirse (mobil tarayıcı, katı gizlilik ayarı, gömülü WebView)
    * tam sayfa yönlendirmesine düşeriz. Kullanıcı popup'ı kendisi kapattıysa
    * yönlendirme başlatmayız — bu bir hata değil, vazgeçmedir.
    */
   const signInWithOAuth = async (provider: AuthProvider, surface: 'google' | 'apple'): Promise<'popup' | 'redirect'> => {
+    if (Capacitor.isNativePlatform()) {
+      return signInNative(surface);
+    }
     try {
       const credential = await signInWithPopup(auth, provider);
       if (getAdditionalUserInfo(credential)?.isNewUser) {

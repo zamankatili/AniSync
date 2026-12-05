@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "814542797775",
+    "project_id": "folkloric-centaur-q6tp2",
+    "storage_bucket": "folkloric-centaur-q6tp2.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:814542797775:android:8bfdcf4dc9e058e17730ba",
+        "android_client_info": {
+          "package_name": "app.anisync.mobile"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "814542797775-e3609onj06rb3vqi8ag46lgoqbkl0kp2.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "app.anisync.mobile",
+            "certificate_hash": "c53cd266221883e7a75d1365bd55b129d5ed262a"
+          }
+        },
+        {
+          "client_id": "814542797775-kdhj2pgg318dro4c9hmm8e7ic7grncu4.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBiuRYpn-BwnYo5d9YgaZQ9vzU49UIjIrs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "814542797775-kdhj2pgg318dro4c9hmm8e7ic7grncu4.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

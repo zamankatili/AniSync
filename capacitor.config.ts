@@ -1,3 +1,4 @@
+/// <reference types="@capacitor-firebase/authentication" />
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
@@ -26,6 +27,22 @@ const config: CapacitorConfig = {
       style: 'LIGHT',
       backgroundColor: '#000000',
       overlaysWebView: false,
+    },
+    // Native Google/Apple akışı plugin'den token alır; asıl oturumu JS SDK
+    // (signInWithCredential) açar. Web popup akışı native'de kullanılmaz.
+    FirebaseAuthentication: {
+      skipNativeAuth: true,
+      providers: ['google.com'],
+    },
+  },
+  experimental: {
+    ios: {
+      spm: {
+        swiftToolsVersion: '6.1',
+        packageTraits: {
+          '@capacitor-firebase/authentication': ['Google'],
+        },
+      },
     },
   },
 };
