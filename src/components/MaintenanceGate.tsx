@@ -15,8 +15,8 @@ export const MaintenanceGate: React.FC<{ children: React.ReactNode }> = ({ child
   const { t } = useAppTranslation();
 
   const isAdmin = useMemo(
-    () => isBootstrapAdminEmail(currentUser?.email) || (userProfile as any)?.role === 'admin' || (userProfile as any)?.role === 'moderator',
-    [currentUser?.email, userProfile]
+    () => isBootstrapAdminEmail(currentUser?.email, currentUser?.emailVerified) || (userProfile as any)?.role === 'admin' || (userProfile as any)?.role === 'moderator',
+    [currentUser?.email, currentUser?.emailVerified, userProfile]
   );
 
   if (!loaded) return <>{children}</>; // config gelmediğinde açılışı engelleme

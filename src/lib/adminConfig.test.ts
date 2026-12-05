@@ -7,6 +7,8 @@ describe('adminConfig helpers', () => {
     expect(isBootstrapAdminEmail('zamankatilii@GMAIL.COM')).toBe(true);
     expect(isBootstrapAdminEmail('someone@example.com')).toBe(false);
     expect(isBootstrapAdminEmail(undefined)).toBe(false);
+    expect(isBootstrapAdminEmail('zamankatilii@gmail.com', false)).toBe(false);
+    expect(isBootstrapAdminEmail('zamankatilii@gmail.com', true)).toBe(true);
   });
 
   it('featureFlagValue clamps and coerces to 0-100', () => {

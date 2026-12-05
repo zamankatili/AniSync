@@ -1545,7 +1545,7 @@ export const AnimeLifeSim: React.FC = () => {
                       }
                       ctx.fillStyle = '#666';
                       ctx.font = '10px monospace';
-                      ctx.fillText('AniSync · 1 in 8 Billion Universes', 20, 380);
+                      ctx.fillText(t('als_card_footer'), 20, 380);
                       canvas.toBlob((blob) => {
                         if (!blob) return;
                         const url = URL.createObjectURL(blob);

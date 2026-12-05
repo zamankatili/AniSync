@@ -268,10 +268,10 @@ export const useQuizStore = create<QuizState>((set, get) => {
         }
       }
 
-      // Check challenge target completion
+      // Hedef tamamlandıysa kaydı işle; oyun bitişi nextArcadeQuestion'da
+      // verilir ki son sorunun geri bildirimi/sonraki düğmesi görünsün.
       const targetNum = state.challengeTarget;
       if (!isGameOver && typeof targetNum === 'number' && state.arcadeIndex + 1 >= targetNum) {
-        isGameOver = true;
         isChallengeWon = true;
       }
 

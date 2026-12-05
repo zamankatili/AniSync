@@ -23,6 +23,7 @@ export const AnimeDetail = () => {
   const { fetchById } = useAnimeData();
   const [anime, setAnime] = useState<Anime | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   
   const { watchlist, addToWatchlist, updateWatchlistItem, userProfile } = useAppStore();
   const { addToast } = useToastStore();
@@ -77,9 +78,12 @@ export const AnimeDetail = () => {
 
   const loadAnime = async (animeId: number) => {
     setLoading(true);
+    setLoadFailed(false);
     const data = await fetchById(animeId);
     if (data) {
       setAnime(data);
+    } else {
+      setLoadFailed(true);
     }
     setLoading(false);
   };
@@ -112,15 +116,28 @@ export const AnimeDetail = () => {
   }
 
   if (!anime) {
+    const retryLoad = () => {
+      const parsed = parseInt(id || '', 10);
+      if (Number.isFinite(parsed) && parsed > 0) loadAnime(parsed);
+    };
     return (
       <>
         <PageMeta title={t('seo_default_title')} description={t('seo_default_desc')} />
         <div className="max-w-4xl mx-auto my-12">
-        <AnimeErrorCard
-          code="NOT_FOUND"
-          onRetry={() => { if (id) loadAnime(parseInt(id)); }}
-          onUseFallback={() => navigate('/discover')}
-        />
+        {loadFailed ? (
+          <AnimeErrorCard
+            code="GENERIC"
+            title={t('data_load_error_title')}
+            message={t('data_load_error_desc')}
+            onRetry={retryLoad}
+            onUseFallback={() => navigate('/discover')}
+          />
+        ) : (
+          <AnimeErrorCard
+            code="NOT_FOUND"
+            onUseFallback={() => navigate('/discover')}
+          />
+        )}
         </div>
       </>
     );
@@ -130,7 +147,7 @@ export const AnimeDetail = () => {
   const pageDescription = anime.synopsis 
     ? anime.synopsis.replace(/<[^>]*>?/gm, '').substring(0, 155).trim() + '...'
     : `${anime.title_english || anime.title} (${anime.year || 'Anime'}) detail page on AniSync. Track episodes, view ratings, reviews, and community recommendations.`;
-  const pageImage = anime.images?.jpg?.large_image_url || anime.images?.jpg?.image_url || 'https://images.unsplash.com/photo-1578632767115-351597cf2477?w=1200';
+  const pageImage = anime.images?.jpg?.large_image_url || anime.images?.jpg?.image_url || 'https://anisync-tau.vercel.app/icons/icon-512.png';
   const pageUrl = typeof window !== 'undefined'
     ? `${window.location.origin}/anime/${anime.mal_id}`
     : `https://anisync-tau.vercel.app/anime/${anime.mal_id}`;
@@ -144,12 +161,12 @@ export const AnimeDetail = () => {
     'description': pageDescription,
     'genre': anime.genres?.map(g => g.name) || [],
     'numberOfEpisodes': anime.episodes || undefined,
-    'aggregateRating': anime.score ? {
+    'aggregateRating': anime.score && (anime as any).members ? {
       '@type': 'AggregateRating',
       'ratingValue': anime.score,
       'bestRating': 10,
       'worstRating': 1,
-      'ratingCount': (anime as any).members || 1000
+      'ratingCount': (anime as any).members
     } : undefined
   };
 
@@ -170,8 +187,13 @@ export const AnimeDetail = () => {
         />
         <div className="absolute inset-0 bg-gradient-to-t from-white via-white/80 to-transparent" />
         
-        <button 
-          onClick={() => navigate(-1)}
+        <button
+          type="button"
+          onClick={() => {
+            if (window.history.length > 1) navigate(-1);
+            else navigate('/discover');
+          }}
+          aria-label={t('go_back')}
           className="absolute top-6 left-6 z-10 w-12 h-12 bg-black border-4 border-black flex items-center justify-center text-white hover:bg-white hover:text-black transition-colors neo-shadow-white hover:shadow-none hover:translate-x-[4px] hover:translate-y-[4px]"
         >
           <ArrowLeft size={24} strokeWidth={3} />

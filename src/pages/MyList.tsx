@@ -32,6 +32,7 @@ import { CreateNamedListModal } from '../components/CreateNamedListModal';
 import { ManageAnimeListsModal } from '../components/ManageAnimeListsModal';
 import { TASTE_LOOP_EVENTS, trackEvent } from '../lib/analytics';
 import { namedListDescription, namedListName } from '../lib/namedListLabel';
+import { animeDetailPath } from '../lib/mediaLinks';
 
 export const MyList = () => {
   const { t } = useAppTranslation();
@@ -380,12 +381,22 @@ export const MyList = () => {
                   )}
                 >
                   <div className={cn("relative shrink-0 border-black", viewMode === 'list' ? "w-32 h-full border-r-4" : "w-full aspect-[3/4] border-b-4")}>
-                    <img 
-                      src={getSafeImageUrl(item.anime.images?.webp?.large_image_url || item.anime.images?.jpg?.image_url)} 
-                      alt={item.anime.title} 
-                      className="w-full h-full object-cover transition-all" 
-                      referrerPolicy="no-referrer" 
-                      onError={handleImageError} loading="lazy" decoding="async" />
+                    <button
+                      type="button"
+                      aria-label={item.anime.title_english || item.anime.title}
+                      onClick={() => {
+                        const path = animeDetailPath(item.anime);
+                        if (path) navigate(path);
+                      }}
+                      className="block h-full w-full cursor-pointer"
+                    >
+                      <img
+                        src={getSafeImageUrl(item.anime.images?.webp?.large_image_url || item.anime.images?.jpg?.image_url)}
+                        alt={item.anime.title}
+                        className="w-full h-full object-cover transition-all"
+                        referrerPolicy="no-referrer"
+                        onError={handleImageError} loading="lazy" decoding="async" />
+                    </button>
                     
                     {/* Status badge on cover */}
                     <span className="absolute top-2 left-2 bg-black text-white px-2 py-0.5 text-[9px] font-black uppercase border border-white neo-shadow-white">
@@ -396,7 +407,16 @@ export const MyList = () => {
                   <div className={cn("flex-1 p-4 flex flex-col justify-between bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] bg-white", viewMode === 'grid' && "p-4")}>
                     <div>
                       <h3 className="font-black text-black text-base line-clamp-1 uppercase tracking-tight" title={item.anime.title_english || item.anime.title}>
-                        {item.anime.title_english || item.anime.title}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const path = animeDetailPath(item.anime);
+                            if (path) navigate(path);
+                          }}
+                          className="block w-full truncate text-left uppercase tracking-tight cursor-pointer"
+                        >
+                          {item.anime.title_english || item.anime.title}
+                        </button>
                       </h3>
                       
                       {viewMode === 'list' && (

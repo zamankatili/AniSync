@@ -43,6 +43,30 @@ export const VideoPlayerDeck: React.FC<VideoPlayerDeckProps> = ({
 
   const containerRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const timersRef = useRef<number[]>([]);
+
+  const scheduleTimer = useCallback((fn: () => void, ms: number) => {
+    const id = window.setTimeout(fn, ms);
+    timersRef.current.push(id);
+    return id;
+  }, []);
+
+  const showActionToast = useCallback((message: string, ms = 3000) => {
+    setLastActionToast(message);
+    scheduleTimer(() => setLastActionToast(null), ms);
+  }, [scheduleTimer]);
+
+  useEffect(() => () => {
+    timersRef.current.forEach((id) => window.clearTimeout(id));
+    timersRef.current = [];
+  }, []);
+
+  // Tam ekran durumu tarayıcı gerçeğinden beslenir (Esc ile çıkış dahil).
+  useEffect(() => {
+    const onFullscreenChange = () => setIsFullscreen(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
+  }, []);
 
   /** YouTube IFrame API'sine komut gönder (harici script gerekmez). */
   const postCommand = useCallback((func: string, args: unknown[] = []) => {
@@ -118,8 +142,7 @@ export const VideoPlayerDeck: React.FC<VideoPlayerDeckProps> = ({
 
   const handlePlayToggle = async () => {
     if (!canControl) {
-      setLastActionToast(t('watch_party_player_host_only'));
-      setTimeout(() => setLastActionToast(null), 3000);
+      showActionToast(t('watch_party_player_host_only'));
       return;
     }
     const nextState = !isPlaying;
@@ -130,8 +153,7 @@ export const VideoPlayerDeck: React.FC<VideoPlayerDeckProps> = ({
 
   const handleSeek = async (newSec: number) => {
     if (!canControl) {
-      setLastActionToast(t('watch_party_player_locked_seek'));
-      setTimeout(() => setLastActionToast(null), 3000);
+      showActionToast(t('watch_party_player_locked_seek'));
       return;
     }
     const upper = duration > 0 ? duration : 86400;
@@ -147,10 +169,9 @@ export const VideoPlayerDeck: React.FC<VideoPlayerDeckProps> = ({
     setIsPlaying(room.isPlaying);
     postCommand('seekTo', [room.currentTime, true]);
     postCommand(room.isPlaying ? 'playVideo' : 'pauseVideo');
-    setTimeout(() => {
+    scheduleTimer(() => {
       setSyncStatus('synced');
-      setLastActionToast(t('watch_party_player_synced'));
-      setTimeout(() => setLastActionToast(null), 2500);
+      showActionToast(t('watch_party_player_synced'), 2500);
     }, 400);
   };
 
@@ -158,10 +179,8 @@ export const VideoPlayerDeck: React.FC<VideoPlayerDeckProps> = ({
     if (!containerRef.current) return;
     if (!document.fullscreenElement) {
       containerRef.current.requestFullscreen().catch(console.error);
-      setIsFullscreen(true);
     } else {
       document.exitFullscreen().catch(console.error);
-      setIsFullscreen(false);
     }
   };
 
@@ -197,7 +216,7 @@ export const VideoPlayerDeck: React.FC<VideoPlayerDeckProps> = ({
           {/* Host Badge */}
           <div className="flex items-center gap-1 bg-amber-400 text-black px-2 py-0.5 border border-black shadow-[1px_1px_0px_0px_#fff]">
             <Crown size={12} />
-            <span>HOST: {room.hostName}</span>
+            <span>{t('watch_party_host_label')} {room.hostName}</span>
           </div>
 
           {/* Sync Status Button */}
@@ -258,6 +277,7 @@ export const VideoPlayerDeck: React.FC<VideoPlayerDeckProps> = ({
           <div className="flex-1 relative flex items-center">
             <input
               type="range"
+              aria-label={t('watch_party_seek_label')}
               min="0"
               max={duration > 0 ? Math.floor(duration) : 0}
               value={duration > 0 ? Math.min(localTime, Math.floor(duration)) : 0}
@@ -291,18 +311,22 @@ export const VideoPlayerDeck: React.FC<VideoPlayerDeckProps> = ({
 
             {/* Quick Seek Buttons */}
             <button
+              type="button"
               onClick={() => handleSeek(localTime - 10)}
               disabled={!canControl}
+              aria-label={t('watch_party_player_seek_back')}
               title={t('watch_party_player_seek_back')}
-              className="p-1.5 bg-neutral-900 hover:bg-neutral-800 text-neutral-300 border border-white/20 hover:border-white transition-colors cursor-pointer"
+              className="flex min-h-[44px] min-w-[44px] items-center justify-center bg-neutral-900 hover:bg-neutral-800 text-neutral-300 border border-white/20 hover:border-white transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <RotateCcw size={14} />
             </button>
             <button
+              type="button"
               onClick={() => handleSeek(localTime + 10)}
               disabled={!canControl}
+              aria-label={t('watch_party_player_seek_forward')}
               title={t('watch_party_player_seek_forward')}
-              className="p-1.5 bg-neutral-900 hover:bg-neutral-800 text-neutral-300 border border-white/20 hover:border-white transition-colors cursor-pointer"
+              className="flex min-h-[44px] min-w-[44px] items-center justify-center bg-neutral-900 hover:bg-neutral-800 text-neutral-300 border border-white/20 hover:border-white transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <RotateCw size={14} />
             </button>
@@ -328,13 +352,17 @@ export const VideoPlayerDeck: React.FC<VideoPlayerDeckProps> = ({
           <div className="flex items-center gap-2">
             {/* Volume */}
             <button
+              type="button"
               onClick={handleMuteToggle}
-              className="p-1.5 text-neutral-400 hover:text-white transition-colors cursor-pointer"
+              aria-label={t('als_volume')}
+              aria-pressed={isMuted}
+              className="flex min-h-[44px] min-w-[44px] items-center justify-center text-neutral-400 hover:text-white transition-colors cursor-pointer"
             >
               {isMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
             </button>
             <input
               type="range"
+              aria-label={t('als_volume')}
               min="0"
               max="1"
               step="0.05"
@@ -345,8 +373,11 @@ export const VideoPlayerDeck: React.FC<VideoPlayerDeckProps> = ({
 
             {/* Fullscreen */}
             <button
+              type="button"
               onClick={toggleFullscreen}
-              className="p-1.5 bg-neutral-900 hover:bg-neutral-800 text-neutral-300 border border-white/20 hover:border-white transition-colors cursor-pointer"
+              aria-label={t('watch_party_player_fullscreen')}
+              aria-pressed={isFullscreen}
+              className="flex min-h-[44px] min-w-[44px] items-center justify-center bg-neutral-900 hover:bg-neutral-800 text-neutral-300 border border-white/20 hover:border-white transition-colors cursor-pointer"
               title={t('watch_party_player_fullscreen')}
             >
               {isFullscreen ? <Minimize size={14} /> : <Maximize size={14} />}
@@ -367,7 +398,7 @@ export const VideoPlayerDeck: React.FC<VideoPlayerDeckProps> = ({
             <button
               key={type.id}
               onClick={() => handleReactionClick(type.id)}
-              className="px-2 py-1 bg-black hover:bg-neutral-800 text-white border border-white/30 hover:border-white font-black text-xs flex items-center gap-1 transition-transform active:scale-90 cursor-pointer shadow-[1px_1px_0px_0px_#fff]"
+              className="flex min-h-[44px] items-center px-3 py-1 bg-black hover:bg-neutral-800 text-white border border-white/30 hover:border-white font-black text-xs transition-transform active:scale-90 cursor-pointer shadow-[1px_1px_0px_0px_#fff]"
               title={`${type.label} ${t('watch_party_player_reaction_throw')}`}
             >
               <span className="text-sm">{type.emoji}</span>

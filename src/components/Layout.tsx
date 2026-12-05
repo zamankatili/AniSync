@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Home, List, User, Users, Search, Bell, Loader2, LogIn, Compass, LayoutList, Calendar, Grid3X3, Music2, Tv2, Flame, Sparkles, MoreHorizontal, X as CloseIcon, Gamepad2, Dices, ChevronRight, Mic2, BookOpen, Terminal, ShieldAlert, Clapperboard } from 'lucide-react';
+import { Home, List, User, Users, Search, Bell, Loader2, LogIn, Compass, LayoutList, Calendar, Grid3X3, Music2, Tv2, Flame, Sparkles, MoreHorizontal, X as CloseIcon, Gamepad2, Dices, ChevronRight, Mic2, BookOpen, Terminal, ShieldAlert, Clapperboard, Lock } from 'lucide-react';
 import { cn, getSafeImageUrl, handleImageError, getReadableTextColor } from '../lib/utils';
 import { animeDetailPath } from '../lib/mediaLinks';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -33,7 +33,7 @@ import { Footer } from './Footer';
 
 // Sol kenarlık menüsü — gruplu ve ölçeklenebilir yapı.
 // Her grup bir bölüm başlığı (i18n) ve maddelerden oluşur; sıra mobil alt menüyle tutarlıdır.
-const NAV_GROUPS: { sectionKey: string; items: { path: string; labelKey: string; icon: any }[] }[] = [
+const NAV_GROUPS: { sectionKey: string; items: { path: string; labelKey: string; icon: any; requiresAuth?: boolean }[] }[] = [
   {
     sectionKey: 'nav_section_browse',
     items: [
@@ -47,7 +47,7 @@ const NAV_GROUPS: { sectionKey: string; items: { path: string; labelKey: string;
   {
     sectionKey: 'nav_section_social',
     items: [
-      { path: '/watch-party', labelKey: 'watch_party', icon: Tv2 },
+      { path: '/watch-party', labelKey: 'watch_party', icon: Tv2, requiresAuth: true },
       { path: '/online', labelKey: 'online_nav', icon: Users },
       { path: '/music-quiz', labelKey: 'music_quiz', icon: Music2 },
       { path: '/voice-duel', labelKey: 'voice_duel', icon: Mic2 },
@@ -62,14 +62,14 @@ const NAV_GROUPS: { sectionKey: string; items: { path: string; labelKey: string;
     items: [
       { path: '/lore', labelKey: 'fan_lore', icon: BookOpen },
       { path: '/scenes', labelKey: 'nav_iconic_scenes', icon: Clapperboard },
-      { path: '/grid-maker', labelKey: 'grid_maker', icon: Grid3X3 },
+      { path: '/grid-maker', labelKey: 'grid_maker', icon: Grid3X3, requiresAuth: true },
       { path: '/anime-life-sim', labelKey: 'anime_life_sim', icon: Dices },
     ],
   },
   {
     sectionKey: 'nav_section_account',
     items: [
-      { path: '/profile', labelKey: 'profile', icon: User },
+      { path: '/profile', labelKey: 'profile', icon: User, requiresAuth: true },
     ],
   },
 ];
@@ -117,6 +117,8 @@ export const Layout = () => {
   const { checkAutoTheme, currentTheme } = useThemeStore();
   const activeConfig = THEME_CONFIGS[currentTheme] || THEME_CONFIGS.noon;
   const searchRef = useRef<HTMLDivElement>(null);
+  const mainRef = useRef<HTMLElement>(null);
+  const notifiedRemindersRef = useRef<Set<string>>(new Set());
   const { payload: engagementPayload, dismiss: dismissEngagement, dismissForDay: dismissEngagementForDay } = useEngagementPopup();
   usePresenceHeartbeat(currentUser?.uid ?? null);
 
@@ -147,7 +149,7 @@ export const Layout = () => {
 
   // Periodic reminder alert checker (every 60 seconds)
   useEffect(() => {
-    const notifiedMap = new Set<string>();
+    const notifiedMap = notifiedRemindersRef.current;
 
     const checkReminders = () => {
       reminders.forEach((rem) => {
@@ -204,13 +206,17 @@ export const Layout = () => {
     }
   }, [authLoading, currentUser, location.pathname, navigate]);
 
-  // Mobil "daha fazla" menüsü açıkken body scroll'unu kilitle
+  // Mobil "daha fazla" menüsü açıkken asıl kayan alanı (main) kilitle
   useEffect(() => {
     if (!isMoreNavOpen) return;
-    const previous = document.body.style.overflow;
+    const mainEl = mainRef.current;
+    const previousMain = mainEl ? mainEl.style.overflow : '';
+    const previousBody = document.body.style.overflow;
+    if (mainEl) mainEl.style.overflow = 'hidden';
     document.body.style.overflow = 'hidden';
     return () => {
-      document.body.style.overflow = previous;
+      if (mainEl) mainEl.style.overflow = previousMain;
+      document.body.style.overflow = previousBody;
     };
   }, [isMoreNavOpen]);
 
@@ -313,6 +319,12 @@ export const Layout = () => {
                   >
                     <item.icon size={19} strokeWidth={2.25} className="shrink-0" />
                     <span className="truncate">{t(item.labelKey)}</span>
+                    {item.requiresAuth && !currentUser && (
+                      <span className="ml-auto flex shrink-0 items-center" aria-hidden="true">
+                        <Lock size={12} strokeWidth={2.5} />
+                        <span className="sr-only">{t('login_required')}</span>
+                      </span>
+                    )}
                     {item.path === '/anime-life-sim' && (
                       <span className="ml-auto text-[8px] font-black uppercase px-1.5 py-0.5 bg-rose-600 text-white border border-white shrink-0">
                         {t('new_badge')}
@@ -344,7 +356,7 @@ export const Layout = () => {
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex-1 min-w-0 flex flex-col h-full relative overflow-y-auto overflow-x-hidden safe-area-top">
+      <main ref={mainRef} className="flex-1 min-w-0 flex flex-col h-full relative overflow-y-auto overflow-x-hidden safe-area-top">
         {/* Dynamic Atmospheric Top Ambiance Bar */}
         <div 
           className="h-1.5 w-full shrink-0 transition-all duration-700 z-50 sticky top-0"
@@ -684,6 +696,9 @@ export const Layout = () => {
                   />
                 )}
                 <item.icon size={22} strokeWidth={2.5} className={cn('transition-colors', !isActive && 'text-neutral-500')} style={isActive ? { color: getReadableTextColor(activeConfig.accentColor) } : undefined} />
+                {item.requiresAuth && !currentUser && (
+                  <Lock size={10} strokeWidth={3} className="absolute right-2 top-1.5 text-neutral-400" aria-hidden="true" />
+                )}
                 <span className={cn('text-[9px] font-black uppercase tracking-wider', !isActive && 'text-neutral-500')} style={isActive ? { color: getReadableTextColor(activeConfig.accentColor) } : undefined}>
                   {t(item.labelKey)}
                 </span>
@@ -791,6 +806,9 @@ export const Layout = () => {
                         >
                           <item.icon size={20} strokeWidth={2.5} className="shrink-0" />
                           <span className="leading-tight">{t(item.labelKey)}</span>
+                          {item.requiresAuth && !currentUser && (
+                            <Lock size={12} strokeWidth={2.5} className="ml-auto shrink-0" aria-hidden="true" />
+                          )}
                         </NavLink>
                       ))}
                     </div>

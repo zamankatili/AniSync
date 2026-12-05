@@ -7,8 +7,14 @@ interface FloatingReactionLayerProps {
 }
 
 export const FloatingReactionLayer: React.FC<FloatingReactionLayerProps> = ({ reactions }) => {
+  const seededRotate = (id: string, salt: number): number => {
+    let hash = salt;
+    for (let i = 0; i < id.length; i += 1) hash = (hash * 31 + id.charCodeAt(i)) | 0;
+    return (Math.abs(hash) % 61) - 30;
+  };
+
   return (
-    <div className="absolute inset-0 pointer-events-none overflow-hidden z-30">
+    <div aria-hidden="true" className="absolute inset-0 pointer-events-none overflow-hidden z-30">
       <AnimatePresence>
         {reactions.map((react) => (
           <motion.div
@@ -18,13 +24,13 @@ export const FloatingReactionLayer: React.FC<FloatingReactionLayerProps> = ({ re
               scale: 0.4, 
               y: 80, 
               x: `${react.xOffset}%`,
-              rotate: (Math.random() - 0.5) * 30
+              rotate: seededRotate(react.id, 7) / 2
             }}
-            animate={{ 
-              opacity: [0, 1, 1, 0], 
-              scale: [0.6, 1.4, 1.2, 0.9], 
-              y: -240, 
-              rotate: (Math.random() - 0.5) * 45
+            animate={{
+              opacity: [0, 1, 1, 0],
+              scale: [0.6, 1.4, 1.2, 0.9],
+              y: -240,
+              rotate: seededRotate(react.id, 13)
             }}
             exit={{ opacity: 0 }}
             transition={{ duration: 2.4, ease: "easeOut" }}

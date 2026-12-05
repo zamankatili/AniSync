@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { BarChart3, Check, X } from 'lucide-react';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 import {
@@ -36,19 +37,19 @@ export function AnalyticsConsent() {
     <div
       role="region"
       aria-label={t('consent_title')}
-      className="fixed bottom-3 left-3 right-3 z-[80] mx-auto max-w-xl border-4 border-white bg-black p-4 text-white shadow-[6px_6px_0_0_#f59e0b] md:left-6 md:right-auto md:bottom-6"
+      className="fixed bottom-[84px] left-3 right-3 z-[80] mx-auto max-w-xl border-4 border-white bg-black p-4 text-white shadow-[6px_6px_0_0_#f59e0b] md:left-6 md:right-auto md:bottom-6"
     >
       <div className="flex items-start gap-3">
         <BarChart3 className="mt-1 h-5 w-5 shrink-0 text-amber-400" aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-black uppercase tracking-wide">{t('consent_title')}</p>
           <p className="mt-1 text-xs leading-relaxed text-neutral-300">{t('consent_body')}</p>
-          <a
-            href="/privacy"
-            className="mt-2 inline-block text-xs font-bold uppercase text-amber-400 underline underline-offset-2 hover:text-amber-300"
+          <Link
+            to="/privacy"
+            className="mt-2 inline-flex min-h-[44px] items-center text-xs font-bold uppercase text-amber-400 underline underline-offset-2 hover:text-amber-300"
           >
             {t('privacy')}
-          </a>
+          </Link>
           <div className="mt-3 flex flex-wrap gap-2">
             <button
               type="button"

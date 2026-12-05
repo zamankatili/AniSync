@@ -10,6 +10,7 @@ import {
   Gamepad2,
   Languages,
   Loader2,
+  Plus,
   Sparkles,
   Star,
   Tv2,
@@ -23,6 +24,8 @@ import { apiUrl } from '../lib/apiBase';
 import { auth } from '../firebase';
 import { getCachedTranslation, setCachedTranslation } from '../lib/translationCache';
 import { localizeGenre } from '../lib/genreNames';
+import { useAppStore } from '../context/AppStore';
+import { toLegacyAnime } from '../lib/api/animeBridge';
 
 const KIND_LABEL_KEY: Record<MediaKind, string> = {
   anime: 'type_anime',
@@ -49,6 +52,13 @@ export const MediaDetail = () => {
   const [media, setMedia] = useState<UnifiedMedia | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [retryNonce, setRetryNonce] = useState(0);
+  const { addToWatchlist, watchlist } = useAppStore();
+
+  const goBack = () => {
+    if (window.history.length > 1) navigate(-1);
+    else navigate('/discover');
+  };
 
   const [isTranslating, setIsTranslating] = useState(false);
   const [translatedSynopsis, setTranslatedSynopsis] = useState<string | null>(null);
@@ -81,7 +91,7 @@ export const MediaDetail = () => {
       active = false;
       controller.abort();
     };
-  }, [id]);
+  }, [id, retryNonce]);
 
   const handleTranslate = async () => {
     if (!media?.synopsis) return;
@@ -145,13 +155,22 @@ export const MediaDetail = () => {
         <div className="max-w-2xl mx-auto my-12 bg-black border-2 border-white/20 neo-shadow p-8 text-center">
         <h1 className="text-2xl font-black uppercase tracking-tight mb-2">{t('media_not_found')}</h1>
         <p className="text-sm text-neutral-400 font-bold mb-6">{t('try_again_later')}</p>
-        <button
-          type="button"
-          onClick={() => navigate(-1)}
-          className="inline-flex items-center gap-2 px-4 py-2 border-2 border-white font-black uppercase text-xs hover:bg-white hover:text-black transition-colors"
-        >
-          <ArrowLeft size={16} /> {t('go_back')}
-        </button>
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          <button
+            type="button"
+            onClick={() => setRetryNonce((n) => n + 1)}
+            className="inline-flex min-h-[44px] items-center gap-2 px-4 py-2 bg-white text-black border-2 border-white font-black uppercase text-xs hover:bg-rose-600 hover:text-white transition-colors"
+          >
+            {t('retry')}
+          </button>
+          <button
+            type="button"
+            onClick={goBack}
+            className="inline-flex min-h-[44px] items-center gap-2 px-4 py-2 border-2 border-white font-black uppercase text-xs hover:bg-white hover:text-black transition-colors"
+          >
+            <ArrowLeft size={16} /> {t('go_back')}
+          </button>
+        </div>
         </div>
       </>
     );
@@ -184,6 +203,14 @@ export const MediaDetail = () => {
   }
 
   const animeMalId = media.kind === 'anime' ? media.externalIds?.mal : undefined;
+  const mediaMalId = media.externalIds?.mal;
+  const alreadyInList = mediaMalId ? watchlist.some((item) => item.anime.mal_id === mediaMalId) : false;
+
+  const handleAddToList = () => {
+    if (!mediaMalId) return;
+    addToWatchlist(toLegacyAnime(media, mediaMalId), 'plan_to_watch');
+    addToast(t('anime_card_added_to_list', { title: localizedTitle }), 'success');
+  };
 
   return (
     <div className="w-full min-w-0 max-w-5xl mx-auto">
@@ -195,8 +222,8 @@ export const MediaDetail = () => {
 
       <button
         type="button"
-        onClick={() => navigate(-1)}
-        className="inline-flex items-center gap-2 mb-5 px-3 py-2 border-2 border-white/20 hover:border-white hover:bg-white hover:text-black font-black uppercase text-xs transition-colors"
+        onClick={goBack}
+        className="inline-flex min-h-[44px] items-center gap-2 mb-5 px-3 py-2 border-2 border-white/20 hover:border-white hover:bg-white hover:text-black font-black uppercase text-xs transition-colors"
       >
         <ArrowLeft size={16} /> {t('go_back')}
       </button>
@@ -256,9 +283,18 @@ export const MediaDetail = () => {
                 <button
                   type="button"
                   onClick={() => navigate(`/anime/${animeMalId}`)}
-                  className="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-white text-black border-2 border-white font-black uppercase text-xs tracking-wider hover:bg-rose-600 hover:text-white transition-colors"
+                  className="mt-4 inline-flex min-h-[44px] items-center gap-2 px-4 py-2 bg-white text-black border-2 border-white font-black uppercase text-xs tracking-wider hover:bg-rose-600 hover:text-white transition-colors"
                 >
                   <Sparkles size={14} /> {t('open_anime_page')}
+                </button>
+              ) : mediaMalId ? (
+                <button
+                  type="button"
+                  onClick={handleAddToList}
+                  disabled={alreadyInList}
+                  className="mt-4 inline-flex min-h-[44px] items-center gap-2 px-4 py-2 bg-white text-black border-2 border-white font-black uppercase text-xs tracking-wider hover:bg-rose-600 hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <Plus size={14} /> {alreadyInList ? t('my_list') : t('add_to_list')}
                 </button>
               ) : null}
             </div>

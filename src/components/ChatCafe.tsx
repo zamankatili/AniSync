@@ -243,6 +243,8 @@ export const ChatCafe: React.FC<ChatCafeProps> = ({ chat, onClose }) => {
               anon={chat.anon}
               roomLabel={roomLabel}
               focusSignal={chat.focusSignal}
+              disabled={chat.composerDisabled}
+              disabledReason={chat.composerDisabledReason ?? undefined}
             />
           </div>
         </main>

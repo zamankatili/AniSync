@@ -9,6 +9,7 @@ import { resolveAvatar } from '../lib/avatar';
 import { trackConversionOnce } from '../lib/analytics';
 import { useXpStore } from '../store/useXpStore';
 import { useToastStore } from '../store/useToastStore';
+import { authErrorMessage, isAuthCancellation } from '../lib/authErrors';
 import { getDailyDateKey } from '../lib/dailyDate';
 import i18n from '../i18n';
 
@@ -460,6 +461,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         'auth/popup-blocked',
         'auth/operation-not-supported-in-this-environment',
         'auth/web-storage-unsupported',
+        'auth/internal-error',
       ]);
       if (redirectable.has(code)) {
         try {
@@ -493,6 +495,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       })
       .catch((error) => {
         console.warn('OAuth redirect result could not be completed:', error);
+        if (alive && !isAuthCancellation(error)) {
+          addToast(authErrorMessage(error, (key) => i18n.t(key)), 'error');
+        }
       });
     return () => {
       alive = false;

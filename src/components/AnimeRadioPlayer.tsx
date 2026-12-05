@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useRadioStore, RADIO_STATIONS } from '../store/useRadioStore';
 import { 
@@ -32,6 +32,7 @@ export const AnimeRadioPlayer: React.FC = () => {
   const { t } = useAppTranslation();
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [streamError, setStreamError] = useState(false);
   const currentStation = RADIO_STATIONS[currentStationIndex];
 
   // Sync Audio playback with state
@@ -39,18 +40,24 @@ export const AnimeRadioPlayer: React.FC = () => {
     if (!audioRef.current) return;
 
     if (isPlaying) {
-      audioRef.current.src = currentStation.streamUrl;
-      audioRef.current.load();
+      setStreamError(false);
+      // Aynı istasyonda src'yi yeniden yükleme; yalnızca istasyon değişince kur.
+      if (audioRef.current.dataset.station !== currentStation.id) {
+        audioRef.current.src = currentStation.streamUrl;
+        audioRef.current.dataset.station = currentStation.id;
+        audioRef.current.load();
+      }
       const playPromise = audioRef.current.play();
       if (playPromise !== undefined) {
         playPromise.catch((error) => {
           console.warn("Audio autoplay blocked or stream error:", error);
+          setStreamError(true);
         });
       }
     } else {
       audioRef.current.pause();
     }
-  }, [isPlaying, currentStationIndex, currentStation.streamUrl]);
+  }, [isPlaying, currentStationIndex, currentStation.streamUrl, currentStation.id]);
 
   // Sync Volume
   useEffect(() => {
@@ -65,8 +72,8 @@ export const AnimeRadioPlayer: React.FC = () => {
       <audio
         ref={audioRef}
         onWaiting={() => setIsBuffering(true)}
-        onPlaying={() => setIsBuffering(false)}
-        onError={() => setIsBuffering(false)}
+        onPlaying={() => { setIsBuffering(false); setStreamError(false); }}
+        onError={() => { setIsBuffering(false); setStreamError(true); }}
         preload="none"
       />
 
@@ -90,15 +97,17 @@ export const AnimeRadioPlayer: React.FC = () => {
                     <h4 className="text-xs font-black text-white uppercase tracking-wider">
                       {t('anime_radio_title')}
                     </h4>
-                    <p className="text-[9px] text-amber-400 font-bold uppercase tracking-widest">
-                      {t('anime_radio_live_stream')}
+                    <p className={cn("text-[9px] font-bold uppercase tracking-widest", streamError ? "text-rose-400" : "text-amber-400")}>
+                      {streamError ? t('data_load_error_desc') : t('anime_radio_live_stream')}
                     </p>
                   </div>
                 </div>
 
                 <button
+                  type="button"
                   onClick={() => setPlayerOpen(false)}
-                  className="p-1 text-white hover:text-rose-500 hover:bg-white/10 transition-colors"
+                  aria-label={t('close_label')}
+                  className="flex min-h-[44px] min-w-[44px] items-center justify-center text-white hover:text-rose-500 hover:bg-white/10 transition-colors shrink-0"
                 >
                   <X size={18} strokeWidth={2.5} />
                 </button>
@@ -118,7 +127,7 @@ export const AnimeRadioPlayer: React.FC = () => {
                     >
                       {currentStation.badge}
                     </span>
-                    {isPlaying && (
+                    {isPlaying && !streamError && (
                       <span className="flex items-center gap-1 text-[9px] text-emerald-400 font-bold uppercase">
                         <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-ping" />
                         {t('anime_radio_live')}
@@ -200,13 +209,17 @@ export const AnimeRadioPlayer: React.FC = () => {
                 {/* Volume Slider */}
                 <div className="flex items-center gap-2">
                   <button
+                    type="button"
                     onClick={toggleMute}
-                    className="text-neutral-400 hover:text-white transition-colors cursor-pointer"
+                    aria-label={t('als_volume')}
+                    aria-pressed={isMuted}
+                    className="flex min-h-[44px] min-w-[44px] items-center justify-center text-neutral-400 hover:text-white transition-colors cursor-pointer"
                   >
                     {isMuted || volume === 0 ? <VolumeX size={16} /> : <Volume2 size={16} />}
                   </button>
                   <input
                     type="range"
+                    aria-label={t('als_volume')}
                     min="0"
                     max="1"
                     step="0.05"

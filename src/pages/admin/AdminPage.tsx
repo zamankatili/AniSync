@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useAppTranslation } from '../../hooks/useAppTranslation';
 import { useAppStore } from '../../context/AppStore';
 import { useToastStore } from '../../store/useToastStore';
@@ -57,9 +57,17 @@ export const AdminPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const { addToast } = useToastStore();
   const { currentUser, userProfile } = useAppStore();
-  const canManageRoles = isBootstrapAdminEmail(currentUser?.email) || userProfile.role === 'admin';
+  const canManageRoles = isBootstrapAdminEmail(currentUser?.email, currentUser?.emailVerified) || userProfile.role === 'admin';
 
-  useEffect(() => { setDraft(config); }, [config, loaded]);
+  // Taslağı yalnız ilk yüklemede config ile kur; sonraki uzak güncellemeler
+  // kayıtsız düzenlemeyi ezmesin.
+  const draftInitializedRef = useRef(false);
+  useEffect(() => {
+    if (loaded && !draftInitializedRef.current) {
+      setDraft(config);
+      draftInitializedRef.current = true;
+    }
+  }, [config, loaded]);
 
   /**
    * Denetim izi: kim, ne zaman, hangi hedefe ne yaptı. `adminActions` yalnız

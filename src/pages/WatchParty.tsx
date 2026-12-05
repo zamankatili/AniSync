@@ -13,6 +13,8 @@ import { useToastStore } from '../store/useToastStore';
 import { cn } from '../lib/utils';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 import { fetchAnimeFallback } from '../lib/api/animeBridge';
+import { db } from '../firebase';
+import { collection, getDocs, limit, query, where } from 'firebase/firestore';
 import { useXpStore } from '../store/useXpStore';
 import { getDailyDateKey } from '../lib/dailyDate';
 
@@ -121,17 +123,29 @@ export const WatchParty: React.FC = () => {
     return matchesCat && matchesQuery;
   });
 
-  const handleJoinByCode = (e: React.FormEvent) => {
+  const handleJoinByCode = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!roomCodeInput.trim()) return;
+    const code = roomCodeInput.trim();
+    if (!code) return;
     const found = rooms.find(
-      r => r.roomCode.toLowerCase() === roomCodeInput.trim().toLowerCase()
+      r => r.roomCode.toLowerCase() === code.toLowerCase()
     );
     if (found) {
       navigate(`/watch-party/${found.id}`);
-    } else {
-      addToast(t('watch_party_room_not_found_by_code'), 'error');
+      return;
     }
+    // Yüklenen 30 odada yoksa sunucuda kodla ara.
+    try {
+      const snap = await getDocs(query(collection(db, 'watchPartyRooms'), where('roomCode', '==', code), limit(1)));
+      const match = snap.docs[0];
+      if (match) {
+        navigate(`/watch-party/${match.id}`);
+        return;
+      }
+    } catch (err) {
+      console.warn('Room code lookup failed:', err);
+    }
+    addToast(t('watch_party_room_not_found_by_code'), 'error');
   };
 
   const handleQuickAddWatchlist = async (animeTitle: string, animeId: number) => {
@@ -423,7 +437,10 @@ export const WatchParty: React.FC = () => {
 
       {/* Rooms Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-        {filteredRooms.map((r) => (
+        {filteredRooms.map((r) => {
+          const roomAgeMs = Date.now() - new Date(r.updatedAt).getTime();
+          const isStaleRoom = !Number.isFinite(roomAgeMs) || roomAgeMs > 6 * 60 * 60 * 1000;
+          return (
           <div
             key={r.id}
             onClick={() => navigate(`/watch-party/${r.id}`)}
@@ -439,8 +456,8 @@ export const WatchParty: React.FC = () => {
 
               {/* Status Pill Top Left */}
               <div className="absolute top-2 left-2 flex items-center gap-1 bg-black/90 text-white px-2 py-0.5 border border-white/30 text-[9px] font-black uppercase">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
-                <span>{t('watch_party_live')}</span>
+                <span className={cn("w-1.5 h-1.5 rounded-full", isStaleRoom ? "bg-neutral-500" : "bg-emerald-400 animate-ping")} />
+                <span>{isStaleRoom ? t('data_stale_badge') : t('watch_party_live')}</span>
               </div>
 
               {/* Big Play Overlay on Hover */}
@@ -473,7 +490,7 @@ export const WatchParty: React.FC = () => {
               <div className="pt-2 border-t-2 border-black flex items-center justify-between text-[10px] font-black uppercase">
                 <div className="flex items-center gap-1 text-neutral-600">
                   <Crown size={11} className="text-amber-500" />
-                  <span>HOST: {r.hostName}</span>
+                  <span>{t('watch_party_host_label')} {r.hostName}</span>
                 </div>
 
                 <div className="text-rose-600 font-mono">
@@ -482,7 +499,8 @@ export const WatchParty: React.FC = () => {
               </div>
             </div>
           </div>
-        ))}
+          );
+        })}
       </div>
 
       {filteredRooms.length === 0 && roomsLoading && (

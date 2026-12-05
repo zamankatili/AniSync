@@ -16,6 +16,8 @@ interface ChatComposerProps {
   roomLabel: string;
   compact?: boolean;
   focusSignal?: number;
+  disabled?: boolean;
+  disabledReason?: string;
 }
 
 /**
@@ -35,11 +37,13 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
   roomLabel,
   compact,
   focusSignal,
+  disabled,
+  disabledReason,
 }) => {
   const { t } = useAppTranslation();
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const exhausted = !anon.signedIn && anon.used >= anon.limit;
-  const canSend = draft.trim().length > 0 && !exhausted;
+  const canSend = draft.trim().length > 0 && !exhausted && !disabled;
 
   useEffect(() => {
     if (!focusSignal) return;
@@ -91,6 +95,12 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
         </div>
       )}
 
+      {disabled && disabledReason && (
+        <div role="note" className="mb-2 border border-rose-500 bg-rose-950/60 px-2 py-1 text-[9px] font-black uppercase text-rose-300">
+          {disabledReason}
+        </div>
+      )}
+
       {!anon.signedIn && (
         <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 border border-amber-400/50 bg-amber-400/10 px-2 py-1 text-[9px] font-black uppercase text-amber-400">
           <span>
@@ -131,6 +141,7 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
                 : t('chat_anon_placeholder')
             }
             rows={1}
+            disabled={disabled}
             maxLength={CHAT_MESSAGE_MAX}
             className="max-h-32 min-h-11 w-full resize-none bg-transparent px-3 py-2.5 text-sm font-semibold leading-relaxed text-white outline-none placeholder:text-neutral-600"
           />
@@ -139,7 +150,8 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
               <button
                 type="button"
                 onClick={insertSpoiler}
-                className="flex min-h-11 min-w-11 items-center justify-center font-mono text-[13px] font-black text-neutral-400 hover:text-amber-400"
+                disabled={disabled}
+                className="flex min-h-11 min-w-11 items-center justify-center font-mono text-[13px] font-black text-neutral-400 hover:text-amber-400 disabled:opacity-40"
                 aria-label={t('chat_spoiler_insert')}
                 title={t('chat_spoiler_insert')}
               >

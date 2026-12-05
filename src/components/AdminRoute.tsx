@@ -27,7 +27,7 @@ export const AdminRoute: React.FC<{ children: React.ReactNode }> = ({ children }
       return;
     }
     // Bootstrap e-posta: ekstra okuma gerekmez.
-    if (isBootstrapAdminEmail(currentUser.email)) {
+    if (isBootstrapAdminEmail(currentUser.email, currentUser.emailVerified)) {
       setRole('admin');
       setRoleLoading(false);
       return;
@@ -55,7 +55,7 @@ export const AdminRoute: React.FC<{ children: React.ReactNode }> = ({ children }
 
   if (authLoading || roleLoading) return <PageLoadingSkeleton />;
 
-  const allowed = isBootstrapAdminEmail(currentUser?.email) || role === 'admin' || role === 'moderator';
+  const allowed = isBootstrapAdminEmail(currentUser?.email, currentUser?.emailVerified) || role === 'admin' || role === 'moderator';
 
   if (!allowed) {
     return <Navigate to="/" state={{ from: location }} replace />;

@@ -133,9 +133,9 @@ export const Profile = () => {
   const totalDays = (totalEpisodes * 24) / 60 / 24; // approx 24 mins per ep
   
   const ratedItems = watchlist.filter(item => item.userScore > 0);
-  const meanScore = ratedItems.length > 0 
+  const meanScore = ratedItems.length > 0
     ? (ratedItems.reduce((acc, item) => acc + item.userScore, 0) / ratedItems.length).toFixed(2)
-    : '0.00';
+    : '—';
 
   const userKarma = useMemo(() => {
     return calculateKarma(
@@ -181,6 +181,15 @@ export const Profile = () => {
     }
     return null;
   };
+
+  // Başka profil yüklenirken ziyaretçinin kendi profilini gösterme.
+  if (!isOwnProfile && loadingProfile && !targetProfile) {
+    return (
+      <div className="max-w-5xl mx-auto py-20 text-center">
+        <p className="text-sm font-black uppercase tracking-widest text-neutral-400">{t('loading')}</p>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-5xl mx-auto space-y-8">

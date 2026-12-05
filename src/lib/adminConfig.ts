@@ -58,9 +58,10 @@ export function getAdminEmails(): string[] {
   return [...EFFECTIVE_ADMIN_EMAILS];
 }
 
-/** E-posta tabanlı bootstrap admin kontrolü (rules da aynı listeyi kullanır). */
-export function isBootstrapAdminEmail(email: string | null | undefined): boolean {
+/** E-posta tabanlı bootstrap admin kontrolü (rules da aynı listeyi + email_verified ister). */
+export function isBootstrapAdminEmail(email: string | null | undefined, emailVerified?: boolean): boolean {
   if (!email) return false;
+  if (emailVerified === false) return false;
   return EFFECTIVE_ADMIN_EMAILS.includes(email.trim().toLowerCase());
 }
 

@@ -49,6 +49,8 @@ export interface ChatView {
   draft: string;
   onDraftChange: (value: string) => void;
   onSend: () => void;
+  composerDisabled: boolean;
+  composerDisabledReason: string | null;
   focusSignal: number;
   replyTo: ChatReplyRef | null;
   onReply: (message: ChatMessage) => void;

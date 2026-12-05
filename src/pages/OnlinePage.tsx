@@ -25,6 +25,7 @@ const PresenceStat: React.FC<PresenceStatProps> = ({ label, value, icon, tone })
       </span>
     </div>
     <p
+      aria-live="polite"
       className={cn(
         'mt-2 text-4xl font-black leading-none tracking-tighter sm:text-5xl',
         tone === 'emerald' ? 'text-emerald-300' : 'text-amber-300',
@@ -70,7 +71,7 @@ export const OnlinePage = () => {
       <div className="grid grid-cols-2 gap-3 sm:gap-4">
         <PresenceStat
           label={t('online_now_title')}
-          value={loading ? '…' : onlineLabel}
+          value={loading ? '…' : error ? '—' : onlineLabel}
           icon={<Users size={18} strokeWidth={2.5} />}
           tone="emerald"
         />

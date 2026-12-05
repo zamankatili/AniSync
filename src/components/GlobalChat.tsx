@@ -132,6 +132,7 @@ export const GlobalChat = () => {
 
   const myName = currentUser?.displayName || userProfile?.name || null;
   const myUid = currentUser?.uid ?? null;
+  const isBanned = !!(currentUser && userProfile?.banUntil && userProfile.banUntil > Date.now());
 
   // Topluluk odaları + bekleyen istek sayısı — yalnız panel/tam sayfa açıkken.
   useEffect(() => {
@@ -185,7 +186,7 @@ export const GlobalChat = () => {
         if (alive) setIsAdmin(false);
         return;
       }
-      if (isBootstrapAdminEmail(currentUser.email)) {
+      if (isBootstrapAdminEmail(currentUser.email, currentUser.emailVerified)) {
         await Promise.resolve();
         if (alive) setIsAdmin(true);
         return;
@@ -324,6 +325,10 @@ export const GlobalChat = () => {
       });
       setMessages(rows.reverse());
       setLoading(false);
+      // Panel açıkken aktif oda "okundu" sayılsın; okunmamış şişmesin.
+      const previousVisit = markRoomVisited(activeRoomId);
+      setLastVisitByRoom((current) => ({ ...current, [activeRoomId]: previousVisit }));
+      setVisitTick((tick) => tick + 1);
     };
 
     const runFallback = () => {
@@ -365,10 +370,10 @@ export const GlobalChat = () => {
     };
   }, [isOpen, activeRoomId, retryNonce]);
 
-  // Oda listesi için son 80 mesaj: okunmamış sayısı + son mesaj önizlemesi.
+  // Oda listesi için son 200 mesaj: okunmamış sayısı + son mesaj önizlemesi.
   // Kapalıyken de dinlenir: FAB rozeti güncel kalsın.
   useEffect(() => {
-    const overviewQuery = query(collection(db, 'globalChat'), orderBy('createdAt', 'desc'), limit(80));
+    const overviewQuery = query(collection(db, 'globalChat'), orderBy('createdAt', 'desc'), limit(200));
     const unsubscribe = onSnapshot(
       overviewQuery,
       (snapshot) => {
@@ -591,7 +596,7 @@ export const GlobalChat = () => {
   };
 
   const canDelete = (message: ChatMessage) =>
-    !!message.isLocal || (!!currentUser && message.uid === currentUser.uid);
+    !!message.isLocal || isAdmin || (!!currentUser && message.uid === currentUser.uid);
 
   // Panelde Esc: önce iç katmanlar (oda seçici/arama), sonra panelin kendisi.
   useEffect(() => {
@@ -709,6 +714,8 @@ export const GlobalChat = () => {
     onSend: () => {
       void handleSend();
     },
+    composerDisabled: isBanned,
+    composerDisabledReason: isBanned ? t('chat_banned_short') : null,
     focusSignal,
     replyTo,
     onReply: handleReply,
@@ -757,7 +764,7 @@ export const GlobalChat = () => {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 20, scale: 0.95 }}
               className="mb-4 flex w-[calc(100vw-2rem)] max-w-[420px] flex-col overflow-hidden border-4 border-white bg-black shadow-[8px_8px_0_0_#fff] sm:w-[420px]"
-              style={{ height: 'min(560px, 72vh)' }}
+              style={{ height: 'min(560px, 72dvh)' }}
             >
               <div className="z-10 flex items-center justify-between gap-2 border-b-4 border-white/20 bg-neutral-950 p-2 px-3">
                 <div className="flex min-w-0 items-center gap-2.5">
@@ -929,6 +936,8 @@ export const GlobalChat = () => {
                   roomLabel={roomLabel(currentRoom)}
                   compact
                   focusSignal={focusSignal}
+                  disabled={isBanned}
+                  disabledReason={isBanned ? t('chat_banned_short') : undefined}
                 />
 
                 {roomPickerOpen && (

@@ -1,5 +1,5 @@
 import React, { lazy, Suspense } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import { AppProvider } from './context/AppStore';
 import { Layout } from './components/Layout';
 import { PageLoadingSkeleton } from './components/PageLoadingSkeleton';
@@ -10,6 +10,8 @@ import { MaintenanceGate } from './components/MaintenanceGate';
 import { AnnouncementBanner } from './components/AnnouncementBanner';
 import { AnalyticsRouteTracker } from './components/AnalyticsRouteTracker';
 import { AnalyticsConsent } from './components/AnalyticsConsent';
+import { AnimeErrorCard } from './components/AnimeErrorCard';
+import { useAppTranslation } from './hooks/useAppTranslation';
 
 // Route-level code splitting using React.lazy for optimized bundle loading
 const Home = lazy(() => import('./pages/Home').then(m => ({ default: m.Home })));
@@ -35,6 +37,21 @@ const IconicScenes = lazy(() => import('./pages/IconicScenes').then(m => ({ defa
 const AdminPage = lazy(() => import('./pages/admin/AdminPage').then(m => ({ default: m.AdminPage })));
 const Onboarding = lazy(() => import('./pages/Onboarding'));
 const LegalPage = lazy(() => import('./pages/Legal').then(m => ({ default: m.LegalPage })));
+
+const NotFoundPage = () => {
+  const navigate = useNavigate();
+  const { t } = useAppTranslation();
+  return (
+    <div className="max-w-2xl mx-auto my-12">
+      <AnimeErrorCard
+        code="NOT_FOUND"
+        title={t('err_404_title')}
+        message={t('err_404_msg')}
+        onUseFallback={() => navigate('/discover')}
+      />
+    </div>
+  );
+};
 
 export default function App() {
   return (
@@ -82,7 +99,7 @@ export default function App() {
               {/* Admin Panel — sadece yetkililere */}
               <Route path="admin" element={<AdminRoute><AdminPage /></AdminRoute>} />
 
-              <Route path="*" element={<Navigate to="/" replace />} />
+              <Route path="*" element={<NotFoundPage />} />
             </Route>
           </Routes>
         </Suspense>
