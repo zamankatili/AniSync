@@ -2,7 +2,7 @@
 import { WatchlistItem, WatchStatus, Anime, ForumPost, UserProfile, UserNamedList } from '../types';
 import { auth, googleProvider, appleProvider, db } from '../firebase';
 import { useDailyPoll } from '../hooks/useDailyPoll';
-import { onAuthStateChanged, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, User, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, updateProfile, getAdditionalUserInfo, type AuthProvider } from 'firebase/auth';
+import { onAuthStateChanged, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, User, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification, updateProfile, getAdditionalUserInfo, type AuthProvider } from 'firebase/auth';
 import { collection, doc, setDoc, deleteDoc, onSnapshot, query, orderBy, getDoc, writeBatch, addDoc, serverTimestamp, limit, startAfter, getDocs, type QueryDocumentSnapshot } from 'firebase/firestore';
 import { resolveAvatar } from '../lib/avatar';
 import { trackConversionOnce } from '../lib/analytics';
@@ -46,8 +46,8 @@ interface AppState {
   updateUserProfile: (updates: Partial<UserProfile>) => void;
   currentUser: User | null;
   authLoading: boolean;
-  loginWithGoogle: () => Promise<void>;
-  loginWithApple: () => Promise<void>;
+  loginWithGoogle: () => Promise<'popup' | 'redirect'>;
+  loginWithApple: () => Promise<'popup' | 'redirect'>;
   loginWithEmail: (email: string, pass: string) => Promise<void>;
   registerWithEmail: (email: string, pass: string) => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
@@ -232,7 +232,18 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   // dönen unsubscribe Firebase tarafından yok sayılır ve her token yenilemesinde
   // listener sızar. Listener ayrı effect'te uid'e bağlıdır.
   useEffect(() => {
+    let settled = false;
+    // IndexedDB kilidi / yarım redirect sekmesi callback'i geciktirebilir;
+    // sonsuz skeleton yerine zaman aşımında girişsiz duruma düş.
+    const loadingTimeout = window.setTimeout(() => {
+      if (!settled) {
+        console.warn('[auth] auth durumu zaman aşımına uğradı; girişsiz devam ediliyor.');
+        setAuthLoading(false);
+      }
+    }, 8000);
     const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
+      settled = true;
+      window.clearTimeout(loadingTimeout);
       const nextUid = user?.uid ?? null;
       // `undefined` yalnızca ilk callback'i gösterir; ilk açılışta yerel profil
       // korunur, gerçek hesap geçişlerinde ise önceki kişinin verisi silinir.
@@ -275,8 +286,16 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           // localStorage kapalıysa yoksay
         }
       }
+    }, (err) => {
+      settled = true;
+      window.clearTimeout(loadingTimeout);
+      console.warn('[auth] auth durumu dinlenemedi:', err);
+      setAuthLoading(false);
     });
-    return () => unsubscribeAuth();
+    return () => {
+      window.clearTimeout(loadingTimeout);
+      unsubscribeAuth();
+    };
   }, []);
 
   useEffect(() => {
@@ -378,13 +397,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
    * tam sayfa yönlendirmesine düşeriz. Kullanıcı popup'ı kendisi kapattıysa
    * yönlendirme başlatmayız — bu bir hata değil, vazgeçmedir.
    */
-  const signInWithOAuth = async (provider: AuthProvider, surface: 'google' | 'apple') => {
+  const signInWithOAuth = async (provider: AuthProvider, surface: 'google' | 'apple'): Promise<'popup' | 'redirect'> => {
     try {
       const credential = await signInWithPopup(auth, provider);
       if (getAdditionalUserInfo(credential)?.isNewUser) {
         markOnboardingPending();
         trackConversionOnce('signup', 'signup', { surface });
       }
+      return 'popup';
     } catch (error) {
       const code = (error as { code?: string })?.code ?? '';
       const redirectable = new Set([
@@ -395,7 +415,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       if (redirectable.has(code)) {
         try {
           await signInWithRedirect(auth, provider);
-          return;
+          return 'redirect';
         } catch (redirectError) {
           console.error(`${surface} redirect login failed:`, redirectError);
           throw redirectError;
@@ -442,6 +462,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const registerWithEmail = async (email: string, pass: string) => {
     try {
       const credential = await createUserWithEmailAndPassword(auth, email, pass);
+      // Firestore kuralları email_verified ister; doğrulama mailini hemen
+      // gönder. Mail gönderilemezse kayıt geri alınmaz, sadece uyarılır.
+      try {
+        await sendEmailVerification(credential.user);
+      } catch (mailErr) {
+        console.warn('Doğrulama e-postası gönderilemedi:', mailErr);
+      }
       if (getAdditionalUserInfo(credential)?.isNewUser) {
         markOnboardingPending();
         trackConversionOnce('signup', 'signup', { surface: 'email' });

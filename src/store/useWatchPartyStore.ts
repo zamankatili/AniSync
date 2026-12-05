@@ -128,6 +128,10 @@ export const useWatchPartyStore = create<WatchPartyState>((set, get) => ({
   },
 
   createRoom: async (roomData, user) => {
+    // Kurallar gerçek Auth uid ister; misafir uid ile oda açma, dürüstçe reddet.
+    if (!user.uid || user.uid.startsWith('guest-')) {
+      throw new Error('LOGIN_REQUIRED');
+    }
     const youtubeId = extractYouTubeId(roomData.videoUrl || '');
     const randomCode = 'ANM-' + Math.floor(100 + Math.random() * 900);
     const newRoom: Omit<WatchPartyRoomData, 'id'> = {
@@ -224,6 +228,8 @@ export const useWatchPartyStore = create<WatchPartyState>((set, get) => ({
 
   sendMessage: async (roomId: string, user, text: string, currentVideoTime?: number) => {
     if (!text.trim()) return;
+    // Misafir uid kural uyumu yok; yazmayı sessizce yutmak yerine hiç başlatma.
+    if (!user.uid || user.uid.startsWith('guest-')) return;
 
     const newMsg: Omit<WatchPartyMessage, 'id'> = {
       roomId,
@@ -231,7 +237,8 @@ export const useWatchPartyStore = create<WatchPartyState>((set, get) => ({
       userName: user.displayName || 'Anonim',
       userAvatar: user.photoURL || user.displayName || 'Otaku',
       text: text.trim(),
-      videoTimestamp: currentVideoTime ? Math.floor(currentVideoTime) : undefined,
+      // Firestore SDK `undefined` alanı reddeder; alan yoksa hiç gönderme.
+      ...(currentVideoTime != null ? { videoTimestamp: Math.floor(currentVideoTime) } : {}),
       createdAt: new Date().toISOString(),
       isHost: get().activeRoom?.hostId === user.uid
     };
@@ -245,11 +252,15 @@ export const useWatchPartyStore = create<WatchPartyState>((set, get) => ({
     try {
       await addDoc(collection(db, 'watchPartyRooms', roomId, 'messages'), newMsg);
     } catch (err) {
+      // Yazım reddedilirse (örn. misafir uid / kural) iyimser mesajı geri al;
+      // "gönderilmiş" gibi görünmesin.
+      set((st) => ({ messages: st.messages.filter((m) => m.id !== tempId) }));
       console.warn('Could not post room message to Firestore:', err);
     }
   },
 
   sendReaction: async (roomId: string, user, reactionId: string) => {
+    if (!user.uid || user.uid.startsWith('guest-')) return;
     const foundType = REACTION_TYPES.find(r => r.id === reactionId) || REACTION_TYPES[0];
     const xOffset = Math.floor(15 + Math.random() * 70); // 15% to 85% width
 
@@ -276,6 +287,7 @@ export const useWatchPartyStore = create<WatchPartyState>((set, get) => ({
         serverTime: serverTimestamp()
       });
     } catch (err) {
+      set((st) => ({ reactions: st.reactions.filter((r) => r.id !== reactionPayload.id) }));
       console.warn('Firestore reaction add error:', err);
     }
   },

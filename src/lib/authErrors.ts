@@ -15,6 +15,8 @@ const AUTH_ERROR_KEYS: Record<string, string> = {
   'auth/network-request-failed': 'auth_error_network',
   'auth/too-many-requests': 'auth_error_too_many_requests',
   'auth/invalid-credential': 'auth_error_invalid_credentials',
+  'auth/invalid-login-credentials': 'auth_error_invalid_credentials',
+  'auth/missing-password': 'auth_error_invalid_credentials',
   'auth/wrong-password': 'auth_error_invalid_credentials',
   'auth/user-not-found': 'auth_error_invalid_credentials',
   'auth/email-already-in-use': 'auth_error_email_in_use',

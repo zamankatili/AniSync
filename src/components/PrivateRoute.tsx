@@ -4,6 +4,7 @@ import { useToastStore } from '../store/useToastStore';
 import { PageLoadingSkeleton } from './PageLoadingSkeleton';
 import { ShieldAlert, LogIn, Sparkles } from 'lucide-react';
 import { useAppTranslation } from '../hooks/useAppTranslation';
+import { authErrorMessage, isAuthCancellation } from '../lib/authErrors';
 
 interface PrivateRouteProps {
   children: React.ReactNode;
@@ -23,10 +24,17 @@ export const PrivateRoute: React.FC<PrivateRouteProps> = ({ children }) => {
     const handleLogin = async () => {
       setIsLoggingIn(true);
       try {
-        await loginWithGoogle();
-        addToast(t('login_success_toast'), 'success');
+        const mode = await loginWithGoogle();
+        // Redirect akışında sayfa yenilenir; "başarılı" toast'ı ancak
+        // popup akışı gerçekten tamamlandığında gösterilir.
+        if (mode === 'popup') {
+          addToast(t('login_success_toast'), 'success');
+        }
       } catch (err) {
-        addToast(t('login_failed_toast'), 'error');
+        // Kullanıcı popup'ı kendi kapattıysa hata gösterme (vazgeçme).
+        if (!isAuthCancellation(err)) {
+          addToast(authErrorMessage(err, t), 'error');
+        }
       } finally {
         setIsLoggingIn(false);
       }

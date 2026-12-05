@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { 
-  Tv2, Plus, Users, Search, Play, Pause, Flame, Sparkles, 
+  Tv2, Plus, Search, Play, Pause, Flame, Sparkles, 
   ArrowLeft, Crown, Share2, Film, Check, ExternalLink, Bookmark 
 } from 'lucide-react';
 import { useWatchPartyStore } from '../store/useWatchPartyStore';
@@ -261,9 +261,6 @@ export const WatchParty: React.FC = () => {
                       {t('watch_party_mal_id', { id: currentRoom.animeId })}
                     </span>
                   )}
-                  <span className="bg-amber-100 text-amber-900 px-2 py-0.5 border border-black">
-                    {t('watch_party_live_viewers', { count: currentRoom.participantCount })}
-                  </span>
                   <span className="bg-cyan-100 text-cyan-900 px-2 py-0.5 border border-black">
                     {t('watch_party_sync_active')}
                   </span>
@@ -403,12 +400,6 @@ export const WatchParty: React.FC = () => {
               <div className="absolute top-2 left-2 flex items-center gap-1 bg-black/90 text-white px-2 py-0.5 border border-white/30 text-[9px] font-black uppercase">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
                 <span>{t('watch_party_live')}</span>
-              </div>
-
-              {/* Viewer Count Top Right */}
-              <div className="absolute top-2 right-2 bg-amber-400 text-black px-2 py-0.5 border border-black font-black text-[10px] uppercase flex items-center gap-1 shadow-[2px_2px_0px_0px_#000]">
-                <Users size={11} />
-                <span>{t('watch_party_viewers', { count: r.participantCount })}</span>
               </div>
 
               {/* Big Play Overlay on Hover */}

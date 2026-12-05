@@ -150,11 +150,27 @@ export const AdminPage: React.FC = () => {
     setSeedingPolls(true);
     try {
       const allPolls = [...SEED_POLLS, ...generateMorePolls(35)]; // toplam 50 anket
+      // Kural, oy yazımında `votes` anahtarlarının birebir korunmasını ister.
+      // Votes alanı olmayan (yeni/eski) dokümana sıfır haritası ekle; alanı
+      // zaten olan dokümanda mevcut oylara dokunma.
+      const existingSnap = await getDocs(collection(db, 'polls'));
+      const existingHasVotes = new Map<string, boolean>(
+        existingSnap.docs.map((d) => {
+          const votes = (d.data() as { votes?: unknown }).votes;
+          return [d.id, votes != null && typeof votes === 'object'];
+        })
+      );
       const batch = writeBatch(db);
       allPolls.forEach((pollItem, index) => {
-        const ref = doc(collection(db, 'polls'), `poll_${index}`);
-        // votes haritasına dokunma (var olan oylar korunsun); arayüz votes||'yı halleder
-        batch.set(ref, { ...pollItem, pollIndex: index, createdAt: new Date().toISOString() }, { merge: true });
+        const docId = `poll_${index}`;
+        const ref = doc(collection(db, 'polls'), docId);
+        const base = { pollIndex: index, createdAt: new Date().toISOString() };
+        if (existingHasVotes.get(docId)) {
+          batch.set(ref, { ...pollItem, ...base }, { merge: true });
+        } else {
+          const votes = Object.fromEntries(pollItem.options.map((o) => [o.id, 0]));
+          batch.set(ref, { ...pollItem, votes, ...base }, { merge: true });
+        }
       });
       await batch.commit();
       addToast(t('admin_polls_seeded', '50 anket yüklendi ✓'), 'success');

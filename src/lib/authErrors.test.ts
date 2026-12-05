@@ -15,6 +15,12 @@ describe('authErrors', () => {
     expect(authErrorMessage({ code: 'auth/invalid-credential' }, translate)).toBe(
       'T:auth_error_invalid_credentials'
     );
+    expect(authErrorMessage({ code: 'auth/invalid-login-credentials' }, translate)).toBe(
+      'T:auth_error_invalid_credentials'
+    );
+    expect(authErrorMessage({ code: 'auth/missing-password' }, translate)).toBe(
+      'T:auth_error_invalid_credentials'
+    );
     expect(authErrorMessage({ code: 'auth/operation-not-allowed' }, translate)).toBe(
       'T:auth_error_provider_disabled'
     );

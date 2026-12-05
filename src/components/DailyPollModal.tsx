@@ -29,28 +29,34 @@ export const DailyPollModal: React.FC<DailyPollModalProps> = ({ isOpen, onClose 
 
     // Her anket değiştiğinde oylama durumunu kontrol et
     const checkVote = async () => {
-      if (currentUser) {
-        // Check firestore for user vote
-        const voteRef = doc(db, `polls/${activePoll.id}/votes/${currentUser.uid}`);
-        const voteDoc = await getDoc(voteRef);
-        if (voteDoc.exists()) {
-          setHasVoted(true);
-          setSelectedOption(voteDoc.data().optionId);
+      try {
+        if (currentUser) {
+          // Check firestore for user vote
+          const voteRef = doc(db, `polls/${activePoll.id}/votes/${currentUser.uid}`);
+          const voteDoc = await getDoc(voteRef);
+          if (voteDoc.exists()) {
+            setHasVoted(true);
+            setSelectedOption(voteDoc.data().optionId);
+          } else {
+            setHasVoted(false);
+            setSelectedOption(null);
+          }
         } else {
-          setHasVoted(false);
-          setSelectedOption(null);
+          // Fallback local storage
+          const votedStr = localStorage.getItem(`anisync_daily_poll_${activePoll.id}`);
+          if (votedStr) {
+            const { optionId } = JSON.parse(votedStr);
+            setHasVoted(true);
+            setSelectedOption(optionId);
+          } else {
+            setHasVoted(false);
+            setSelectedOption(null);
+          }
         }
-      } else {
-        // Fallback local storage
-        const votedStr = localStorage.getItem(`anisync_daily_poll_${activePoll.id}`);
-        if (votedStr) {
-          const { optionId } = JSON.parse(votedStr);
-          setHasVoted(true);
-          setSelectedOption(optionId);
-        } else {
-          setHasVoted(false);
-          setSelectedOption(null);
-        }
+      } catch {
+        // Bozuk yerel kayıt veya okuma hatası: oy verilmemiş say, modal kilitlenmesin.
+        setHasVoted(false);
+        setSelectedOption(null);
       }
     };
     checkVote();
@@ -65,21 +71,30 @@ export const DailyPollModal: React.FC<DailyPollModalProps> = ({ isOpen, onClose 
   };
 
   const confirmVote = async () => {
-    if (hasVoted || !activePoll || !selectedOption) return;
-    
+    if (hasVoted || isSubmitting || !activePoll || !selectedOption) return;
+
+    const optionId = selectedOption;
+    setIsSubmitting(true);
     setHasVoted(true);
-    
+
     // Simulate optimistic update
     setLocalVotes(prev => ({
       ...prev,
-      [selectedOption]: (prev[selectedOption] || 0) + 1
+      [optionId]: (prev[optionId] || 0) + 1
     }));
 
-    if (currentUser) {
-      try {
+    const rollback = () => {
+      setHasVoted(false);
+      setLocalVotes(prev => ({
+        ...prev,
+        [optionId]: Math.max(0, (prev[optionId] || 1) - 1)
+      }));
+    };
+
+    try {
+      if (currentUser) {
         const voteRef = doc(db, `polls/${activePoll.id}/votes/${currentUser.uid}`);
         const pollRef = doc(db, 'polls', activePoll.id);
-        const optionId = selectedOption;
 
         // Tek oy güvencesi + sayaç atomikliği: aynı kullanıcı iki kez oy veremez.
         await runTransaction(db, async (tx) => {
@@ -88,24 +103,31 @@ export const DailyPollModal: React.FC<DailyPollModalProps> = ({ isOpen, onClose 
           tx.set(voteRef, { optionId, timestamp: new Date().toISOString() });
           tx.update(pollRef, { [`votes.${optionId}`]: increment(1) });
         });
-      } catch (e) {
-        const alreadyVoted = e instanceof Error && e.message === 'ALREADY_VOTED';
-        if (!alreadyVoted) {
-          // İyimser sayacı geri al
-          setLocalVotes(prev => ({
-            ...prev,
-            [selectedOption]: Math.max(0, (prev[selectedOption] || 1) - 1)
-          }));
-          addToast(t('poll_vote_failed', { defaultValue: 'Oyun kaydedilemedi. Tekrar dene.' }), 'error');
-        }
+      } else {
+        localStorage.setItem(`anisync_daily_poll_${activePoll.id}`, JSON.stringify({
+          date: new Date().toLocaleDateString(),
+          optionId
+        }));
       }
-    } else {
-      localStorage.setItem(`anisync_daily_poll_${activePoll.id}`, JSON.stringify({
-        date: new Date().toLocaleDateString(),
-        optionId: selectedOption
-      }));
+    } catch (e) {
+      const alreadyVoted = e instanceof Error && e.message === 'ALREADY_VOTED';
+      if (alreadyVoted) {
+        // Başka sekme/oturumda oy verilmiş: sonuçları göster ama sayaç iyimser
+        // artışını geri al, "kaydedildi" deme.
+        setLocalVotes(prev => ({
+          ...prev,
+          [optionId]: Math.max(0, (prev[optionId] || 1) - 1)
+        }));
+        return;
+      }
+      // Yazım başarısız: kilidi ve sayacı geri al; kullanıcı tekrar deneyebilsin.
+      rollback();
+      addToast(t('poll_vote_failed', { defaultValue: 'Oyun kaydedilemedi. Tekrar dene.' }), 'error');
+      return;
+    } finally {
+      setIsSubmitting(false);
     }
-    
+
     addToast(t('poll_thanks_vote'), 'success');
   };
 

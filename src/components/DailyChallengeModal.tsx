@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   X, CheckCircle2, ChevronRight,
@@ -40,6 +40,15 @@ export const DailyChallengeModal: React.FC<DailyChallengeModalProps> = ({ isOpen
   // Active question index within selected day
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
+  const [showResult, setShowResult] = useState(false);
+
+  // Açılış/gün değişiminde durumu sıfırla; gün zaten bittiyse sonuç ekranını aç.
+  useEffect(() => {
+    if (!isOpen) return;
+    setCurrentIndex(0);
+    setSelectedOptionId(null);
+    setShowResult(getDayProgress(selectedDayIndex).isFullyDone);
+  }, [isOpen, selectedDayIndex, getDayProgress]);
 
   if (!isOpen) return null;
 
@@ -76,6 +85,8 @@ export const DailyChallengeModal: React.FC<DailyChallengeModalProps> = ({ isOpen
     if (currentIndex < dayQuestions.length - 1) {
       setCurrentIndex(prev => prev + 1);
       setSelectedOptionId(null);
+    } else {
+      setShowResult(true);
     }
   };
 
@@ -134,7 +145,7 @@ export const DailyChallengeModal: React.FC<DailyChallengeModalProps> = ({ isOpen
 
         {/* Modal Body */}
         <div className="p-5 overflow-y-auto flex-1 flex flex-col justify-between">
-          {(!dayProgress.isFullyDone || currentQuestion) && currentQuestion ? (
+          {!showResult && currentQuestion ? (
             <div className="space-y-4">
               
               {/* Progress Bar */}
@@ -294,7 +305,7 @@ export const DailyChallengeModal: React.FC<DailyChallengeModalProps> = ({ isOpen
               <span>{t('challenge_see_all_50')}</span> <ArrowRight size={13} />
             </button>
 
-            {!isAnswered ? (
+            {showResult ? null : !isAnswered ? (
               <button
                 type="button"
                 disabled={!selectedOptionId}
