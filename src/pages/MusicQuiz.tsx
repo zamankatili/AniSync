@@ -1,9 +1,9 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useQuizStore } from '../store/useQuizStore';
 import { useThemeStore, THEME_CONFIGS } from '../store/useThemeStore';
 import { useToastStore } from '../store/useToastStore';
 import { QUIZ_SONGS, DAILY_UNLOCK_STAGES, QuizSong } from '../data/musicQuizData';
-import { playSynthAnimeMelody, stopSynthMelody } from '../lib/synthAudioPlayer';
+import { stopSynthMelody } from '../lib/synthAudioPlayer';
 import { resolveRealSongAudioUrl } from '../lib/audioResolver';
 import { ChallengeInviteBox } from '../components/ChallengeInviteBox';
 import { 
@@ -61,6 +61,17 @@ export const MusicQuiz: React.FC = () => {
   const [duration, setDuration] = useState(30);
   const [revealedHints, setRevealedHints] = useState<number>(0);
   const [audioError, setAudioError] = useState<string | null>(null);
+  const playTimersRef = useRef<number[]>([]);
+
+  const schedulePlay = useCallback((fn: () => void) => {
+    const id = window.setTimeout(fn, 50);
+    playTimersRef.current.push(id);
+  }, []);
+
+  useEffect(() => () => {
+    playTimersRef.current.forEach((id) => window.clearTimeout(id));
+    playTimersRef.current = [];
+  }, []);
 
   // Daily Input state
   const [searchQuery, setSearchQuery] = useState('');
@@ -149,6 +160,9 @@ export const MusicQuiz: React.FC = () => {
 
     const handleError = (e: any) => {
       console.warn('Audio playback error event triggered:', e);
+      stopSynthMelody();
+      setIsPlaying(false);
+      setAudioError(t('music_quiz_audio_unavailable'));
     };
 
     audio.addEventListener('timeupdate', handleTimeUpdate);
@@ -179,6 +193,7 @@ export const MusicQuiz: React.FC = () => {
           .then(() => setIsPlaying(true))
           .catch(() => {
             setIsPlaying(false);
+            setAudioError(t('music_quiz_audio_unavailable'));
           });
       }
     } else if (activeMode === 'daily') {
@@ -223,10 +238,6 @@ export const MusicQuiz: React.FC = () => {
     setAudioError(null);
     stopSynthMelody();
 
-    const allowed = activeMode === 'daily' && !dailyCompleted 
-      ? DAILY_UNLOCK_STAGES[dailyCurrentStage] 
-      : 15;
-
     if (audio) {
       audio.currentTime = 0;
       audio.play()
@@ -234,17 +245,14 @@ export const MusicQuiz: React.FC = () => {
           setIsPlaying(true);
         })
         .catch((err) => {
-          console.warn('Audio play blocked or failed, triggering synth fallback:', err);
-          setIsPlaying(true);
-          playSynthAnimeMelody(allowed).then(() => {
-            setIsPlaying(false);
-          });
+          // Şarkı çalınamıyorsa sahte melodiyle "çalıyormuş" gibi gösterme.
+          console.warn('Audio play failed:', err);
+          setIsPlaying(false);
+          setAudioError(t('music_quiz_audio_unavailable'));
         });
     } else {
-      setIsPlaying(true);
-      playSynthAnimeMelody(allowed).then(() => {
-        setIsPlaying(false);
-      });
+      setIsPlaying(false);
+      setAudioError(t('music_quiz_audio_unavailable'));
     }
   };
 
@@ -262,16 +270,16 @@ export const MusicQuiz: React.FC = () => {
 
   const handleStartArcade = (target?: any) => {
     startArcadeGame(target);
-    setTimeout(() => {
+    schedulePlay(() => {
       playAudioWithFallback();
-    }, 50);
+    });
   };
 
   const handleNextArcadeQuestion = () => {
     nextArcadeQuestion();
-    setTimeout(() => {
+    schedulePlay(() => {
       playAudioWithFallback();
-    }, 50);
+    });
   };
 
   const handleArcadeTimeout = () => {
@@ -308,7 +316,7 @@ export const MusicQuiz: React.FC = () => {
       if (audioRef.current) {
         audioRef.current.currentTime = 0;
         audioRef.current.play().catch(() => {
-          playSynthAnimeMelody(10);
+          setIsPlaying(false);
         });
         setIsPlaying(true);
       }
@@ -343,11 +351,17 @@ export const MusicQuiz: React.FC = () => {
   return (
     <div className="max-w-4xl mx-auto space-y-6">
       {/* Hidden Audio Tag pointing to dynamically resolved real iTunes preview URL */}
-      <audio 
-        ref={audioRef} 
-        src={activeAudioUrl || activeTargetSong?.audioUrl} 
-        preload="auto" 
+      <audio
+        ref={audioRef}
+        src={activeAudioUrl || activeTargetSong?.audioUrl}
+        preload="auto"
       />
+
+      {audioError && (
+        <div role="alert" className="border-4 border-rose-500 bg-rose-950/60 px-4 py-3 text-xs font-black uppercase tracking-widest text-rose-200">
+          {audioError}
+        </div>
+      )}
 
       {/* Header Banner */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b-4 border-white/20 pb-5">

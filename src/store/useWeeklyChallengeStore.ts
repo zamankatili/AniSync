@@ -77,7 +77,7 @@ export const useWeeklyChallengeStore = create<WeeklyChallengeState>()(
       return {
         answers: {},
         selectedDayIndex: getTodayIndex(),
-        streakDays: 1,
+        streakDays: 0,
         lastCompletedDateStr: null,
         totalChallengeXp: 0,
 
@@ -109,6 +109,7 @@ export const useWeeklyChallengeStore = create<WeeklyChallengeState>()(
 
           const now = new Date();
           const todayKey = now.toISOString().split('T')[0];
+          const yesterdayKey = new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString().split('T')[0];
 
           // Record answer
           const updatedAnswers = {
@@ -129,7 +130,8 @@ export const useWeeklyChallengeStore = create<WeeklyChallengeState>()(
           const allDayAnswered = dayQuestions.every(q => updatedAnswers[q.id] !== undefined);
 
           if (allDayAnswered && state.lastCompletedDateStr !== todayKey) {
-            newStreak = (state.streakDays || 0) + 1;
+            // Seri yalnız ardışık günlerde büyür; ara verildiyse 1'den başlar.
+            newStreak = state.lastCompletedDateStr === yesterdayKey ? (state.streakDays || 0) + 1 : 1;
             newLastCompletedDate = todayKey;
             xpEarned += 50; // Daily set completion bonus
           }
@@ -210,6 +212,10 @@ export const useWeeklyChallengeStore = create<WeeklyChallengeState>()(
           const isMonDone = WEEKLY_50_CHALLENGE_BANK.filter(q => q.dayIndex === 0).every(q => answers[q.id]);
           const isTueDone = WEEKLY_50_CHALLENGE_BANK.filter(q => q.dayIndex === 1).every(q => answers[q.id]);
           const isFinaleDone = WEEKLY_50_CHALLENGE_BANK.filter(q => q.dayIndex === 7).every(q => answers[q.id]);
+          const isAnyDayDone = [0, 1, 2, 3, 4, 5, 6, 7].some((dayIndex) => {
+            const dayQs = WEEKLY_50_CHALLENGE_BANK.filter(q => q.dayIndex === dayIndex);
+            return dayQs.length > 0 && dayQs.every(q => answers[q.id]);
+          });
 
           return [
             {
@@ -225,7 +231,7 @@ export const useWeeklyChallengeStore = create<WeeklyChallengeState>()(
               title: 'Gün Fatihi',
               description: 'Günün 6 soruluk meydan okumasını eksiksiz bitir',
               icon: '🛡️',
-              unlocked: isMonDone || isTueDone || answeredCount >= 6,
+              unlocked: isAnyDayDone,
               category: 'Günlük'
             },
             {

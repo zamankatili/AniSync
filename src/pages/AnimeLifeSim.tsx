@@ -326,19 +326,37 @@ export const AnimeLifeSim: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const isValidLifeResult = (value: unknown): value is LifeResult => {
+    if (!value || typeof value !== 'object') return false;
+    const l = value as LifeResult;
+    return (
+      typeof l.characterName === 'string' &&
+      Number.isFinite(l.birthYear) &&
+      Number.isFinite(l.deathAge) &&
+      Array.isArray(l.events) &&
+      l.events.length > 0 &&
+      Number.isFinite(l.events[0]?.age)
+    );
+  };
+
   // Load saved life from localStorage on mount
   useEffect(() => {
     try {
       const raw = localStorage.getItem('als_saved_life');
       if (raw) {
         const parsed = JSON.parse(raw) as LifeResult;
-        setSavedLife(parsed);
-        setSavedLifeIndex(Number(localStorage.getItem('als_saved_index') || '0'));
+        if (isValidLifeResult(parsed)) {
+          setSavedLife(parsed);
+          const rawIndex = Number(localStorage.getItem('als_saved_index') || '0');
+          setSavedLifeIndex(Number.isFinite(rawIndex) ? Math.max(0, Math.min(rawIndex, parsed.events.length - 1)) : 0);
+        }
       }
       const historyRaw = localStorage.getItem('als_past_lives');
       if (historyRaw) {
         const history = JSON.parse(historyRaw) as PastLife[];
-        if (Array.isArray(history)) setPastLives(history);
+        if (Array.isArray(history)) {
+          setPastLives(history.filter((entry) => entry && typeof entry.name === 'string'));
+        }
       }
     } catch {
       // ignore
@@ -376,7 +394,7 @@ export const AnimeLifeSim: React.FC = () => {
         // ignore
       }
     }
-  }, [life, phase, currentEventIndex, world, region, lifeDuration, choicesMade, parallelLives]);
+  }, [life, phase, currentEventIndex, world, region, lifeDuration, choicesMade, parallelLives, lifeAge, showEvent, isPaused]);
 
   // Tamamlanan hayatları geçmişe kaydet (en fazla 20).
   useEffect(() => {
@@ -425,7 +443,9 @@ export const AnimeLifeSim: React.FC = () => {
       const raw = localStorage.getItem('als_saved_life');
       if (!raw) return;
       const parsed = JSON.parse(raw) as LifeResult;
-      const idx = Number(localStorage.getItem('als_saved_index') || '0');
+      if (!isValidLifeResult(parsed)) return;
+      const rawIdx = Number(localStorage.getItem('als_saved_index') || '0');
+      const idx = Number.isFinite(rawIdx) ? Math.max(0, Math.min(rawIdx, parsed.events.length - 1)) : 0;
       const savedPhase = (localStorage.getItem('als_saved_phase') as Phase) || 'playing';
       const savedWorld = localStorage.getItem('als_saved_world');
       const savedRegion = localStorage.getItem('als_saved_region');
@@ -883,10 +903,9 @@ export const AnimeLifeSim: React.FC = () => {
                 {regions.map((r) => (
                   <div
                     key={r.id}
-                    role="button"
                     tabIndex={0}
                     onClick={() => setSelectedRegion(r.id)}
-                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setSelectedRegion(r.id); }}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedRegion(r.id); } }}
                     className={cn(
                       "p-3 border-2 text-left transition-all cursor-pointer relative",
                       selectedRegion === r.id
@@ -897,7 +916,7 @@ export const AnimeLifeSim: React.FC = () => {
                     <button
                       type="button"
                       onClick={(e) => { e.stopPropagation(); setRegionDetail(r); }}
-                      className="absolute top-2 right-2 text-[9px] font-black uppercase border border-white/20 text-neutral-400 hover:text-white hover:border-white px-1.5 py-0.5 cursor-pointer"
+                      className="absolute top-2 right-2 flex min-h-[44px] items-center text-[9px] font-black uppercase border border-white/20 text-neutral-400 hover:text-white hover:border-white px-2.5 cursor-pointer"
                       aria-label={t('als_region_details')}
                     >
                       {t('als_region_detail_btn')}
@@ -1063,14 +1082,14 @@ export const AnimeLifeSim: React.FC = () => {
                 </p>
               </div>
             )}
-            <div className="mt-3 flex items-center gap-2">
+            <div className="mt-3 flex flex-wrap items-center gap-2">
               <span className="text-[10px] text-neutral-400 font-black uppercase">{t('als_speed')}</span>
               {[1, 2, 4, 8, 16].map((s) => (
                 <button
                   key={s}
                   onClick={() => setSpeed(s)}
                   className={cn(
-                    "px-2 py-1 text-[10px] font-black border cursor-pointer",
+                    "min-h-[44px] px-3 py-1 text-[10px] font-black border cursor-pointer",
                     speed === s
                       ? "bg-amber-400 text-black border-amber-400"
                       : "bg-black text-neutral-300 border-white/20 hover:border-white"
@@ -1082,7 +1101,7 @@ export const AnimeLifeSim: React.FC = () => {
               <button
                 onClick={() => setIsPaused(p => !p)}
                 className={cn(
-                  "px-2 py-1 text-[10px] font-black border cursor-pointer",
+                  "min-h-[44px] px-3 py-1 text-[10px] font-black border cursor-pointer",
                   isPaused ? "bg-rose-600 text-white border-rose-400" : "bg-black text-neutral-300 border-white/20 hover:border-white"
                 )}
               >
@@ -1091,7 +1110,7 @@ export const AnimeLifeSim: React.FC = () => {
               <button
                 onClick={() => setShowTimeline(v => !v)}
                 className={cn(
-                  "px-2 py-1 text-[10px] font-black border cursor-pointer",
+                  "min-h-[44px] px-3 py-1 text-[10px] font-black border cursor-pointer",
                   showTimeline ? "bg-white text-black border-white" : "bg-black text-neutral-300 border-white/20 hover:border-white"
                 )}
                 aria-expanded={showTimeline}
@@ -1101,7 +1120,7 @@ export const AnimeLifeSim: React.FC = () => {
               <button
                 onClick={() => setSoundEnabled(!soundEnabled)}
                 className={cn(
-                  "ml-auto px-2 py-1 text-[10px] font-black border cursor-pointer",
+                  "ml-auto min-h-[44px] px-3 py-1 text-[10px] font-black border cursor-pointer",
                   soundEnabled
                     ? "bg-black text-neutral-300 border-white/20 hover:border-white"
                     : "bg-rose-600 text-white border-rose-400"
@@ -1132,7 +1151,7 @@ export const AnimeLifeSim: React.FC = () => {
                   return next;
                 })}
                 className={cn(
-                  "px-2 py-1 text-[10px] font-black border cursor-pointer",
+                  "min-h-[44px] px-3 py-1 text-[10px] font-black border cursor-pointer",
                   autoDecide ? "bg-white text-black border-white" : "bg-black text-neutral-300 border-white/20 hover:border-white"
                 )}
                 aria-pressed={autoDecide}

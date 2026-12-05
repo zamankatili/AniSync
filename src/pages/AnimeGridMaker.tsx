@@ -188,7 +188,7 @@ export const AnimeGridMaker: React.FC = () => {
   }, [searchQuery, searchResults]);
 
   // Canvas Image Rendering and Download
-  const generateCanvasImage = async (): Promise<string | null> => {
+  const generateCanvasImage = async (): Promise<{ dataUrl: string; failedCovers: number } | null> => {
     const canvas = canvasRef.current;
     if (!canvas) return null;
     const ctx = canvas.getContext('2d');
@@ -232,12 +232,14 @@ export const AnimeGridMaker: React.FC = () => {
     const gridGap = 20;
     const cellSize = (size - 80 - (gridGap * 2)) / 3; // ~286px
 
+    let failedCovers = 0;
     const loadImg = (url: string): Promise<HTMLImageElement> => {
       return new Promise((resolve, reject) => {
         const img = new Image();
         img.crossOrigin = 'anonymous';
         img.onload = () => resolve(img);
         img.onerror = () => {
+          failedCovers += 1;
           // If CORS fails, create placeholder image
           const fallback = new Image();
           resolve(fallback);
@@ -308,23 +310,27 @@ export const AnimeGridMaker: React.FC = () => {
     ctx.textAlign = 'center';
     ctx.fillText(t('grid_canvas_footer'), size / 2, size - 25);
 
-    return canvas.toDataURL('image/png');
+    return { dataUrl: canvas.toDataURL('image/png'), failedCovers };
   };
 
   const handleDownloadPNG = async () => {
     setIsExporting(true);
     try {
-      const dataUrl = await generateCanvasImage();
-      if (!dataUrl) {
+      const result = await generateCanvasImage();
+      if (!result?.dataUrl) {
         addToast(t('grid_download_fail_toast'), 'error');
         return;
       }
 
       const link = document.createElement('a');
       link.download = `anisync-3x3-${userProfile.handle || 'otaku'}.png`;
-      link.href = dataUrl;
+      link.href = result.dataUrl;
       link.click();
-      addToast(t('grid_download_success_toast'), 'success');
+      if (result.failedCovers > 0) {
+        addToast(t('grid_export_partial'), 'info');
+      } else {
+        addToast(t('grid_download_success_toast'), 'success');
+      }
     } catch (err) {
       console.error(err);
       addToast(t('grid_download_error_toast'), 'error');
@@ -442,8 +448,16 @@ export const AnimeGridMaker: React.FC = () => {
                 return (
                   <div
                     key={slot.index}
+                    tabIndex={0}
+                    aria-label={anime ? anime.title : t('grid_add')}
                     onClick={() => setActiveSlotIndex(slot.index)}
-                    className="relative aspect-square bg-neutral-900 border-2 border-white cursor-pointer group overflow-hidden flex flex-col items-center justify-center hover:border-amber-400 transition-colors"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setActiveSlotIndex(slot.index);
+                      }
+                    }}
+                    className="relative aspect-square bg-neutral-900 border-2 border-white cursor-pointer group overflow-hidden flex flex-col items-center justify-center hover:border-amber-400 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
                   >
                     {anime ? (
                       <>
@@ -460,8 +474,10 @@ export const AnimeGridMaker: React.FC = () => {
                           </div>
                         )}
                         <button
+                          type="button"
                           onClick={(e) => handleRemoveSlot(e, slot.index)}
-                          className="absolute top-1 right-1 w-6 h-6 bg-rose-600 text-white font-black text-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity border border-white"
+                          aria-label={t('grid_remove_cell')}
+                          className="absolute top-1 right-1 flex min-h-[44px] min-w-[44px] items-center justify-center bg-rose-600 text-white font-black text-xs opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100 transition-opacity border border-white"
                           title={t('grid_remove_cell')}
                         >
                           ✕
@@ -648,9 +664,8 @@ export const AnimeGridMaker: React.FC = () => {
                       onChange={(e) => {
                         const val = e.target.value;
                         setSearchQuery(val);
-                        if (val.trim().length >= 2) {
-                          searchAnime(val.trim());
-                        }
+                        // Arama debounce effect'ten (400ms) gider; anında istek
+                        // yarışa ve çift isteğe yol açıyordu.
                       }}
                       className="flex-1 bg-neutral-900 border-2 border-white/40 text-white text-xs font-bold p-2.5 uppercase tracking-wider focus:outline-none focus:border-amber-400"
                     />

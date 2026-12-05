@@ -142,7 +142,7 @@ export const AniSyncDle: React.FC = () => {
     return gap === 0 || gap === 1 ? stats.streak : 0;
   }, [stats.lastWinDate, stats.streak, todayKey]);
 
-  const blurLevel = isCorrect || isGameOver ? 0 : Math.max(0, 24 - guesses.length * 4);
+  const blurLevel = isCorrect || isGameOver ? 0 : Math.max(0, Math.round(24 * ((maxAttempts - guesses.length) / maxAttempts)));
 
   const persistDailyState = (payload: DailyState) => {
     try {
@@ -238,6 +238,10 @@ export const AniSyncDle: React.FC = () => {
         persistDailyState({ guesses: newGuesses, isCorrect: false, isGameOver: true });
       }
     } else {
+      // Günlük ilerlemeyi her tahminde kaydet; yenileme kaldığı yerden sürsün.
+      if (gameMode === 'daily') {
+        persistDailyState({ guesses: newGuesses, isCorrect: false, isGameOver: false });
+      }
       addToast(t('anisyncdle_wrong_toast', { count: maxAttempts - newGuesses.length }), 'info');
     }
   };

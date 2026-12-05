@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   Clapperboard, Search, Eye, EyeOff, X, ExternalLink, Flame,
 } from 'lucide-react';
@@ -14,6 +14,7 @@ import {
 } from '../data/iconicScenes';
 import { useXpStore } from '../store/useXpStore';
 import { useToastStore } from '../store/useToastStore';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 import { getDailyDateKey } from '../lib/dailyDate';
 import type { Lang4 } from '../data/universePaths';
 
@@ -44,6 +45,8 @@ export const IconicScenes = () => {
   const [category, setCategory] = useState<SceneCategory | 'all'>('all');
   const [revealed, setRevealed] = useState<Set<string>>(new Set());
   const [openScene, setOpenScene] = useState<IconicScene | null>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialogA11y(panelRef, { active: !!openScene, onClose: () => setOpenScene(null) });
 
   const entries = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -282,7 +285,9 @@ export const IconicScenes = () => {
           onClick={() => setOpenScene(null)}
         >
           <div
-            className="w-full max-w-2xl border-4 border-white bg-neutral-950 neo-shadow-white max-h-[90vh] overflow-y-auto"
+            ref={panelRef}
+            tabIndex={-1}
+            className="w-full max-w-2xl border-4 border-white bg-neutral-950 neo-shadow-white max-h-[90vh] overflow-y-auto outline-none"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-2 border-b-4 border-amber-400 px-5 py-3">
@@ -305,6 +310,16 @@ export const IconicScenes = () => {
             </div>
 
             <div className="p-5 space-y-4">
+              {!visible(openScene) ? (
+                <button
+                  type="button"
+                  onClick={() => toggleReveal(openScene.id)}
+                  className="w-full min-h-[44px] border-2 border-dashed border-white/40 px-4 py-3 text-xs font-black uppercase tracking-widest text-white/80 hover:text-white hover:border-amber-400 transition-colors flex items-center justify-center gap-2"
+                >
+                  <Eye size={14} /> {t('scenes_spoiler_show')}
+                </button>
+              ) : (
+                <>
               {openScene.videoId && (
                 <div className="relative w-full aspect-video border-4 border-amber-400">
                   <iframe
@@ -339,6 +354,8 @@ export const IconicScenes = () => {
                 >
                   {openScene.channelLabel} <ExternalLink size={11} />
                 </a>
+              )}
+                </>
               )}
             </div>
           </div>

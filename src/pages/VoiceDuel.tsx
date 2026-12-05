@@ -114,6 +114,23 @@ export const VoiceDuel = () => {
 
   const scoreRef = useRef(0);
   const bestBeforeRef = useRef(0);
+  const advanceTimerRef = useRef<number | null>(null);
+
+  const clearAdvanceTimer = useCallback(() => {
+    if (advanceTimerRef.current !== null) {
+      window.clearTimeout(advanceTimerRef.current);
+      advanceTimerRef.current = null;
+    }
+  }, []);
+
+  const goToIdle = useCallback(() => {
+    clearAdvanceTimer();
+    setStage('idle');
+  }, [clearAdvanceTimer]);
+
+  useEffect(() => () => {
+    if (advanceTimerRef.current !== null) window.clearTimeout(advanceTimerRef.current);
+  }, []);
 
   const currentItem = round[itemIndex];
   const correctIndex = useMemo(
@@ -122,6 +139,7 @@ export const VoiceDuel = () => {
   );
 
   const startRound = useCallback((nextMode: DuelMode) => {
+    clearAdvanceTimer();
     const items = buildRound(nextMode);
     bestBeforeRef.current = loadBest(nextMode);
     scoreRef.current = 0;
@@ -137,7 +155,7 @@ export const VoiceDuel = () => {
     setStreak(0);
     setTimeLeft(ROUND_DURATION);
     setStage('playing');
-  }, []);
+  }, [clearAdvanceTimer]);
 
   const finishRound = useCallback(() => {
     const final = scoreRef.current;
@@ -195,7 +213,11 @@ export const VoiceDuel = () => {
       elapsed: ROUND_DURATION - timeLeft,
     }]);
 
-    window.setTimeout(() => {
+    clearAdvanceTimer();
+    let timerId = 0;
+    timerId = window.setTimeout(() => {
+      if (advanceTimerRef.current !== timerId) return;
+      advanceTimerRef.current = null;
       if (itemIndex + 1 >= round.length) {
         finishRound();
         return;
@@ -205,7 +227,8 @@ export const VoiceDuel = () => {
       setShowHint(false);
       setAutoplayKey((k) => k + 1);
     }, HINT_TIMEOUT_MS);
-  }, [selected, currentItem, correctIndex, streak, score, timeLeft, itemIndex, round.length, finishRound]);
+    advanceTimerRef.current = timerId;
+  }, [selected, currentItem, correctIndex, streak, score, timeLeft, itemIndex, round.length, finishRound, clearAdvanceTimer]);
 
   const iframeSrc = currentItem?.kind === 'voice' && currentItem.videoId
     ? `https://www.youtube.com/embed/${currentItem.videoId}?autoplay=1&start=${currentItem.startSeconds ?? 0}&end=${currentItem.endSeconds ?? 0}&rel=0&modestbranding=1&key=${autoplayKey}`
@@ -345,7 +368,7 @@ export const VoiceDuel = () => {
             </button>
             <button
               type="button"
-              onClick={() => setStage('idle')}
+              onClick={goToIdle}
               className="px-5 py-4 bg-black hover:bg-white hover:text-black text-white font-black uppercase tracking-widest text-xs border-4 border-white transition-colors"
             >
               {t('voice_duel_change_mode')}
@@ -364,10 +387,9 @@ export const VoiceDuel = () => {
         <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
-            onClick={() => setStage('idle')}
-            className="p-2 text-white hover:bg-white hover:text-black border-2 border-white"
-            aria-label={t('back')}
-            title={t('voice_duel_change_mode')}
+            onClick={goToIdle}
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center p-2 text-white hover:bg-white hover:text-black border-2 border-white shrink-0"
+            aria-label={t('voice_duel_change_mode')}
           >
             <ArrowLeft size={18} strokeWidth={3} />
           </button>
@@ -398,9 +420,14 @@ export const VoiceDuel = () => {
                     key={iframeSrc}
                     src={iframeSrc}
                     allow="autoplay; encrypted-media"
-                    title={currentItem.name}
+                    title={t('voice_duel_clip_title')}
                     className="absolute inset-0 w-full h-full border-0"
                   />
+                )}
+                {!iframeSrc && (
+                  <div className="absolute inset-0 flex items-center justify-center p-4 text-center text-xs font-black uppercase tracking-widest text-neutral-400">
+                    {t('voice_duel_no_clip')}
+                  </div>
                 )}
                 {/* Karakter görünmesin: yalnızca ses. Cevap verilince overlay kalkar. */}
                 {iframeSrc && selected === null && (
