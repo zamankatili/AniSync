@@ -253,7 +253,10 @@ export const useWatchPartyStore = create<WatchPartyState>((set, get) => ({
     }));
 
     try {
-      await addDoc(collection(db, 'watchPartyRooms', roomId, 'messages'), newMsg);
+      await addDoc(collection(db, 'watchPartyRooms', roomId, 'messages'), {
+        ...newMsg,
+        createdAt: serverTimestamp(),
+      });
     } catch (err) {
       // Yazım reddedilirse (örn. misafir uid / kural) iyimser mesajı geri al;
       // "gönderilmiş" gibi görünmesin.

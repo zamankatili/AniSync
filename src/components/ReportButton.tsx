@@ -46,9 +46,9 @@ export const ReportButton: React.FC<Props> = ({ target, className, compact }) =>
     try {
       await addDoc(collection(db, 'reports'), {
         targetPath: target.targetPath,
-        targetLabel: target.targetLabel ?? target.targetPath,
+        targetLabel: (target.targetLabel ?? target.targetPath).slice(0, 300),
         reason,
-        note: note.trim() || null,
+        note: note.trim().slice(0, 500) || null,
         reportedBy: currentUser?.uid ?? null,
         status: 'open',
         createdAt: serverTimestamp(),
@@ -126,6 +126,7 @@ export const ReportButton: React.FC<Props> = ({ target, className, compact }) =>
             </div>
             <textarea
               value={note}
+              maxLength={500}
               onChange={(e) => setNote(e.target.value)}
               placeholder={t('report_note_placeholder', { defaultValue: 'Açıklama (isteğe bağlı)…' })}
               rows={2}
