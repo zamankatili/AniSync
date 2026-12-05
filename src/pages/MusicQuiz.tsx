@@ -596,7 +596,7 @@ export const MusicQuiz: React.FC = () => {
                 >
                   <span className="text-xs font-black uppercase tracking-wider">
                     {guess ? (
-                      guess.correct ? `✓ ${guess.text}` : guess.skipped ? `— ${guess.text}` : `✗ ${guess.text}`
+                      guess.correct ? `✓ ${guess.text}` : guess.skipped ? `— ${t('music_quiz_skip')}` : `✗ ${guess.text}`
                     ) : (
                       isCurrent ? t('music_quiz_next_guess') : t('music_quiz_guess_n', { n: idx + 1 })
                     )}

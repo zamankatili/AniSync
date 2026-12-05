@@ -277,7 +277,7 @@ export const AniSyncDle: React.FC = () => {
               ANISYNCDLE
             </h1>
             <span className="bg-amber-400 text-black font-black text-[10px] px-2 py-0.5 border border-black uppercase shadow-[2px_2px_0px_0px_#fff]">
-              BLUR REVEAL
+              {t('dle_blur_reveal')}
             </span>
           </div>
           <p className="text-sm font-black text-neutral-400 uppercase tracking-widest">

@@ -302,7 +302,7 @@ export const BreakoutGame = ({ onFinish }: BreakoutGameProps) => {
             {status !== 'idle' && (
               <>
                 <p className="text-2xl font-black uppercase tracking-tighter text-rose-500">
-                  {status === 'won' ? 'YOU WIN!' : t('game_over')}
+                  {status === 'won' ? t('game_you_win') : t('game_over')}
                 </p>
                 <p className="text-xs font-black uppercase tracking-widest text-neutral-300">
                   {t('score')}: {score}

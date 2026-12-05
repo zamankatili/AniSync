@@ -175,7 +175,7 @@ export const FeedPost: React.FC<FeedPostProps> = ({ post, index }) => {
             </AnimatePresence>
           </div>
           
-          {post.title !== 'Topluluk Gönderisi' && (
+          {post.title !== 'Topluluk Gönderisi' && post.title !== t('community_post') && (
             <h3 className="text-xl font-black text-white mb-2 truncate uppercase tracking-tight">{post.title}</h3>
           )}
           

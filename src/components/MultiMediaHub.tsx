@@ -426,7 +426,7 @@ export const MultiMediaHub: React.FC = () => {
                         "text-[9px] font-black uppercase px-1.5 py-0.5 border border-white inline-block mb-1",
                         item.kind === 'light_novel' ? "bg-cyan-500 text-black" : "bg-rose-600 text-white"
                       )}>
-                        {item.kind === 'light_novel' ? 'LIGHT NOVEL' : 'MANGA'}
+                        {item.kind === 'light_novel' ? t('type_light_novel') : 'MANGA'}
                       </span>
                       <h4 lang="en" className="font-black text-xs uppercase text-white line-clamp-2">{item.displayTitle}</h4>
                       <div className="text-[10px] text-neutral-400 font-bold uppercase mt-1 flex items-center gap-1">

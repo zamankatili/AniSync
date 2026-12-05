@@ -195,7 +195,7 @@ export const Profile = () => {
         <div className="px-6 pb-8 md:px-10 md:pb-10 relative">
           <div className="flex flex-col md:flex-row gap-6 md:items-end -mt-16 md:-mt-20 mb-6">
             <div className="w-28 h-28 md:w-36 md:h-36 border-4 border-black overflow-hidden bg-white flex-shrink-0 relative z-10 transition-colors grayscale group-hover:grayscale-0">
-              <img src={resolveAvatar(isOwnProfile ? currentUser?.photoURL : (targetProfile as any)?.photoURL, userProfile.avatarSeed)} alt="Profile" className="w-full h-full object-cover" loading="lazy" decoding="async" />
+              <img src={resolveAvatar(isOwnProfile ? currentUser?.photoURL : (targetProfile as any)?.photoURL, userProfile.avatarSeed)} alt={userProfile.name || ''} className="w-full h-full object-cover" loading="lazy" decoding="async" />
             </div>
             <div className="flex-1 pb-2 md:pb-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>

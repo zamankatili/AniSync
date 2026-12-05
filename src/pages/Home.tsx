@@ -606,7 +606,7 @@ export const Home = () => {
               <Sparkles size={12} /> {t('taste_badge')}
             </span>
             <span className="text-[10px] text-cyan-400 font-mono font-bold uppercase">
-              OTAKU DNA
+              {t('home_otaku_dna')}
             </span>
           </div>
           <h2 className="font-black text-white text-sm uppercase tracking-wider mb-1">

@@ -73,10 +73,10 @@ const ALL_LOCAL_ANIME_POOL = [
 ];
 
 const THEMES = [
-  { id: 'crimson', name: 'Neo Crimson', bg: '#000000', border: '#e11d48', accent: '#e11d48', text: '#ffffff' },
-  { id: 'amber', name: 'Cyber Amber', bg: '#0a0a0a', border: '#f59e0b', accent: '#f59e0b', text: '#ffffff' },
-  { id: 'mono', name: 'Brutalist Stark', bg: '#000000', border: '#ffffff', accent: '#ffffff', text: '#ffffff' },
-  { id: 'cyan', name: 'Retro Neon', bg: '#050b14', border: '#06b6d4', accent: '#06b6d4', text: '#ffffff' },
+  { id: 'crimson', name: 'Neo Crimson', nameKey: 'grid_theme_crimson', bg: '#000000', border: '#e11d48', accent: '#e11d48', text: '#ffffff' },
+  { id: 'amber', name: 'Cyber Amber', nameKey: 'grid_theme_amber', bg: '#0a0a0a', border: '#f59e0b', accent: '#f59e0b', text: '#ffffff' },
+  { id: 'mono', name: 'Brutalist Stark', nameKey: 'grid_theme_mono', bg: '#000000', border: '#ffffff', accent: '#ffffff', text: '#ffffff' },
+  { id: 'cyan', name: 'Retro Neon', nameKey: 'grid_theme_cyan', bg: '#050b14', border: '#06b6d4', accent: '#06b6d4', text: '#ffffff' },
 ];
 
 export const AnimeGridMaker: React.FC = () => {
@@ -524,7 +524,7 @@ export const AnimeGridMaker: React.FC = () => {
                 >
                   <div className="flex items-center gap-2">
                     <span className="w-3.5 h-3.5 rounded-full border border-black" style={{ backgroundColor: theme.accent }} />
-                    <span>{theme.name}</span>
+                    <span>{t(theme.nameKey)}</span>
                   </div>
                   {selectedTheme.id === theme.id && <Check size={14} strokeWidth={3} />}
                 </button>

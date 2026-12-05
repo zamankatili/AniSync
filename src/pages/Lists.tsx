@@ -160,7 +160,7 @@ const MiniMangaList = ({ title, icon: Icon, kind }: { title: string; icon: any; 
                   <p className="text-[10px] uppercase font-bold text-neutral-400 group-hover:text-cyan-100">
                     <Star size={10} className="inline mr-1" />
                     {item.averageScore ? (item.averageScore / 10).toFixed(1) : 'N/A'}
-                    {item.chapters ? ` • ${item.chapters} BÖLÜM` : ''}
+                    {item.chapters ? ` • ${item.chapters} ${t('chapters')}` : ''}
                   </p>
                 </div>
               </div>
@@ -332,7 +332,7 @@ export const ListsPage = () => {
                        <div className="space-y-2">
                          <h3 className="text-xl font-black text-white uppercase leading-tight line-clamp-1">{list.title}</h3>
                          <p className="text-sm text-neutral-400 font-bold uppercase line-clamp-2 min-h-[40px]">{list.description}</p>
-                         <p className="text-xs text-white/50 font-black uppercase">By @{list.creatorName}</p>
+                         <p className="text-xs text-white/50 font-black uppercase">{t('lists_by_creator', { name: list.creatorName })}</p>
                          
                          <button
                            onClick={() => handleVote(list)}

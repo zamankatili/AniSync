@@ -31,6 +31,7 @@ import { MyListStatusDonutChart } from '../components/MyListStatusDonutChart';
 import { CreateNamedListModal } from '../components/CreateNamedListModal';
 import { ManageAnimeListsModal } from '../components/ManageAnimeListsModal';
 import { TASTE_LOOP_EVENTS, trackEvent } from '../lib/analytics';
+import { namedListDescription, namedListName } from '../lib/namedListLabel';
 
 export const MyList = () => {
   const { t } = useAppTranslation();
@@ -257,7 +258,7 @@ export const MyList = () => {
                   }`}
                 >
                   <span className="text-lg">{list.emoji || '📁'}</span>
-                  <span>{list.name}</span>
+                  <span>{namedListName(list, t)}</span>
                   <span className={`text-xs px-2 py-0.5 border-2 ${
                     isSelected ? 'bg-amber-400 text-black border-white font-extrabold' : 'bg-black text-white border-black'
                   }`}>
@@ -292,7 +293,7 @@ export const MyList = () => {
                 <div>
                   <div className="flex items-center gap-2">
                     <h2 className="text-2xl font-black text-white uppercase tracking-tight">
-                      {activeCustomList.name}
+                      {namedListName(activeCustomList, t)}
                     </h2>
                     {activeCustomList.isDefault && (
                       <span className="text-[10px] font-black uppercase px-2 py-0.5 bg-neutral-800 text-neutral-300 border border-white/30">
@@ -301,7 +302,7 @@ export const MyList = () => {
                     )}
                   </div>
                   <p className="text-xs text-neutral-300 font-bold uppercase mt-1">
-                    {activeCustomList.description || t('no_description')}
+                    {namedListDescription(activeCustomList, t) || t('no_description')}
                   </p>
                 </div>
               </div>
@@ -319,7 +320,7 @@ export const MyList = () => {
 
                 {!activeCustomList.isDefault && (
                   <button
-                    onClick={() => handleDeleteCustomList(activeCustomList.id, activeCustomList.name)}
+                    onClick={() => handleDeleteCustomList(activeCustomList.id, namedListName(activeCustomList, t))}
                     className="px-3 py-2 bg-rose-600 text-white font-black uppercase text-xs border-2 border-black hover:bg-rose-700 transition-colors flex items-center gap-1.5"
                   >
                     <Trash2 size={14} /> {t('delete')}
@@ -338,7 +339,7 @@ export const MyList = () => {
             <ListIcon size={32} className="text-white" strokeWidth={3} />
           </div>
           <h2 className="text-3xl font-black text-black uppercase tracking-tighter">
-            {filterMode === 'status' ? t('looks_empty') : t('custom_list_empty', { name: activeCustomList?.name })}
+            {filterMode === 'status' ? t('looks_empty') : t('custom_list_empty', { name: activeCustomList ? namedListName(activeCustomList, t) : '' })}
           </h2>
           <p className="text-black font-bold uppercase tracking-widest mt-4 max-w-md">
             {filterMode === 'status' 
@@ -388,7 +389,7 @@ export const MyList = () => {
                     
                     {/* Status badge on cover */}
                     <span className="absolute top-2 left-2 bg-black text-white px-2 py-0.5 text-[9px] font-black uppercase border border-white neo-shadow-white">
-                      {item.status}
+                      {t(item.status)}
                     </span>
                   </div>
                   
@@ -410,7 +411,7 @@ export const MyList = () => {
                             className="text-[9px] font-black uppercase px-1.5 py-0.5 bg-black text-white border border-black flex items-center gap-1 neo-shadow-white"
                           >
                             <span>{l.emoji || '📁'}</span>
-                            <span className="truncate max-w-[80px]">{l.name}</span>
+                            <span className="truncate max-w-[80px]">{namedListName(l, t)}</span>
                           </span>
                         ))}
 
@@ -441,7 +442,7 @@ export const MyList = () => {
                             }}
                             className="flex items-center gap-1 bg-black text-white hover:bg-rose-600 px-2 py-0.5 text-[10px] font-black border border-black transition-colors"
                           >
-                            <Plus size={12} strokeWidth={3} /> +1 EP
+                            <Plus size={12} strokeWidth={3} /> {t('plus_one_episode')}
                           </button>
                         </div>
                         <div className="w-full bg-neutral-300 h-1.5 border border-black overflow-hidden">
@@ -491,11 +492,11 @@ export const MyList = () => {
                             toggleAnimeInNamedList(activeCustomList.id, item.anime.mal_id);
                             addToast(t('removed_from_list', {
                               title: item.anime.title_english || item.anime.title,
-                              list: activeCustomList.name,
+                              list: namedListName(activeCustomList, t),
                             }), 'info');
                           }}
                           className="text-neutral-500 hover:text-white hover:bg-black border border-black p-1 text-[10px] font-black uppercase"
-                          title={t('remove_from_custom_title', { name: activeCustomList.name })}
+                          title={t('remove_from_custom_title', { name: namedListName(activeCustomList, t) })}
                         >
                           {t('remove')}
                         </button>

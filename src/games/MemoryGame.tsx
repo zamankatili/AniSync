@@ -173,7 +173,7 @@ export const MemoryGame = () => {
           <div className="absolute inset-0 bg-black/85 flex flex-col items-center justify-center gap-3 text-center p-4">
             {status === 'won' && (
               <>
-                <p className="text-2xl font-black uppercase tracking-tighter text-emerald-400">CLEAR!</p>
+                <p className="text-2xl font-black uppercase tracking-tighter text-emerald-400">{t('game_clear')}</p>
                 <p className="text-xs font-black uppercase tracking-widest text-neutral-300">
                   {t('moves')}: {moves} {'·'} {seconds}s
                 </p>

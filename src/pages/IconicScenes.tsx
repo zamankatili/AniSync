@@ -158,7 +158,7 @@ export const IconicScenes = () => {
                 type="button"
                 onClick={() => setQuery('')}
                 className="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-white p-1"
-                aria-label="Clear"
+                aria-label={t('clear')}
               >
                 <X size={16} />
               </button>
@@ -298,7 +298,7 @@ export const IconicScenes = () => {
                 type="button"
                 onClick={() => setOpenScene(null)}
                 className="p-2 border-2 border-white text-white hover:bg-white hover:text-black transition-colors cursor-pointer"
-                aria-label="Close"
+                aria-label={t('close')}
               >
                 <X size={18} strokeWidth={2.5} />
               </button>

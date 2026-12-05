@@ -127,7 +127,10 @@ export interface CustomList {
 export interface UserNamedList {
   id: string;
   name: string;
+  /** Varsayılan listelerde yerelleştirme anahtarı; render bunları tercih eder. */
+  nameKey?: string;
   description?: string;
+  descriptionKey?: string;
   emoji?: string;
   color?: string;
   animeIds: number[];

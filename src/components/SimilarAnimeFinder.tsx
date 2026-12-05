@@ -152,7 +152,7 @@ export const SimilarAnimeFinder: React.FC = () => {
                     referrerPolicy="no-referrer" loading="lazy" decoding="async" />
                   <div className="flex-1 min-w-0">
                     <h5 className="font-black text-xs uppercase truncate">{item.title_english || item.title}</h5>
-                    <p className="text-[10px] font-bold text-neutral-400 uppercase">{item.year || 'Series'} • Puan: {item.score || 'N/A'}</p>
+                    <p className="text-[10px] font-bold text-neutral-400 uppercase">{item.year || 'Series'} • {t('score_label')} {item.score || 'N/A'}</p>
                   </div>
                 </div>
               ))}

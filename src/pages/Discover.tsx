@@ -15,6 +15,7 @@ import { useAppTranslation } from '../hooks/useAppTranslation';
 import { AnimeErrorCard } from '../components/AnimeErrorCard';
 import { MultiMediaHub } from '../components/MultiMediaHub';
 import { DonghuaShelf } from '../components/DonghuaShelf';
+import { localizeGenre } from '../lib/genreNames';
 
 const GENRES = [
   { id: 1, name: 'Action', emoji: '⚔️' },
@@ -217,7 +218,7 @@ export const Discover = () => {
                           )}
                         >
                           <span>{g.emoji}</span>
-                          <span lang="en">{g.name}</span>
+                          <span>{localizeGenre(g.name)}</span>
                         </button>
                       ))}
                     </div>

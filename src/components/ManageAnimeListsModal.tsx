@@ -7,6 +7,7 @@ import { getSafeImageUrl } from '../lib/utils';
 import { useToastStore } from '../store/useToastStore';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 import { useDialogA11y } from '../hooks/useDialogA11y';
+import { namedListDescription, namedListName } from '../lib/namedListLabel';
 
 interface ManageAnimeListsModalProps {
   isOpen: boolean;
@@ -107,10 +108,12 @@ export const ManageAnimeListsModal: React.FC<ManageAnimeListsModalProps> = ({
 
             {userNamedLists.map((list) => {
               const isInList = list.animeIds.includes(anime.mal_id);
+              const localizedName = namedListName(list, t);
+              const localizedDescription = namedListDescription(list, t);
               return (
                 <div
                   key={list.id}
-                  onClick={() => handleToggle(list.id, list.name)}
+                  onClick={() => handleToggle(list.id, localizedName)}
                   className={`flex items-center justify-between p-3 border-2 cursor-pointer transition-all ${
                     isInList
                       ? 'bg-black text-white border-black neo-shadow-white scale-[1.01]'
@@ -121,11 +124,11 @@ export const ManageAnimeListsModal: React.FC<ManageAnimeListsModalProps> = ({
                     <span className="text-lg">{list.emoji || '📁'}</span>
                     <div className="min-w-0">
                       <p className="font-black text-xs uppercase truncate leading-tight">
-                        {list.name}
+                        {localizedName}
                       </p>
-                      {list.description && (
+                      {localizedDescription && (
                         <p className={`text-[10px] truncate ${isInList ? 'text-neutral-400' : 'text-neutral-500'}`}>
-                          {list.description}
+                          {localizedDescription}
                         </p>
                       )}
                     </div>

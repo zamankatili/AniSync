@@ -263,7 +263,7 @@ export const RecommendedForYouCarousel: React.FC = () => {
                 </h3>
 
                 <p className="text-[11px] text-neutral-400 font-bold line-clamp-2 leading-relaxed mb-3">
-                  {anime.synopsis}
+                  {t(`rec_synopsis_${anime.mal_id}`, { defaultValue: anime.synopsis })}
                 </p>
               </div>
 

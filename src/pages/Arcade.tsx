@@ -132,7 +132,7 @@ export const Arcade = () => {
             />
             <div className="relative z-10">
               <p className="inline-flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.3em] text-cyan-400 mb-3">
-                <Gamepad2 size={14} /> 8-BIT ZONE
+                <Gamepad2 size={14} /> {t('arcade_8bit_zone')}
               </p>
               <h1
                 className="text-4xl sm:text-6xl font-black uppercase tracking-tighter leading-none"
@@ -142,7 +142,7 @@ export const Arcade = () => {
               </h1>
               <p className="mt-3 text-sm font-bold uppercase tracking-wider text-neutral-400">{t('arcade_tagline')}</p>
               <p className="mt-4 text-[10px] font-black uppercase tracking-[0.25em] text-amber-400 animate-pulse">
-                ● INSERT COIN
+                ● {t('arcade_insert_coin')}
               </p>
             </div>
           </div>

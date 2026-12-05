@@ -60,7 +60,9 @@ const DEFAULT_USER_NAMED_LISTS: UserNamedList[] = [
   {
     id: 'favorites',
     name: 'Favorites',
+    nameKey: 'default_list_favorites_name',
     description: 'En çok sevdiğim, tekrar tekrar izleyebileceğim başyapıtlar.',
+    descriptionKey: 'default_list_favorites_desc',
     emoji: '⭐',
     color: '#eab308',
     animeIds: [],
@@ -70,7 +72,9 @@ const DEFAULT_USER_NAMED_LISTS: UserNamedList[] = [
   {
     id: 'want_to_watch',
     name: 'Want to Watch',
+    nameKey: 'default_list_want_name',
     description: 'Önümüzdeki günlerde mutlaka başlamak istediğim seriler.',
+    descriptionKey: 'default_list_want_desc',
     emoji: '🎯',
     color: '#06b6d4',
     animeIds: [],
@@ -80,7 +84,9 @@ const DEFAULT_USER_NAMED_LISTS: UserNamedList[] = [
   {
     id: 'seasonal',
     name: 'Seasonal',
+    nameKey: 'default_list_seasonal_name',
     description: 'Bu sezon haftalık takip ettiğim güncel seriler.',
+    descriptionKey: 'default_list_seasonal_desc',
     emoji: '🍂',
     color: '#f43f5e',
     animeIds: [],

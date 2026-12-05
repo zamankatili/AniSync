@@ -17,7 +17,8 @@ const ICONS: Record<LegalKind, React.ReactNode> = {
  * talepler e-posta ile manuel işlenir; üçüncü taraf verileri etiketlenir.
  */
 export const LegalPage: React.FC<{ kind: LegalKind }> = ({ kind }) => {
-  const { t } = useAppTranslation();
+  const { t, currentLang } = useAppTranslation();
+  const updatedLabel = new Intl.DateTimeFormat(currentLang || 'tr', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(2026, 10, 29));
   const titleKey = kind === 'privacy' ? 'privacy_title' : kind === 'terms' ? 'terms_title' : 'guidelines_title';
 
   const sections = [1, 2, 3, 4].map((n) => ({
@@ -34,7 +35,7 @@ export const LegalPage: React.FC<{ kind: LegalKind }> = ({ kind }) => {
         <div>
           <h1 className="text-3xl md:text-4xl font-black text-white uppercase tracking-tighter">{t(titleKey)}</h1>
           <p className="text-[10px] font-black uppercase tracking-widest text-neutral-500 mt-2">
-            {t('legal_updated')}: 29.11.2026
+            {t('legal_updated')}: {updatedLabel}
           </p>
         </div>
       </header>

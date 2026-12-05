@@ -389,15 +389,15 @@ export const AdminPage: React.FC = () => {
             </div>
             <div className="flex items-center gap-3 flex-wrap">
               <select value={draft.announcement?.type || 'info'} onChange={(e) => setDraft(d => ({ ...d, announcement: { ...(d.announcement || { tr: '', en: '', type: 'info' }), type: e.target.value as any } }))} className="bg-black text-white border-2 border-white/20 px-2 py-1 text-xs font-black uppercase">
-                <option value="info">Info</option>
-                <option value="warning">Warning</option>
-                <option value="success">Success</option>
-                <option value="critical">Critical</option>
+                <option value="info">{t('admin_ann_info', 'Bilgi')}</option>
+                <option value="warning">{t('admin_ann_warning', 'Uyarı')}</option>
+                <option value="success">{t('admin_ann_success', 'Başarı')}</option>
+                <option value="critical">{t('admin_ann_critical', 'Kritik')}</option>
               </select>
-              <label className="text-[10px] font-black text-neutral-400 uppercase flex items-center gap-2">Starts
+              <label className="text-[10px] font-black text-neutral-400 uppercase flex items-center gap-2">{t('admin_ann_starts', 'Başlangıç')}
                 <input type="datetime-local" value={draft.announcement?.startsAt?.slice(0,16) || ''} onChange={(e) => setDraft(d => ({ ...d, announcement: { ...(d.announcement || { tr: '', en: '', type: 'info' }), startsAt: e.target.value ? new Date(e.target.value).toISOString() : undefined } }))} className="bg-black text-white border-2 border-white/20 px-2 py-1 text-xs" />
               </label>
-              <label className="text-[10px] font-black text-neutral-400 uppercase flex items-center gap-2">Ends
+              <label className="text-[10px] font-black text-neutral-400 uppercase flex items-center gap-2">{t('admin_ann_ends', 'Bitiş')}
                 <input type="datetime-local" value={draft.announcement?.endsAt?.slice(0,16) || ''} onChange={(e) => setDraft(d => ({ ...d, announcement: { ...(d.announcement || { tr: '', en: '', type: 'info' }), endsAt: e.target.value ? new Date(e.target.value).toISOString() : undefined } }))} className="bg-black text-white border-2 border-white/20 px-2 py-1 text-xs" />
               </label>
               {(draft.announcement?.tr || draft.announcement?.en) && (
@@ -418,7 +418,7 @@ export const AdminPage: React.FC = () => {
             </div>
             <div className="flex items-center gap-3 flex-wrap">
               <label className="text-[10px] font-black text-neutral-400 uppercase flex items-center gap-2">{t('admin_chat_event_date', 'Tarih/Saat')}
-                <input type="text" value={draft.chatEvent?.date || ''} onChange={(e) => setDraft(d => ({ ...d, chatEvent: { ...(d.chatEvent || { tr: '', en: '' }), date: e.target.value || undefined } }))} className="bg-black text-white border-2 border-white/20 px-2 py-1 text-xs" placeholder="Cuma 21:00" />
+                <input type="text" value={draft.chatEvent?.date || ''} onChange={(e) => setDraft(d => ({ ...d, chatEvent: { ...(d.chatEvent || { tr: '', en: '' }), date: e.target.value || undefined } }))} className="bg-black text-white border-2 border-white/20 px-2 py-1 text-xs" placeholder={t('admin_event_date_placeholder', 'Ör: Cuma 21:00')} />
               </label>
               {(draft.chatEvent?.tr || draft.chatEvent?.en) && (
                 <button onClick={() => setDraft(d => ({ ...d, chatEvent: null }))} className="px-3 py-1 bg-rose-700 hover:bg-rose-600 text-white text-xs font-black uppercase border border-white/30 cursor-pointer">{t('admin_chat_event_clear', 'Kaldır')}</button>

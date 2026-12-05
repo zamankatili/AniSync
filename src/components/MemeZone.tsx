@@ -76,7 +76,7 @@ export const MemeZone = () => {
     <div className="space-y-6">
       <div className="flex justify-between items-end border-b-4 border-black pb-4">
          <div>
-           <h2 className="text-2xl font-black text-white uppercase tracking-tighter">MEME ZONE</h2>
+           <h2 className="text-2xl font-black text-white uppercase tracking-tighter">{t('home_tab_memes')}</h2>
            <p className="text-sm font-bold text-neutral-400 uppercase tracking-widest mt-1">{t('meme_subtitle')}</p>
          </div>
          <button 

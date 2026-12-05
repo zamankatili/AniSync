@@ -292,15 +292,17 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, on
           <div className="px-4 py-2.5 bg-neutral-900 border-b-2 border-white/10 flex flex-wrap items-center justify-between gap-3 text-xs font-bold">
             <div className="flex items-center gap-2 flex-wrap">
               <Filter size={14} className="text-neutral-400" />
-              <span className="text-neutral-400 uppercase text-[10px] tracking-wider font-black">Format:</span>
+              <span className="text-neutral-400 uppercase text-[10px] tracking-wider font-black">{t('search_format_label')}</span>
               {[
-                { id: 'all', label: 'HEPSİ' },
+                { id: 'all', label: t('search_filter_all') },
                 { id: 'tv', label: 'TV' },
-                { id: 'movie', label: 'FİLM' },
+                { id: 'movie', label: t('search_filter_movie') },
                 { id: 'ova', label: 'OVA' },
               ].map((f) => (
                 <button
                   key={f.id}
+                  type="button"
+                  aria-pressed={formatFilter === f.id}
                   onClick={() => setFormatFilter(f.id)}
                   className={`px-2.5 py-1 border transition-all text-[11px] font-black uppercase ${
                     formatFilter === f.id
