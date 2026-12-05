@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+﻿import React, { useRef, useState } from 'react';
 import { useAppStore } from '../context/AppStore';
 import { useToastStore } from '../store/useToastStore';
 import {
@@ -9,6 +9,7 @@ import { motion } from 'framer-motion';
 import { cn } from '../lib/utils';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 import { prepareImportFromText, type PreparedImport } from '../lib/enrichImport';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 
 interface ImportExportModalProps {
   isOpen: boolean;
@@ -84,6 +85,8 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({ isOpen, on
   const [isProcessing, setIsProcessing] = useState(false);
   const [isEnriching, setIsEnriching] = useState(false);
   const [importDone, setImportDone] = useState(false);
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialogA11y(panelRef, { active: isOpen, onClose });
 
   if (!isOpen) return null;
 
@@ -165,10 +168,15 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({ isOpen, on
   return (
     <div className="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
       <motion.div
+        ref={panelRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('import_title')}
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.95 }}
-        className="bg-black border-4 border-white neo-shadow-white w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden"
+        className="bg-black border-4 border-white neo-shadow-white w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden outline-none"
       >
         {/* Modal Header */}
         <div className="p-4 border-b-2 border-white flex items-center justify-between bg-neutral-900">
@@ -183,8 +191,10 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({ isOpen, on
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="w-8 h-8 border border-white text-white hover:bg-rose-600 font-black text-sm flex items-center justify-center transition-colors"
+            aria-label={t('close_label')}
+            className="flex min-h-[44px] min-w-[44px] border-2 border-white text-white hover:bg-rose-600 font-black text-sm items-center justify-center transition-colors shrink-0"
           >
             <X size={18} />
           </button>
@@ -193,6 +203,8 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({ isOpen, on
         {/* Tab Controls */}
         <div className="flex border-b-2 border-white/20">
           <button
+            type="button"
+            aria-pressed={activeTab === 'import'}
             onClick={() => { setActiveTab('import'); setImportDone(false); }}
             className={cn(
               "flex-1 py-3 text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 transition-colors",
@@ -203,6 +215,8 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({ isOpen, on
             <span>{t('import_tab_import')}</span>
           </button>
           <button
+            type="button"
+            aria-pressed={activeTab === 'export'}
             onClick={() => setActiveTab('export')}
             className={cn(
               "flex-1 py-3 text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 transition-colors border-l-2 border-white/20",

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   X, CheckCircle2, ChevronRight,
@@ -9,6 +9,7 @@ import { WEEK_DAYS_CONFIG, ChallengeQuestion } from '../data/weeklyChallengeBank
 import { useToastStore } from '../store/useToastStore';
 import { useAppStore } from '../context/AppStore';
 import { cn } from '../lib/utils';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 import {
   localizeDayName,
@@ -49,6 +50,9 @@ export const DailyChallengeModal: React.FC<DailyChallengeModalProps> = ({ isOpen
     setSelectedOptionId(null);
     setShowResult(getDayProgress(selectedDayIndex).isFullyDone);
   }, [isOpen, selectedDayIndex, getDayProgress]);
+
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialogA11y(panelRef, { active: isOpen, onClose });
 
   if (!isOpen) return null;
 
@@ -121,7 +125,7 @@ export const DailyChallengeModal: React.FC<DailyChallengeModalProps> = ({ isOpen
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in">
-      <div className="w-full max-w-xl bg-white border-4 border-black neo-shadow flex flex-col max-h-[92vh] overflow-hidden">
+      <div ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('challenge_day_quiz_title', { day: localizeDayName(dayConfig.id, dayConfig.name).toUpperCase() })} className="w-full max-w-xl bg-white border-4 border-black neo-shadow flex flex-col max-h-[92vh] overflow-hidden outline-none">
         
         {/* Header */}
         <div className="p-3.5 bg-neutral-950 text-white border-b-4 border-black flex items-center justify-between">
@@ -145,8 +149,10 @@ export const DailyChallengeModal: React.FC<DailyChallengeModalProps> = ({ isOpen
           </div>
 
           <button
+            type="button"
             onClick={onClose}
-            className="p-1.5 hover:bg-white/20 text-white transition-colors cursor-pointer"
+            aria-label={t('close_label')}
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center hover:bg-white/20 text-white transition-colors cursor-pointer"
           >
             <X size={18} />
           </button>

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Check, BookmarkPlus, FolderPlus } from 'lucide-react';
 import { useAppStore } from '../context/AppStore';
@@ -6,6 +6,7 @@ import { Anime } from '../types';
 import { getSafeImageUrl } from '../lib/utils';
 import { useToastStore } from '../store/useToastStore';
 import { useAppTranslation } from '../hooks/useAppTranslation';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 
 interface ManageAnimeListsModalProps {
   isOpen: boolean;
@@ -23,6 +24,8 @@ export const ManageAnimeListsModal: React.FC<ManageAnimeListsModalProps> = ({
   const { userNamedLists, toggleAnimeInNamedList } = useAppStore();
   const { addToast } = useToastStore();
   const { t } = useAppTranslation();
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialogA11y(panelRef, { active: isOpen && !!anime, onClose });
 
   if (!isOpen || !anime) return null;
 
@@ -51,10 +54,15 @@ export const ManageAnimeListsModal: React.FC<ManageAnimeListsModalProps> = ({
 
         {/* Modal Window */}
         <motion.div
+          ref={panelRef}
+          tabIndex={-1}
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('custom_lists_add_title')}
           initial={{ scale: 0.95, opacity: 0, y: 15 }}
           animate={{ scale: 1, opacity: 1, y: 0 }}
           exit={{ scale: 0.95, opacity: 0, y: 15 }}
-          className="relative bg-white border-4 border-black p-6 w-full max-w-md neo-shadow z-10 space-y-5"
+          className="relative bg-white border-4 border-black p-6 w-full max-w-md neo-shadow z-10 space-y-5 outline-none"
         >
           {/* Header */}
           <div className="flex items-center justify-between border-b-4 border-black pb-3">
@@ -65,8 +73,10 @@ export const ManageAnimeListsModal: React.FC<ManageAnimeListsModalProps> = ({
               </h3>
             </div>
             <button
+              type="button"
               onClick={onClose}
-              className="p-1 border-2 border-black hover:bg-rose-500 hover:text-white transition-colors"
+              aria-label={t('close_label')}
+              className="flex min-h-[44px] min-w-[44px] items-center justify-center border-2 border-black hover:bg-rose-500 hover:text-white transition-colors shrink-0"
             >
               <X size={20} strokeWidth={3} />
             </button>

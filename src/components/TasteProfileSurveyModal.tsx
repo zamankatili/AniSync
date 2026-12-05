@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { 
   Sparkles, Compass, Check, ArrowRight, ArrowLeft, X, 
   Brain, Shield, Flame, Heart, Zap, Award, Film, Bookmark 
@@ -12,6 +12,7 @@ import { fetchAnimeFallback, toLegacyAnime } from '../lib/api/animeBridge';
 import { getJikanMedia } from '../lib/api/jikan';
 import { TASTE_LOOP_EVENTS, trackEvent } from '../lib/analytics';
 import { Anime } from '../types';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 
 interface TasteProfileSurveyModalProps {
   isOpen: boolean;
@@ -93,7 +94,7 @@ export const TasteProfileSurveyModal: React.FC<TasteProfileSurveyModalProps> = (
   onClose,
   onCompleted 
 }) => {
-  const { updateUserProfile, addToWatchlist, watchlist } = useAppStore();
+  const { updateUserProfile, addToWatchlist, watchlist, userProfile } = useAppStore();
   const { addToast } = useToastStore();
   const { t } = useAppTranslation();
 
@@ -103,6 +104,8 @@ export const TasteProfileSurveyModal: React.FC<TasteProfileSurveyModalProps> = (
   const [selectedArchetype, setSelectedArchetype] = useState<string>('strategist');
   const [result, setResult] = useState<TasteProfileResult | null>(null);
   const [addingId, setAddingId] = useState<number | null>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialogA11y(panelRef, { active: isOpen, onClose });
 
   if (!isOpen) return null;
 
@@ -155,10 +158,12 @@ export const TasteProfileSurveyModal: React.FC<TasteProfileSurveyModalProps> = (
     const computedResult = calculateProfileResult();
     setResult(computedResult);
 
-    // Save to AppStore userProfile
+    // Save to AppStore userProfile — mevcut bio'yu silme, DNA önekini koru.
+    const bioPrefix = t('taste_bio_prefix', { badge: computedResult.dnaBadge, title: computedResult.dnaTitle });
+    const existingBio = userProfile.bio?.trim();
     updateUserProfile({
       favoriteGenres: selectedGenres,
-      bio: t('taste_bio_prefix', { badge: computedResult.dnaBadge, title: computedResult.dnaTitle })
+      bio: existingBio && !existingBio.startsWith(bioPrefix) ? `${bioPrefix} ${existingBio}` : (existingBio || bioPrefix)
     });
 
     localStorage.setItem('anisync_user_taste_dna', JSON.stringify(computedResult));
@@ -201,7 +206,7 @@ export const TasteProfileSurveyModal: React.FC<TasteProfileSurveyModalProps> = (
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in">
-      <div className="w-full max-w-xl bg-white border-4 border-black neo-shadow flex flex-col max-h-[92vh] overflow-hidden">
+      <div ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('taste_header_badge')} className="w-full max-w-xl bg-white border-4 border-black neo-shadow flex flex-col max-h-[92vh] overflow-hidden outline-none">
         
         {/* Header */}
         <div className="p-3.5 bg-neutral-950 text-white border-b-4 border-black flex items-center justify-between">
@@ -220,8 +225,10 @@ export const TasteProfileSurveyModal: React.FC<TasteProfileSurveyModalProps> = (
           </div>
 
           <button
+            type="button"
             onClick={onClose}
-            className="p-1.5 hover:bg-white/20 text-white transition-colors cursor-pointer"
+            aria-label={t('close_label')}
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center hover:bg-white/20 text-white transition-colors cursor-pointer"
           >
             <X size={18} />
           </button>
@@ -251,6 +258,7 @@ export const TasteProfileSurveyModal: React.FC<TasteProfileSurveyModalProps> = (
                         <button
                           key={g.id}
                           type="button"
+                          aria-pressed={isSelected}
                           onClick={() => toggleGenre(g.id)}
                           className={cn(
                             "p-3 border-2 border-black font-black text-xs uppercase text-left flex items-center justify-between transition-all cursor-pointer shadow-[2px_2px_0px_0px_#000]",
@@ -288,6 +296,7 @@ export const TasteProfileSurveyModal: React.FC<TasteProfileSurveyModalProps> = (
                         <button
                           key={p.id}
                           type="button"
+                          aria-pressed={isSelected}
                           onClick={() => setSelectedPacing(p.id)}
                           className={cn(
                             "w-full p-3.5 border-2 border-black text-left font-black transition-all cursor-pointer shadow-[2px_2px_0px_0px_#000]",
@@ -327,6 +336,7 @@ export const TasteProfileSurveyModal: React.FC<TasteProfileSurveyModalProps> = (
                         <button
                           key={a.id}
                           type="button"
+                          aria-pressed={isSelected}
                           onClick={() => setSelectedArchetype(a.id)}
                           className={cn(
                             "w-full p-3.5 border-2 border-black text-left font-black transition-all cursor-pointer shadow-[2px_2px_0px_0px_#000]",

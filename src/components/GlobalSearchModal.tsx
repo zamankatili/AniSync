@@ -20,6 +20,7 @@ import { cn, getSafeImageUrl, handleImageError } from '../lib/utils';
 import { searchMedia } from '../lib/api/unified';
 import { pickTitle, type MediaKind, type UnifiedMedia } from '../types/unified';
 import { useAppTranslation } from '../hooks/useAppTranslation';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 
 interface GlobalSearchModalProps {
   isOpen: boolean;
@@ -78,6 +79,8 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, on
   const [searchError, setSearchError] = useState(false);
 
   const inputRef = useRef<HTMLInputElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialogA11y(panelRef, { active: isOpen, onClose });
   const abortRef = useRef<AbortController | null>(null);
 
   // Load search history from localStorage on mount
@@ -238,8 +241,14 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, on
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-[100] flex items-start justify-center p-4 pt-12 md:pt-20 bg-black/85 backdrop-blur-md">
+      <div className="fixed inset-0 z-[100] flex items-start justify-center p-4 pt-12 md:pt-20 bg-black/85 backdrop-blur-md" onClick={onClose}>
         <motion.div
+          ref={panelRef}
+          tabIndex={-1}
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('search_placeholder')}
+          onClick={(e) => e.stopPropagation()}
           initial={{ opacity: 0, y: -20, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: -20, scale: 0.98 }}
@@ -265,7 +274,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, on
               <button
                 onClick={() => runSearch('')}
                 aria-label={t('clear')}
-                className="p-2 hover:bg-neutral-800 text-neutral-400 hover:text-white transition-colors shrink-0"
+                className="flex min-h-[44px] min-w-[44px] items-center justify-center hover:bg-neutral-800 text-neutral-400 hover:text-white transition-colors shrink-0"
               >
                 <X size={20} />
               </button>

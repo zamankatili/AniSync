@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, CheckCircle2, TrendingUp, Sparkles, MessageCircle } from 'lucide-react';
 import { useToastStore } from '../store/useToastStore';
@@ -7,6 +7,7 @@ import { getSafeImageUrl, cn, handleImageError } from '../lib/utils';
 import { doc, getDoc, setDoc, collection, increment, runTransaction } from 'firebase/firestore';
 import { db } from '../firebase';
 import { useAppTranslation } from '../hooks/useAppTranslation';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 
 interface DailyPollModalProps {
   isOpen: boolean;
@@ -23,6 +24,8 @@ export const DailyPollModal: React.FC<DailyPollModalProps> = ({ isOpen, onClose 
   const { addToast } = useToastStore();
   const { activePoll, currentUser } = useAppStore();
   const { t } = useAppTranslation();
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialogA11y(panelRef, { active: isOpen, onClose });
 
   useEffect(() => {
     if (!activePoll) return;
@@ -180,22 +183,26 @@ export const DailyPollModal: React.FC<DailyPollModalProps> = ({ isOpen, onClose 
             className="absolute inset-0 bg-black/60 backdrop-blur-sm"
           />
           
-          <motion.div 
+          <motion.div
+            ref={panelRef}
+            tabIndex={-1}
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             role="dialog"
             aria-modal="true"
             aria-label={t('poll_title')}
-            className="relative w-full max-w-lg max-h-[90vh] flex flex-col bg-white border-4 border-black overflow-hidden neo-shadow"
+            className="relative w-full max-w-lg max-h-[90vh] flex flex-col bg-white border-4 border-black overflow-hidden neo-shadow outline-none"
           >
             <div className="relative shrink-0 h-32 bg-rose-500 border-b-4 border-black p-6 flex flex-col justify-end overflow-hidden">
               <div className="absolute -top-4 right-0 p-4 opacity-30">
                 <TrendingUp size={120} strokeWidth={2} className="text-black" />
               </div>
-              <button 
+              <button
+                type="button"
                 onClick={onClose}
-                className="absolute top-4 right-4 w-10 h-10 flex items-center justify-center bg-black text-white hover:bg-white hover:text-black border-2 border-transparent hover:border-black transition-colors z-20"
+                aria-label={t('close_label')}
+                className="absolute top-4 right-4 flex min-h-[44px] min-w-[44px] items-center justify-center bg-black text-white hover:bg-white hover:text-black border-2 border-transparent hover:border-black transition-colors z-20"
               >
                 <X size={24} strokeWidth={3} />
               </button>

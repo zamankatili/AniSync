@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { 
   Award, Shield, Sparkles, Lock, CheckCircle2, ChevronRight, 
   HelpCircle, Star, Flame, Trophy, Info, X, Zap 
@@ -19,6 +19,7 @@ import {
   localizeLevelTitle,
   localizeLevelFlavor,
 } from '../../lib/badgeLocalization';
+import { useDialogA11y } from '../../hooks/useDialogA11y';
 
 interface BadgeShowcaseProps {
   watchlist: any[];
@@ -48,6 +49,8 @@ export const BadgeShowcase: React.FC<BadgeShowcaseProps> = ({
   const [onlyUnlocked, setOnlyUnlocked] = useState(false);
   const [selectedBadgeModal, setSelectedBadgeModal] = useState<UserBadgeProgress | null>(null);
   const [isKarmaGuideOpen, setIsKarmaGuideOpen] = useState(false);
+  const badgePanelRef = useRef<HTMLDivElement>(null);
+  useDialogA11y(badgePanelRef, { active: !!selectedBadgeModal, onClose: () => setSelectedBadgeModal(null) });
 
   // Calculate Karma and Level (paylaşılan hesap)
   const { karma: totalKarma, levelInfo } = computeOtakuLevel(
@@ -149,7 +152,7 @@ export const BadgeShowcase: React.FC<BadgeShowcaseProps> = ({
               <span className="flex items-center gap-1">
                 <Zap size={14} /> {t('karma_rules')}
               </span>
-              <button onClick={() => setIsKarmaGuideOpen(false)} className="text-white hover:text-rose-400">
+              <button type="button" onClick={() => setIsKarmaGuideOpen(false)} aria-label={t('close_label')} className="flex min-h-[44px] min-w-[44px] items-center justify-center text-white hover:text-rose-400">
                 <X size={14} />
               </button>
             </div>
@@ -191,9 +194,11 @@ export const BadgeShowcase: React.FC<BadgeShowcaseProps> = ({
           ].map((cat) => (
             <button
               key={cat.id}
+              type="button"
+              aria-pressed={activeCategory === cat.id}
               onClick={() => setActiveCategory(cat.id)}
               className={cn(
-                "px-2.5 py-1 text-[10px] font-black uppercase border border-black transition-colors cursor-pointer",
+                "min-h-[44px] px-2.5 py-1 text-[10px] font-black uppercase border border-black transition-colors cursor-pointer",
                 activeCategory === cat.id
                   ? "bg-black text-amber-400 shadow-[1px_1px_0px_0px_#000]"
                   : "bg-neutral-100 hover:bg-neutral-200 text-black"
@@ -222,7 +227,16 @@ export const BadgeShowcase: React.FC<BadgeShowcaseProps> = ({
           return (
             <div
               key={bp.badge.id}
+              tabIndex={0}
+              role="button"
+              aria-label={localizeBadgeTitle(bp.badge.id, bp.badge.titleTr)}
               onClick={() => setSelectedBadgeModal(bp)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setSelectedBadgeModal(bp);
+                }
+              }}
               className={cn(
                 "p-3 border-2 border-black flex flex-col items-center text-center justify-between transition-all cursor-pointer relative group",
                 bp.isUnlocked
@@ -285,11 +299,13 @@ export const BadgeShowcase: React.FC<BadgeShowcaseProps> = ({
 
       {/* Badge Detail Modal */}
       {selectedBadgeModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in">
-          <div className="w-full max-w-md bg-white border-4 border-black neo-shadow p-6 relative">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in" onClick={() => setSelectedBadgeModal(null)}>
+          <div ref={badgePanelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={localizeBadgeTitle(selectedBadgeModal.badge.id, selectedBadgeModal.badge.titleTr)} className="w-full max-w-md bg-white border-4 border-black neo-shadow p-6 relative outline-none" onClick={(e) => e.stopPropagation()}>
             <button
+              type="button"
               onClick={() => setSelectedBadgeModal(null)}
-              className="absolute top-3 right-3 p-1 hover:bg-neutral-100 border border-black cursor-pointer"
+              aria-label={t('close_label')}
+              className="absolute top-3 right-3 flex min-h-[44px] min-w-[44px] items-center justify-center hover:bg-neutral-100 border border-black cursor-pointer"
             >
               <X size={16} />
             </button>
@@ -348,8 +364,9 @@ export const BadgeShowcase: React.FC<BadgeShowcaseProps> = ({
                   </button>
                 )}
                 <button
+                  type="button"
                   onClick={() => setSelectedBadgeModal(null)}
-                  className="px-4 py-2 border-2 border-black font-black text-xs uppercase bg-neutral-200 hover:bg-neutral-300 cursor-pointer"
+                  className="min-h-[44px] px-4 py-2 border-2 border-black font-black text-xs uppercase bg-neutral-200 hover:bg-neutral-300 cursor-pointer"
                 >
                   {t('close_label')}
                 </button>

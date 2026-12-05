@@ -130,7 +130,17 @@ export const AnimeCard: React.FC<AnimeCardProps> = ({ anime, compact = false }) 
       {!compact && (
          <div className="p-4 pt-3 relative z-10 bg-white group-hover:bg-rose-500 transition-colors">
            <h3 lang="en" className="font-black text-black text-sm line-clamp-1 uppercase tracking-tight group-hover:text-white transition-colors" title={anime.title_english || anime.title}>
-             {anime.title_english || anime.title}
+             <button
+               type="button"
+               onClick={(e) => {
+                 e.stopPropagation();
+                 handleNavigate();
+               }}
+               aria-label={anime.title_english || anime.title}
+               className="block w-full truncate text-left uppercase tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2 cursor-pointer"
+             >
+               {anime.title_english || anime.title}
+             </button>
            </h3>
            <div className="flex items-center justify-between mt-2 text-xs text-black/70 font-bold uppercase tracking-wider group-hover:text-white/80 transition-colors">
              <span>{anime.year || anime.status}</span>

@@ -5,6 +5,7 @@ import { Settings, Play, CheckCircle, Heart, Clock, BarChart3, Navigation as Nav
 import { motion } from 'framer-motion';
 import { cn, getSafeImageUrl } from '../lib/utils';
 import { resolveAvatar } from '../lib/avatar';
+import { animeDetailPath } from '../lib/mediaLinks';
 import { AnimeCard } from '../components/AnimeCard';
 import { MonthlyActivityChart } from '../components/MonthlyActivityChart';
 import { ProfileAnalyticsDashboard } from '../components/ProfileAnalyticsDashboard';
@@ -433,7 +434,20 @@ export const Profile = () => {
                (ratedItems.length > 0 ? ratedItems.sort((a,b) => b.userScore - a.userScore) : completed).slice(0, 4).map((item, i) => (
                  <div 
                    key={item.anime.mal_id} 
-                   onClick={() => navigate(`/anime/${item.anime.mal_id}`)}
+                   tabIndex={animeDetailPath(item.anime) ? 0 : undefined}
+                   role={animeDetailPath(item.anime) ? 'button' : undefined}
+                   aria-label={animeDetailPath(item.anime) ? (item.anime.title_english || item.anime.title) : undefined}
+                   onClick={() => {
+                     const path = animeDetailPath(item.anime);
+                     if (path) navigate(path);
+                   }}
+                   onKeyDown={(e) => {
+                     const path = animeDetailPath(item.anime);
+                     if (path && (e.key === 'Enter' || e.key === ' ')) {
+                       e.preventDefault();
+                       navigate(path);
+                     }
+                   }}
                    className="flex gap-4 border-b-2 border-white/20 pb-4 mb-4 last:border-0 last:pb-0 last:mb-0 transition-colors cursor-pointer group/fav"
                  >
                    <div className="text-2xl font-black text-white/20 group-hover/fav:text-rose-500 transition-colors w-6 flex justify-start">{i + 1}</div>

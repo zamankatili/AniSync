@@ -96,6 +96,7 @@ export const GlobalChat = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [roomPickerOpen, setRoomPickerOpen] = useState(false);
   const roomPickerTriggerRef = useRef<HTMLButtonElement>(null);
+  const fabTriggerRef = useRef<HTMLButtonElement>(null);
   const roomPickerOverlayRef = useRef<HTMLDivElement>(null);
   const roomPickerWasOpenRef = useRef(false);
   const [lastVisitByRoom, setLastVisitByRoom] = useState<Record<string, number>>({});
@@ -258,6 +259,7 @@ export const GlobalChat = () => {
     () => buildRoomOverview(overviewMessages, lastVisits, myUid),
     [overviewMessages, lastVisits, myUid],
   );
+  const fabUnread = allRooms.reduce((sum, room) => sum + (overview[room.id]?.unread ?? 0), 0);
 
   const lastVisit = lastVisitByRoom[activeRoomId] ?? 0;
   const visibleMessages = useMemo(() => {
@@ -364,8 +366,8 @@ export const GlobalChat = () => {
   }, [isOpen, activeRoomId, retryNonce]);
 
   // Oda listesi için son 80 mesaj: okunmamış sayısı + son mesaj önizlemesi.
+  // Kapalıyken de dinlenir: FAB rozeti güncel kalsın.
   useEffect(() => {
-    if (!isOpen) return;
     const overviewQuery = query(collection(db, 'globalChat'), orderBy('createdAt', 'desc'), limit(80));
     const unsubscribe = onSnapshot(
       overviewQuery,
@@ -451,12 +453,14 @@ export const GlobalChat = () => {
     setDraft(readChatDraft(activeRoomId));
     setLoading(true);
     setIsOpen(true);
+    setFocusSignal((signal) => signal + 1);
   };
 
   const closeChat = () => {
     setIsOpen(false);
     setFullScreen(false);
     setRoomPickerOpen(false);
+    window.setTimeout(() => fabTriggerRef.current?.focus(), 0);
   };
 
   const handleRoomChange = (roomId: string) => {
@@ -588,6 +592,26 @@ export const GlobalChat = () => {
 
   const canDelete = (message: ChatMessage) =>
     !!message.isLocal || (!!currentUser && message.uid === currentUser.uid);
+
+  // Panelde Esc: önce iç katmanlar (oda seçici/arama), sonra panelin kendisi.
+  useEffect(() => {
+    if (!isOpen || fullScreen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      if (roomPickerOpen) {
+        setRoomPickerOpen(false);
+        roomPickerTriggerRef.current?.focus();
+      } else if (searchOpen) {
+        toggleSearch();
+      } else {
+        closeChat();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+    // toggleSearch/closeChat bileşen gövdesinde tanımlı; davranışları state'e bağlı.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, fullScreen, roomPickerOpen, searchOpen]);
 
   // Yüzen panel oda seçici: odak tuzağı, Escape ve dış tıkla kapatma.
   useEffect(() => {
@@ -724,10 +748,11 @@ export const GlobalChat = () => {
     <>
       {isOpen && fullScreen && <ChatCafe chat={chatView} onClose={() => setFullScreen(false)} />}
 
-      <div className="fixed bottom-20 right-4 z-50 flex flex-col items-end md:bottom-8 md:right-8">
+      <div className="fixed bottom-20 right-4 z-40 flex flex-col items-end md:bottom-8 md:right-8">
         <AnimatePresence>
           {isOpen && !fullScreen && (
             <motion.div
+              id="kose-panel"
               initial={{ opacity: 0, y: 20, scale: 0.95 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 20, scale: 0.95 }}
@@ -946,12 +971,21 @@ export const GlobalChat = () => {
         {!isOpen && (
           <button
             type="button"
+            ref={fabTriggerRef}
             onClick={openChat}
             className="group relative flex h-14 w-14 items-center justify-center border-4 border-white bg-black text-white shadow-[6px_6px_0_0_#fff] transition-all hover:bg-rose-600"
             aria-label={t('chat_toggle_title')}
+            aria-expanded={isOpen}
+            aria-haspopup="dialog"
+            aria-controls="kose-panel"
             title={t('chat_toggle_title')}
           >
             <MessageSquare size={24} strokeWidth={2.5} />
+            {fabUnread > 0 && (
+              <span className="absolute -right-2 -top-2 flex min-h-6 min-w-6 items-center justify-center border-2 border-black bg-rose-600 px-1 text-[10px] font-black text-white">
+                {fabUnread > 99 ? '99+' : fabUnread}
+              </span>
+            )}
           </button>
         )}
       </div>

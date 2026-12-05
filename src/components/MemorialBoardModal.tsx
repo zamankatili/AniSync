@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { collection, getDocs, query, orderBy, limit, doc, updateDoc, increment } from 'firebase/firestore';
 import { db } from '../firebase';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 import { useToastStore } from '../store/useToastStore';
 import { X, Flame } from 'lucide-react';
 import { cn } from '../lib/utils';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 
 export interface SharedLifeEntry {
   id: string;
@@ -48,6 +49,8 @@ export const MemorialBoardModal: React.FC<Props> = ({ open, onClose }) => {
   const [failed, setFailed] = useState(false);
   const [retryNonce, setRetryNonce] = useState(0);
   const [lit, setLit] = useState<string[]>(() => loadLitIds());
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialogA11y(panelRef, { active: open, onClose });
   const isTr = currentLang === 'tr';
 
   useEffect(() => {
@@ -121,7 +124,9 @@ export const MemorialBoardModal: React.FC<Props> = ({ open, onClose }) => {
       onClick={onClose}
     >
       <div
-        className="max-w-lg w-full max-h-[85dvh] bg-neutral-950 border-4 border-amber-400 neo-shadow-white flex flex-col"
+        ref={panelRef}
+        tabIndex={-1}
+        className="max-w-lg w-full max-h-[85dvh] bg-neutral-950 border-4 border-amber-400 neo-shadow-white flex flex-col outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3 p-5 border-b-2 border-white/10">
@@ -131,7 +136,7 @@ export const MemorialBoardModal: React.FC<Props> = ({ open, onClose }) => {
             </h3>
             <p className="text-[11px] text-neutral-400 font-bold mt-1">{t('als_board_desc')}</p>
           </div>
-          <button onClick={onClose} className="p-2 text-white border-2 border-white/20 hover:border-white cursor-pointer" aria-label={t('als_detail_close')}>
+          <button onClick={onClose} className="flex min-h-[44px] min-w-[44px] items-center justify-center text-white border-2 border-white/20 hover:border-white cursor-pointer" aria-label={t('als_detail_close')}>
             <X size={18} />
           </button>
         </div>

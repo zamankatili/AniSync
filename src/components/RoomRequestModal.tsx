@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Loader2, Check, X, Sparkles, Vote } from 'lucide-react';
 import { useAppStore } from '../context/AppStore';
 import { useToastStore } from '../store/useToastStore';
@@ -12,6 +12,7 @@ import {
   submitRoomRequest,
 } from '../lib/rooms';
 import { cn } from '../lib/utils';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 
 /**
  * Oda önerme / açma penceresi.
@@ -39,6 +40,8 @@ export const RoomRequestModal: React.FC<RoomRequestModalProps> = ({ isOpen, onCl
   const [icon, setIcon] = useState('💬');
   const [customIcon, setCustomIcon] = useState('');
   const [busy, setBusy] = useState(false);
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialogA11y(panelRef, { active: isOpen, onClose });
 
   const canDirect = karma >= DIRECT_ROOM_MIN_XP;
   const activeIcon = (customIcon || icon || '💬').trim().slice(0, 2);
@@ -97,7 +100,9 @@ export const RoomRequestModal: React.FC<RoomRequestModalProps> = ({ isOpen, onCl
       aria-label={t('chat_new_room_title')}
     >
       <div
-        className="w-full max-w-lg bg-neutral-950 border-4 border-white neo-shadow-white max-h-[90vh] overflow-y-auto"
+        ref={panelRef}
+        tabIndex={-1}
+        className="w-full max-w-lg bg-neutral-950 border-4 border-white neo-shadow-white max-h-[90vh] overflow-y-auto outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -115,7 +120,7 @@ export const RoomRequestModal: React.FC<RoomRequestModalProps> = ({ isOpen, onCl
               </p>
             </div>
           </div>
-          <button onClick={onClose} className="text-white hover:text-rose-500 p-1.5 cursor-pointer" aria-label={t('close')}>
+          <button type="button" onClick={onClose} className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center text-white hover:text-rose-500 cursor-pointer" aria-label={t('close')}>
             <X size={20} strokeWidth={2.5} />
           </button>
         </div>

@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Terminal, Trash2, CheckCircle2, Copy, Wifi, WifiOff, AlertTriangle, Image as ImageIcon, Zap } from 'lucide-react';
 import { useErrorStore } from '../store/useErrorStore';
 import { useToastStore } from '../store/useToastStore';
 import { clearImageCache } from '../lib/utils';
 import { useAppTranslation } from '../hooks/useAppTranslation';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 
 export const ErrorConsoleModal: React.FC = () => {
   const {
@@ -20,6 +21,8 @@ export const ErrorConsoleModal: React.FC = () => {
   const { addToast } = useToastStore();
   const { t } = useAppTranslation();
   const [copiedId, setCopiedId] = React.useState<string | null>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialogA11y(panelRef, { active: showErrorConsoleModal, onClose: () => setShowErrorConsoleModal(false) });
 
   if (!showErrorConsoleModal) return null;
 
@@ -61,10 +64,15 @@ export const ErrorConsoleModal: React.FC = () => {
     <AnimatePresence>
       <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/85 backdrop-blur-md">
         <motion.div
+          ref={panelRef}
+          tabIndex={-1}
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('console_title')}
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.95 }}
-          className="w-full max-w-3xl bg-black border-4 border-white neo-shadow-white flex flex-col max-h-[85vh] text-white"
+          className="w-full max-w-3xl bg-black border-4 border-white neo-shadow-white flex flex-col max-h-[85vh] text-white outline-none"
         >
           {/* Header */}
           <div className="p-4 border-b-2 border-white/20 bg-neutral-900 flex items-center justify-between">
@@ -86,8 +94,10 @@ export const ErrorConsoleModal: React.FC = () => {
             </div>
 
             <button
+              type="button"
               onClick={() => setShowErrorConsoleModal(false)}
-              className="p-2 border-2 border-white/20 hover:border-white hover:bg-rose-600 transition-colors text-white font-black neo-shadow-white cursor-pointer"
+              aria-label={t('close_label')}
+              className="flex min-h-[44px] min-w-[44px] items-center justify-center border-2 border-white/20 hover:border-white hover:bg-rose-600 transition-colors text-white font-black neo-shadow-white cursor-pointer shrink-0"
             >
               <X size={18} />
             </button>

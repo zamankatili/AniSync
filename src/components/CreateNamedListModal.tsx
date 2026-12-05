@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, FolderPlus, Check, Sparkles, Plus } from 'lucide-react';
 import { useAppStore } from '../context/AppStore';
@@ -6,6 +6,7 @@ import { UserNamedList } from '../types';
 import { useToastStore } from '../store/useToastStore';
 import { getSafeImageUrl } from '../lib/utils';
 import { useAppTranslation } from '../hooks/useAppTranslation';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 
 interface CreateNamedListModalProps {
   isOpen: boolean;
@@ -37,6 +38,8 @@ export const CreateNamedListModal: React.FC<CreateNamedListModalProps> = ({
   const [selectedColor, setSelectedColor] = useState('#eab308');
   const [selectedAnimeIds, setSelectedAnimeIds] = useState<number[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialogA11y(panelRef, { active: isOpen, onClose });
 
   useEffect(() => {
     if (editingList) {
@@ -122,10 +125,15 @@ export const CreateNamedListModal: React.FC<CreateNamedListModalProps> = ({
 
         {/* Modal Window */}
         <motion.div
+          ref={panelRef}
+          tabIndex={-1}
+          role="dialog"
+          aria-modal="true"
+          aria-label={editingList ? t('named_list_edit_title') : t('named_list_create_title')}
           initial={{ scale: 0.95, opacity: 0, y: 20 }}
           animate={{ scale: 1, opacity: 1, y: 0 }}
           exit={{ scale: 0.95, opacity: 0, y: 20 }}
-          className="relative bg-white border-4 border-black p-6 md:p-8 w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col neo-shadow z-10"
+          className="relative bg-white border-4 border-black p-6 md:p-8 w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col neo-shadow z-10 outline-none"
         >
           {/* Header */}
           <div className="flex items-center justify-between pb-4 border-b-4 border-black">
@@ -146,9 +154,11 @@ export const CreateNamedListModal: React.FC<CreateNamedListModalProps> = ({
               </div>
             </div>
 
-            <button 
+            <button
+              type="button"
               onClick={onClose}
-              className="p-1 border-2 border-black hover:bg-rose-500 hover:text-white transition-colors"
+              aria-label={t('close_label')}
+              className="flex min-h-[44px] min-w-[44px] items-center justify-center border-2 border-black hover:bg-rose-500 hover:text-white transition-colors shrink-0"
             >
               <X size={24} strokeWidth={3} />
             </button>
@@ -198,8 +208,10 @@ export const CreateNamedListModal: React.FC<CreateNamedListModalProps> = ({
                     <button
                       key={emoji}
                       type="button"
+                      aria-pressed={selectedEmoji === emoji}
+                      aria-label={emoji}
                       onClick={() => setSelectedEmoji(emoji)}
-                      className={`w-9 h-9 border-2 text-base flex items-center justify-center transition-all ${
+                      className={`min-h-[44px] min-w-[44px] border-2 text-base flex items-center justify-center transition-all ${
                         selectedEmoji === emoji 
                           ? 'border-black bg-black text-white neo-shadow scale-110' 
                           : 'border-neutral-300 hover:border-black bg-neutral-100'
@@ -220,8 +232,10 @@ export const CreateNamedListModal: React.FC<CreateNamedListModalProps> = ({
                     <button
                       key={col.hex}
                       type="button"
+                      aria-pressed={selectedColor === col.hex}
+                      aria-label={col.name}
                       onClick={() => setSelectedColor(col.hex)}
-                      className={`w-9 h-9 border-2 flex items-center justify-center transition-all ${
+                      className={`min-h-[44px] min-w-[44px] border-2 flex items-center justify-center transition-all ${
                         selectedColor === col.hex 
                           ? 'border-black ring-2 ring-black scale-110' 
                           : 'border-neutral-400 hover:scale-105'

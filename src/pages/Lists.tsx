@@ -345,15 +345,28 @@ export const ListsPage = () => {
                        
                        {/* Anime covers side */}
                        <div className="grid grid-cols-5 gap-2 content-start">
-                         {list.animes.slice(0, 5).map((anime, idx) => (
+                         {list.animes.slice(0, 5).map((anime, idx) => {
+                           const detailPath = animeDetailPath(anime);
+                           return (
                            <div 
                              key={idx} 
-                             onClick={() => navigate(`/anime/${anime.mal_id}`)}
+                             tabIndex={detailPath ? 0 : undefined}
+                             role={detailPath ? 'button' : undefined}
+                             aria-label={detailPath ? anime.title : undefined}
+                             onClick={() => {
+                               if (detailPath) navigate(detailPath);
+                             }}
+                             onKeyDown={(e) => {
+                               if (detailPath && (e.key === 'Enter' || e.key === ' ')) {
+                                 e.preventDefault();
+                                 navigate(detailPath);
+                               }
+                             }}
                              className="relative group aspect-[3/4] cursor-pointer"
                            >
                              <img 
                                src={getSafeImageUrl(anime.image_url)} 
-                               alt="cover" 
+                               alt={anime.title} 
                                className="w-full h-full object-cover border-2 border-white/20 group-hover:border-white transition-colors" 
                                referrerPolicy="no-referrer" 
                                onError={handleImageError} loading="lazy" decoding="async" />
@@ -361,7 +374,8 @@ export const ListsPage = () => {
                                <span lang="en" className="text-[8px] font-black text-white uppercase">{anime.title}</span>
                              </div>
                            </div>
-                         ))}
+                           );
+                         })}
                          {list.animes.length > 5 && (
                             <div className="aspect-[3/4] bg-neutral-900 border-2 border-white/20 flex flex-col items-center justify-center text-white p-1">
                               <span className="font-black text-sm">+{list.animes.length - 5}</span>

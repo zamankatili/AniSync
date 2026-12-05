@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { 
   X, Video, Sparkles, Youtube, Lock, Globe, Plus, AlertCircle 
 } from 'lucide-react';
@@ -6,6 +6,7 @@ import { WatchPartyRoomData, extractYouTubeId } from '../../data/watchPartySeed'
 import { useWatchPartyStore } from '../../store/useWatchPartyStore';
 import { cn, FALLBACK_ANIME_COVER } from '../../lib/utils';
 import { useAppTranslation } from '../../hooks/useAppTranslation';
+import { useDialogA11y } from '../../hooks/useDialogA11y';
 
 interface CreateWatchPartyModalProps {
   isOpen: boolean;
@@ -58,6 +59,8 @@ export const CreateWatchPartyModal: React.FC<CreateWatchPartyModalProps> = ({
   const [isLocked, setIsLocked] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialogA11y(panelRef, { active: isOpen, onClose });
 
   // Detay sayfasından gelen anime bilgisiyle formu ön doldur.
   React.useEffect(() => {
@@ -118,7 +121,7 @@ export const CreateWatchPartyModal: React.FC<CreateWatchPartyModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in">
-      <div className="w-full max-w-xl bg-white border-4 border-black neo-shadow flex flex-col max-h-[90vh]">
+      <div ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('watch_party_modal_header')} className="w-full max-w-xl bg-white border-4 border-black neo-shadow flex flex-col max-h-[90vh] outline-none">
         {/* Modal Header */}
         <div className="p-3 bg-neutral-900 text-white border-b-4 border-black flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -128,8 +131,10 @@ export const CreateWatchPartyModal: React.FC<CreateWatchPartyModalProps> = ({
             </h3>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1 hover:bg-white/20 text-white transition-colors cursor-pointer"
+            aria-label={t('close_label')}
+            className="flex min-h-[44px] min-w-[44px] items-center justify-center hover:bg-white/20 text-white transition-colors cursor-pointer"
           >
             <X size={18} />
           </button>

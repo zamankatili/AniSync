@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Save, Upload, Loader2 } from 'lucide-react';
 import { useToastStore } from '../store/useToastStore';
@@ -12,6 +12,7 @@ import { localizeGenre } from '../lib/genreNames';
 import { resolveAvatar } from '../lib/avatar';
 import { GENRE_OPTIONS } from '../data/genres';
 import { TASTE_LOOP_EVENTS, trackEvent } from '../lib/analytics';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 
 interface EditProfileModalProps {
   isOpen: boolean;
@@ -31,6 +32,18 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
   const [favoriteGenres, setFavoriteGenres] = useState<string[]>(userProfile.favoriteGenres ?? []);
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialogA11y(panelRef, { active: isOpen, onClose });
+
+  // Açılışta formu güncel profilden yeniden kur (bayat state ile üzerine yazma).
+  useEffect(() => {
+    if (!isOpen) return;
+    setName(userProfile.name);
+    setHandle(userProfile.handle);
+    setAvatarSeed(userProfile.avatarSeed);
+    setFavoriteGenres(userProfile.favoriteGenres ?? []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen]);
 
   const toggleGenre = (genre: string) => {
     setFavoriteGenres(prev => 
@@ -87,17 +100,24 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
             className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
           >
             <motion.div
+              ref={panelRef}
+              tabIndex={-1}
+              role="dialog"
+              aria-modal="true"
+              aria-label={t('edit_profile_title')}
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
               onClick={e => e.stopPropagation()}
-              className="bg-white border-4 border-black w-full max-w-md neo-shadow-white overflow-hidden"
+              className="bg-white border-4 border-black w-full max-w-md neo-shadow-white overflow-hidden outline-none"
             >
               <div className="flex items-center justify-between p-4 border-b-4 border-black bg-black">
                 <h2 className="font-black text-white uppercase tracking-widest text-lg">{t('edit_profile_title')}</h2>
                 <button
+                  type="button"
                   onClick={onClose}
-                  className="text-white hover:text-rose-500 transition-colors p-1"
+                  aria-label={t('close_label')}
+                  className="flex min-h-[44px] min-w-[44px] items-center justify-center text-white hover:text-rose-500 transition-colors"
                 >
                   <X size={24} strokeWidth={2.5} />
                 </button>
@@ -105,7 +125,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
 
               <form onSubmit={handleSubmit} className="p-6 space-y-6">
                 <div className="flex flex-col items-center gap-4">
-                  <div className="relative group cursor-pointer" onClick={() => fileInputRef.current?.click()}>
+                  <button type="button" className="relative group cursor-pointer p-0" onClick={() => fileInputRef.current?.click()} aria-label={t('edit_profile_photo_hint')}>
                     <img 
                       src={resolveAvatar(currentUser?.photoURL, avatarSeed)} 
                       alt="Preview" 
@@ -113,7 +133,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
                     <div className="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                       {isUploading ? <Loader2 size={24} className="text-white animate-spin" /> : <Upload size={24} className="text-white" />}
                     </div>
-                  </div>
+                  </button>
                   <input type="file" ref={fileInputRef} accept="image/*" className="hidden" onChange={handleImageUpload} disabled={isUploading} />
                   
                   {currentUser ? (

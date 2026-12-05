@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { DAYS_OF_WEEK, AIRING_SCHEDULE, AiringAnime } from '../data/airingSchedule';
 import { useAppStore } from '../context/AppStore';
 import { useToastStore } from '../store/useToastStore';
@@ -16,6 +16,7 @@ import { useAppTranslation } from '../hooks/useAppTranslation';
 import { useNavigate } from 'react-router-dom';
 import { isNativeApp } from '../lib/apiBase';
 import { Anime, DayOfWeek } from '../types';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 
 interface AiringScheduleModalProps {
   isOpen: boolean;
@@ -36,6 +37,8 @@ export const AiringScheduleModal: React.FC<AiringScheduleModalProps> = ({
   const { t } = useAppTranslation();
   const { watchlist, addToWatchlist, incrementEpisode } = useAppStore();
   const { addToast } = useToastStore();
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialogA11y(panelRef, { active: isOpen, onClose });
   const {
     reminders,
     addReminder,
@@ -162,10 +165,15 @@ export const AiringScheduleModal: React.FC<AiringScheduleModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 md:p-6 bg-black/85 backdrop-blur-sm overflow-y-auto">
       <motion.div
+        ref={panelRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('airing_title')}
         initial={{ opacity: 0, scale: 0.95, y: 15 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.95, y: 15 }}
-        className="bg-black border-4 border-white neo-shadow-white w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden my-auto"
+        className="bg-black border-4 border-white neo-shadow-white w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden my-auto outline-none"
       >
         {/* Modal Header */}
         <div className="p-4 md:p-6 border-b-4 border-white/20 bg-neutral-950 flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -190,8 +198,10 @@ export const AiringScheduleModal: React.FC<AiringScheduleModalProps> = ({
 
           <div className="flex items-center gap-2 self-end md:self-auto">
             <button
+              type="button"
               onClick={onClose}
-              className="p-2.5 bg-white text-black hover:bg-rose-600 hover:text-white border-2 border-black transition-colors font-black uppercase text-xs flex items-center gap-1 neo-shadow-white cursor-pointer"
+              aria-label={t('close_label')}
+              className="min-h-[44px] p-2.5 bg-white text-black hover:bg-rose-600 hover:text-white border-2 border-black transition-colors font-black uppercase text-xs flex items-center gap-1 neo-shadow-white cursor-pointer"
             >
               <X size={18} strokeWidth={3} />
               <span className="hidden sm:inline">{t('close_label')}</span>

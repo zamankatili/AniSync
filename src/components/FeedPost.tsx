@@ -84,12 +84,21 @@ export const FeedPost: React.FC<FeedPostProps> = ({ post, index }) => {
       className="bg-black p-5 border-2 border-white/20 neo-shadow mb-6 hover:border-white transition-all group/post"
     >
       <div className="flex gap-4">
-        <img 
-          src={post.author.avatar} 
-          alt={post.author.name} 
+        <img
+          src={post.author.avatar}
+          alt={post.author.name}
           onClick={() => {
             if (post.author.uid) navigate(`/profile/${post.author.uid}`);
           }}
+          onKeyDown={(e) => {
+            if ((e.key === 'Enter' || e.key === ' ') && post.author.uid) {
+              e.preventDefault();
+              navigate(`/profile/${post.author.uid}`);
+            }
+          }}
+          tabIndex={post.author.uid ? 0 : undefined}
+          role={post.author.uid ? 'button' : undefined}
+          aria-label={post.author.uid ? post.author.name : undefined}
           className={cn(
             "w-12 h-12 border-2 border-white bg-white shrink-0 object-cover grayscale group-hover/post:grayscale-0 transition-all",
             post.author.uid && "cursor-pointer hover:border-rose-500"
@@ -97,10 +106,18 @@ export const FeedPost: React.FC<FeedPostProps> = ({ post, index }) => {
         <div className="flex-1 min-w-0">
           <div className="flex justify-between items-start mb-2 relative">
             <div className="flex items-center gap-2 flex-wrap">
-              <h4 
+              <h4
                 onClick={() => {
                   if (post.author.uid) navigate(`/profile/${post.author.uid}`);
                 }}
+                onKeyDown={(e) => {
+                  if ((e.key === 'Enter' || e.key === ' ') && post.author.uid) {
+                    e.preventDefault();
+                    navigate(`/profile/${post.author.uid}`);
+                  }
+                }}
+                tabIndex={post.author.uid ? 0 : undefined}
+                role={post.author.uid ? 'button' : undefined}
                 className={cn(
                   "font-black uppercase text-white truncate text-lg tracking-tight",
                   post.author.uid && "cursor-pointer hover:text-rose-500 transition-colors"
@@ -116,9 +133,12 @@ export const FeedPost: React.FC<FeedPostProps> = ({ post, index }) => {
               </span>
             </div>
             
-            <button 
-              onClick={() => setActiveDropdown(!activeDropdown)} 
-              className="text-white hover:text-rose-500 p-1 transition-colors"
+            <button
+              type="button"
+              onClick={() => setActiveDropdown(!activeDropdown)}
+              aria-label={post.author.name}
+              aria-expanded={activeDropdown}
+              className="flex min-h-[44px] min-w-[44px] items-center justify-center text-white hover:text-rose-500 transition-colors"
             >
               <MoreHorizontal size={20} strokeWidth={2.5}/>
             </button>

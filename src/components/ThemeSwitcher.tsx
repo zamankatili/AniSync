@@ -25,8 +25,15 @@ export const ThemeSwitcher: React.FC = () => {
         setIsOpen(false);
       }
     };
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsOpen(false);
+    };
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
   }, []);
 
   const handleSelectTheme = (themeKey: TimeThemeId) => {
@@ -50,8 +57,11 @@ export const ThemeSwitcher: React.FC = () => {
     <div className="relative" ref={dropdownRef}>
       {/* Trigger Button */}
       <button
+        type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="h-10 md:h-12 px-2.5 md:px-3 flex items-center gap-1.5 border-2 bg-black hover:bg-neutral-900 transition-all font-black text-xs uppercase cursor-pointer"
+        aria-haspopup="true"
+        aria-expanded={isOpen}
+        className="min-h-[44px] md:h-12 px-2.5 md:px-3 flex items-center gap-1.5 border-2 bg-black hover:bg-neutral-900 transition-all font-black text-xs uppercase cursor-pointer"
         style={{ borderColor: activeConfig.accentColor }}
         title={t('theme_tooltip')}
       >
@@ -81,7 +91,7 @@ export const ThemeSwitcher: React.FC = () => {
       {/* Dropdown Menu */}
       {isOpen && (
         <div 
-          className="absolute top-full right-0 mt-2 w-80 bg-black border-4 border-white neo-shadow-white p-3.5 z-[9999] flex flex-col gap-3 shadow-2xl"
+          className="absolute top-full right-0 mt-2 w-80 max-w-[calc(100vw-1rem)] bg-black border-4 border-white neo-shadow-white p-3.5 z-[9999] flex flex-col gap-3 shadow-2xl"
           style={{ borderColor: activeConfig.accentColor }}
         >
           {/* Header */}
@@ -111,9 +121,11 @@ export const ThemeSwitcher: React.FC = () => {
               </div>
             </div>
             <button
+              type="button"
+              aria-pressed={isAutoMode}
               onClick={handleToggleAuto}
               className={cn(
-                "px-2.5 py-1 text-[10px] font-black uppercase border-2 transition-colors cursor-pointer",
+                "min-h-[44px] px-3 py-1 text-[10px] font-black uppercase border-2 transition-colors cursor-pointer",
                 isAutoMode
                   ? "bg-amber-400 text-black border-black neo-shadow-white"
                   : "bg-neutral-900 text-neutral-400 border-white/30 hover:border-white"

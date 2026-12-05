@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { Trophy, Flame, Target, Share2, X } from 'lucide-react';
 import { useToastStore } from '../store/useToastStore';
 import { useAppTranslation } from '../hooks/useAppTranslation';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 
 interface StatsModalProps {
   onClose: () => void;
@@ -17,6 +18,8 @@ export const StatsModal: React.FC<StatsModalProps> = ({ onClose, stats }) => {
   const { addToast } = useToastStore();
   const { t } = useAppTranslation();
   const winRate = stats.played > 0 ? Math.round((stats.wins / stats.played) * 100) : 0;
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialogA11y(panelRef, { onClose });
 
   const handleShare = () => {
     const text = t('dle_share_text', { rate: winRate, streak: stats.streak });
@@ -26,10 +29,12 @@ export const StatsModal: React.FC<StatsModalProps> = ({ onClose, stats }) => {
 
   return (
     <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-      <div className="bg-black border-4 border-white neo-shadow-white w-full max-w-md text-white p-6 relative">
+      <div ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('dle_stats_title')} className="bg-black border-4 border-white neo-shadow-white w-full max-w-md text-white p-6 relative outline-none">
         <button
+          type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 p-1.5 bg-neutral-900 hover:bg-rose-600 border-2 border-white transition-colors cursor-pointer text-white"
+          aria-label={t('close_label')}
+          className="absolute top-4 right-4 flex min-h-[44px] min-w-[44px] items-center justify-center bg-neutral-900 hover:bg-rose-600 border-2 border-white transition-colors cursor-pointer text-white"
         >
           <X size={18} strokeWidth={3} />
         </button>

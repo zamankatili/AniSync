@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Search, Plus, Trash2 } from 'lucide-react';
 import { useAppStore } from '../context/AppStore';
@@ -7,6 +7,7 @@ import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { useToastStore } from '../store/useToastStore';
 import { getSafeImageUrl } from '../lib/utils';
 import { useAppTranslation } from '../hooks/useAppTranslation';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 
 export const CreateListModal = ({ isOpen, onClose, onSuccess }: { isOpen: boolean; onClose: () => void; onSuccess: () => void }) => {
   const { t } = useAppTranslation();
@@ -19,25 +20,42 @@ export const CreateListModal = ({ isOpen, onClose, onSuccess }: { isOpen: boolea
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [isSearching, setIsSearching] = useState(false);
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialogA11y(panelRef, { active: isOpen, onClose });
+  const searchTimerRef = useRef<number | null>(null);
+  const searchAbortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => () => {
+    if (searchTimerRef.current) window.clearTimeout(searchTimerRef.current);
+    searchAbortRef.current?.abort();
+  }, []);
 
   if (!isOpen) return null;
 
-  const handleSearch = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
     const query = e.target.value;
     setSearchQuery(query);
+    if (searchTimerRef.current) window.clearTimeout(searchTimerRef.current);
+    searchAbortRef.current?.abort();
     if (!query.trim()) {
       setSearchResults([]);
+      setIsSearching(false);
       return;
     }
     setIsSearching(true);
-    try {
-      const res = await fetch(`https://api.jikan.moe/v4/anime?q=${query}&limit=10`);
-      const data = await res.json();
-      setSearchResults(data.data || []);
-    } catch (err) {
-      console.error(err);
-    }
-    setIsSearching(false);
+    searchTimerRef.current = window.setTimeout(async () => {
+      const controller = new AbortController();
+      searchAbortRef.current = controller;
+      try {
+        const res = await fetch(`https://api.jikan.moe/v4/anime?q=${encodeURIComponent(query.trim())}&limit=10`, { signal: controller.signal });
+        const data = await res.json();
+        if (!controller.signal.aborted) setSearchResults(data.data || []);
+      } catch (err) {
+        if ((err as Error)?.name !== 'AbortError') console.error(err);
+      } finally {
+        if (!controller.signal.aborted) setIsSearching(false);
+      }
+    }, 400);
   };
 
   const handleToggleAnime = (anime: any) => {
@@ -117,14 +135,19 @@ export const CreateListModal = ({ isOpen, onClose, onSuccess }: { isOpen: boolea
         />
         
         <motion.div
+          ref={panelRef}
+          tabIndex={-1}
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('create_list_title')}
           initial={{ scale: 0.95, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           exit={{ scale: 0.95, opacity: 0 }}
-          className="relative bg-white border-4 border-black p-6 w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col neo-shadow"
+          className="relative bg-white border-4 border-black p-6 w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col neo-shadow outline-none"
         >
           <div className="flex items-center justify-between mb-6 pb-4 border-b-4 border-black">
             <h2 className="text-3xl font-black text-black uppercase tracking-tighter">{t('create_list_title')}</h2>
-            <button onClick={onClose} className="text-black hover:text-rose-600 transition-colors">
+            <button type="button" onClick={onClose} aria-label={t('close_label')} className="flex min-h-[44px] min-w-[44px] items-center justify-center text-black hover:text-rose-600 transition-colors">
               <X size={32} strokeWidth={3} />
             </button>
           </div>

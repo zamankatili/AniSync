@@ -50,6 +50,15 @@ export const ChatCafe: React.FC<ChatCafeProps> = ({ chat, onClose }) => {
     }
   }, [drawerOpen]);
 
+  // Esc: çekmece açıkken yukarıdaki handler kapatır; değilse KÖŞE'den panele dön.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !drawerOpen) onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [drawerOpen, onClose]);
+
   // Escape kapatır; Tab odağı çekmecenin içinde tutar.
   useEffect(() => {
     if (!drawerOpen) return;
