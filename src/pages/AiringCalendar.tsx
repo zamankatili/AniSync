@@ -103,7 +103,7 @@ export const AiringCalendar: React.FC = () => {
     const liveItems = liveAnimeMap[day];
     // Canlı veri hiç yoksa (çevrimdışı) arşiv listesi gösterilir; varsa
     // boş gün boş kalır — eski klasikler "bu hafta yayında" gibi görünmesin.
-    const hasAnyLive = Object.keys(liveAnimeMap).length > 0;
+    const hasAnyLive = Object.keys(liveAnimeMap).length > 0 || isSyncing;
     const sourceList = (liveItems && liveItems.length > 0)
       ? liveItems
       : (hasAnyLive ? [] : AIRING_SCHEDULE.filter(a => a.day === day));
@@ -129,7 +129,7 @@ export const AiringCalendar: React.FC = () => {
   // Filter anime for selected day in day view
   const dayAnimeList = useMemo(() => {
     return getAnimeListForDay(selectedDay);
-  }, [selectedDay, liveAnimeMap, onlyMyWatchlist, onlyReminders, searchQuery, watchlist, reminders, isReminderSet]);
+  }, [selectedDay, liveAnimeMap, onlyMyWatchlist, onlyReminders, searchQuery, watchlist, reminders, isReminderSet, isSyncing]);
 
   // Count per day
   const dayCounts = useMemo(() => {
@@ -138,21 +138,26 @@ export const AiringCalendar: React.FC = () => {
       counts[d.key] = getAnimeListForDay(d.key as DayOfWeek).length;
     });
     return counts;
-  }, [liveAnimeMap, onlyMyWatchlist, onlyReminders, searchQuery, watchlist, reminders, isReminderSet]);
+  }, [liveAnimeMap, onlyMyWatchlist, onlyReminders, searchQuery, watchlist, reminders, isReminderSet, isSyncing]);
 
   const handleToggleReminder = async (anime: AiringAnime) => {
     if (isReminderSet(anime.mal_id)) {
       await removeReminder(anime.mal_id);
       addToast(t('airing_removed_toast', { title: anime.title_english || anime.title }), 'info');
     } else {
+      let browserNotify = notificationPermission === 'granted';
       if (notificationPermission === 'default') {
         const perm = await requestPermission();
-        if (perm === 'granted') {
-          addToast(t('airing_notifications_active'), 'success');
-        }
+        browserNotify = perm === 'granted';
       }
-      await addReminder(anime, { notifyBeforeMinutes: 15, soundEnabled: true, browserNotify: true });
-      addToast(t('cal_reminder_set_15', { title: anime.title_english || anime.title }), 'success');
+      await addReminder(anime, { notifyBeforeMinutes: 15, soundEnabled: true, browserNotify });
+      if (browserNotify) {
+        addToast(t('cal_reminder_set_15', { title: anime.title_english || anime.title }), 'success');
+      } else {
+        // Tarayıcı bildirimi kapalı/reddedildi: hatırlatıcı uygulama içinde
+        // kurulur ama bunu "bildirim aktif" gibi gösterme.
+        addToast(t('reminder_saved_no_browser'), 'info');
+      }
     }
   };
 
@@ -198,10 +203,10 @@ export const AiringCalendar: React.FC = () => {
             <h1 className="text-3xl md:text-5xl font-black text-white tracking-tighter uppercase">
               {t('cal_title')}
             </h1>
-            <span className="bg-rose-600 text-white font-black text-[10px] px-2 py-0.5 border border-white uppercase flex items-center gap-1 shadow-[2px_2px_0px_0px_#fff]">
+            <span className={`bg-rose-600 text-white font-black text-[10px] px-2 py-0.5 border border-white uppercase flex items-center gap-1 shadow-[2px_2px_0px_0px_#fff] ${isSyncing ? 'invisible' : ''}`}>
               <Sparkles size={11} /> {sourceLabel}
             </span>
-            {scheduleStale && (
+            {scheduleStale && !isSyncing && (
               <span className="bg-neutral-800 text-neutral-300 font-black text-[10px] px-2 py-0.5 border border-white/30 uppercase">
                 {t('data_stale_badge')}
               </span>
@@ -366,7 +371,11 @@ export const AiringCalendar: React.FC = () => {
             </div>
           </div>
 
-          {dayAnimeList.length === 0 ? (
+          {isSyncing && dayAnimeList.length === 0 ? (
+            <div className="p-16 text-center bg-black border-4 border-white/20 neo-shadow-white">
+              <p className="text-sm text-neutral-400 font-black uppercase tracking-widest">{t('loading')}</p>
+            </div>
+          ) : dayAnimeList.length === 0 ? (
             <div className="p-16 text-center bg-black border-4 border-white/20 neo-shadow-white">
               <Tv size={48} className="mx-auto text-neutral-600 mb-4" strokeWidth={2} />
               <h2 className="text-xl font-black text-white uppercase tracking-tight">

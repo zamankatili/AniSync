@@ -16,6 +16,7 @@ interface WatchPartyState {
   messages: WatchPartyMessage[];
   reactions: FloatingReaction[];
   isLoading: boolean;
+  roomsError: boolean;
   userOffsetSeconds: number; // difference between local player and host time
   isSynced: boolean;
   
@@ -38,6 +39,7 @@ export const useWatchPartyStore = create<WatchPartyState>((set, get) => ({
   messages: [],
   reactions: [],
   isLoading: false,
+  roomsError: false,
   userOffsetSeconds: 0,
   isSynced: true,
 
@@ -49,7 +51,7 @@ export const useWatchPartyStore = create<WatchPartyState>((set, get) => ({
     const unsubscribe = onSnapshot(q, (snapshot) => {
       if (snapshot.empty) {
         // Topluluk odaları henüz yok — dürüst boş durum
-        set({ rooms: [], isLoading: false });
+        set({ rooms: [], isLoading: false, roomsError: false });
         return;
       }
 
@@ -58,10 +60,11 @@ export const useWatchPartyStore = create<WatchPartyState>((set, get) => ({
         firestoreRooms.push({ id: d.id, ...d.data() } as WatchPartyRoomData);
       });
 
-      set({ rooms: firestoreRooms, isLoading: false });
+      set({ rooms: firestoreRooms, isLoading: false, roomsError: false });
     }, (err) => {
       console.warn('WatchParty fetch error:', err);
-      set({ rooms: [], isLoading: false });
+      // Hata, boş lobiyle karıştırılmasın; mevcut liste varsa korunur.
+      set({ isLoading: false, roomsError: true });
     });
 
     return unsubscribe;
@@ -76,13 +79,13 @@ export const useWatchPartyStore = create<WatchPartyState>((set, get) => ({
     const unsubRoom = onSnapshot(roomDocRef, (snap) => {
       if (snap.exists()) {
         const data = { id: snap.id, ...snap.data() } as WatchPartyRoomData;
-        set({ activeRoom: data, isLoading: false });
+        set({ activeRoom: data, isLoading: false, roomsError: false });
       } else {
         set({ isLoading: false });
       }
     }, (err) => {
       console.warn('Room listener error:', err);
-      set({ isLoading: false });
+      set({ isLoading: false, roomsError: true });
     });
 
     // 3. Listen to messages

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { 
   Tv2, Plus, Search, Play, Pause, Flame, Sparkles, 
@@ -24,13 +24,15 @@ export const WatchParty: React.FC = () => {
   const { addToast } = useToastStore();
   const { t } = useAppTranslation();
 
-  const { 
-    rooms, 
-    activeRoom, 
-    fetchRooms, 
-    joinRoom, 
+  const {
+    rooms,
+    activeRoom,
+    fetchRooms,
+    joinRoom,
     leaveRoom,
-    seekTo 
+    seekTo,
+    isLoading: roomsLoading,
+    roomsError
   } = useWatchPartyStore();
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -76,10 +78,19 @@ export const WatchParty: React.FC = () => {
   };
 
   // Fetch rooms on lobby mount
+  const roomsUnsubRef = useRef<(() => void) | null>(null);
   useEffect(() => {
-    const unsub = fetchRooms();
-    return () => unsub();
+    roomsUnsubRef.current = fetchRooms();
+    return () => {
+      roomsUnsubRef.current?.();
+      roomsUnsubRef.current = null;
+    };
   }, [fetchRooms]);
+
+  const retryRooms = () => {
+    roomsUnsubRef.current?.();
+    roomsUnsubRef.current = fetchRooms();
+  };
 
   const award = useXpStore((state) => state.award);
 
@@ -146,6 +157,36 @@ export const WatchParty: React.FC = () => {
     const currentRoom = activeRoom || rooms.find(r => r.id === roomId);
 
     if (!currentRoom) {
+      if (roomsLoading) {
+        return (
+          <div className="max-w-4xl mx-auto py-16 text-center px-4">
+            <p className="text-sm text-neutral-600 font-black uppercase">{t('loading')}</p>
+          </div>
+        );
+      }
+      if (roomsError) {
+        return (
+          <div className="max-w-4xl mx-auto py-16 text-center px-4 space-y-4">
+            <Tv2 size={48} className="mx-auto text-rose-500" />
+            <h2 className="text-xl font-black uppercase text-black">{t('data_load_error_title')}</h2>
+            <p className="text-sm text-neutral-600 font-bold">{t('data_load_error_desc')}</p>
+            <div className="flex items-center justify-center gap-3">
+              <button
+                onClick={retryRooms}
+                className="px-6 py-2.5 bg-black text-white border-4 border-black font-black uppercase text-xs neo-shadow-white cursor-pointer"
+              >
+                {t('retry')}
+              </button>
+              <button
+                onClick={() => navigate('/watch-party')}
+                className="px-6 py-2.5 bg-amber-400 hover:bg-amber-300 text-black border-4 border-black font-black uppercase text-xs neo-shadow cursor-pointer"
+              >
+                {t('watch_party_back_to_lobby')}
+              </button>
+            </div>
+          </div>
+        );
+      }
       return (
         <div className="max-w-4xl mx-auto py-16 text-center px-4">
           <Tv2 size={48} className="mx-auto mb-4 text-neutral-400" />
@@ -444,7 +485,26 @@ export const WatchParty: React.FC = () => {
         ))}
       </div>
 
-      {filteredRooms.length === 0 && (
+      {filteredRooms.length === 0 && roomsLoading && (
+        <div className="bg-white border-4 border-black neo-shadow p-12 text-center max-w-lg mx-auto">
+          <p className="text-sm text-neutral-600 font-black uppercase">{t('loading')}</p>
+        </div>
+      )}
+
+      {filteredRooms.length === 0 && !roomsLoading && roomsError && (
+        <div className="bg-white border-4 border-rose-500 neo-shadow p-12 text-center max-w-lg mx-auto space-y-4">
+          <h4 className="font-black text-sm uppercase text-rose-600">{t('data_load_error_title')}</h4>
+          <p className="text-xs text-neutral-600 font-bold">{t('data_load_error_desc')}</p>
+          <button
+            onClick={retryRooms}
+            className="px-6 py-2.5 bg-black text-white border-4 border-black font-black uppercase text-xs neo-shadow-white cursor-pointer"
+          >
+            {t('retry')}
+          </button>
+        </div>
+      )}
+
+      {filteredRooms.length === 0 && !roomsLoading && !roomsError && (
         <div className="bg-white border-4 border-black neo-shadow p-12 text-center max-w-lg mx-auto">
           <Tv2 size={40} className="mx-auto mb-2 text-neutral-400" />
           <h4 className="font-black text-sm uppercase text-black mb-1">{t('watch_party_no_rooms_title')}</h4>

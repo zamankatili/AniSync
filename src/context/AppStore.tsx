@@ -635,6 +635,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         await setDoc(doc(db, `users/${auth.currentUser.uid}`), updates, { merge: true });
       } catch (e) {
         console.error("Firestore user sync error", e);
+        // Çağıran taraf (ör. onboarding) başarısızlığı bilsin; sessizce
+        // "kaydedildi" demesin.
+        throw e;
       }
     }
   };

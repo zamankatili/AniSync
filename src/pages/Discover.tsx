@@ -47,7 +47,7 @@ export const Discover = () => {
   const [selectedGenres, setSelectedGenres] = useState<number[]>([]);
   const [selectedRegion, setSelectedRegion] = useState<AniListCountry | null>('JP');
   const [regionItems, setRegionItems] = useState<Anime[]>([]);
-  const [regionState, setRegionState] = useState<'idle' | 'loading' | 'ready' | 'empty'>('loading');
+  const [regionState, setRegionState] = useState<'idle' | 'loading' | 'ready' | 'empty' | 'error'>('loading');
   const [heroEmpty, setHeroEmpty] = useState(false);
   const regionRequest = useRef(0);
   const { items: dailyPicks, personalized, state: picksState, refresh: refreshPicks } = useDailyPicks(3);
@@ -92,7 +92,7 @@ export const Discover = () => {
       .catch(() => {
         if (requestId !== regionRequest.current) return;
         setRegionItems([]);
-        setRegionState('empty');
+        setRegionState('error');
       });
   };
 
@@ -340,6 +340,10 @@ export const Discover = () => {
             message={t('trending_error_message')}
             onRetry={refreshPicks}
           />
+        ) : dailyPicks.length === 0 ? (
+          <div className="p-8 text-center bg-black border-2 border-white/20 text-neutral-400 font-black uppercase">
+            {t('no_results')}
+          </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {dailyPicks.map((pick) => {
@@ -392,7 +396,7 @@ export const Discover = () => {
           />
         ) : (
           <div className="p-8 text-center bg-black border-2 border-white/20 text-neutral-400 font-black uppercase">
-            {t('trending_loading')}
+            {t('no_results')}
           </div>
         )}
       </section>
@@ -461,6 +465,13 @@ export const Discover = () => {
             <p className="text-neutral-300 font-black uppercase tracking-wider text-xs leading-relaxed">{t('discover_region_empty')}</p>
             <p className="text-neutral-400 font-bold uppercase tracking-wider text-[10px] leading-relaxed">{t('discover_region_missing')}</p>
           </div>
+        ) : regionState === 'error' ? (
+          <AnimeErrorCard
+            code="RATE_LIMIT"
+            title={t('data_load_error_title')}
+            message={t('data_load_error_desc')}
+            onRetry={() => selectedRegion && selectRegion(selectedRegion)}
+          />
         ) : (
           <>
             <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-6">

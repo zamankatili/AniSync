@@ -87,6 +87,8 @@ export const GlobalChat = () => {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [overviewMessages, setOverviewMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(false);
+  const [chatError, setChatError] = useState(false);
+  const [retryNonce, setRetryNonce] = useState(0);
   const [draft, setDraft] = useState(() => readChatDraft('genel'));
   const [replyTo, setReplyTo] = useState<ChatReplyRef | null>(null);
   const [focusSignal, setFocusSignal] = useState(0);
@@ -137,6 +139,7 @@ export const GlobalChat = () => {
     const unsubscribeRooms = onSnapshot(
       roomsQuery,
       (snap) => {
+        setChatError(false);
         const rows: CommunityRoom[] = [];
         snap.forEach((docSnap) =>
           rows.push({
@@ -147,7 +150,10 @@ export const GlobalChat = () => {
         );
         setCommunityRooms(rows);
       },
-      (err) => console.warn('chatRooms listener error', err),
+      (err) => {
+        console.warn('chatRooms listener error', err);
+        setChatError(true);
+      },
     );
 
     const requestsQuery = query(
@@ -166,7 +172,7 @@ export const GlobalChat = () => {
       unsubscribeRooms();
       unsubscribeRequests();
     };
-  }, [isOpen]);
+  }, [isOpen, retryNonce]);
 
   // Admin/moderatör rolü (bootstrap e-posta ile de tanınır).
   // Rol çözümü asenkron; senkron setState ile gereksiz ara render yapılmaz.
@@ -301,6 +307,7 @@ export const GlobalChat = () => {
 
     const applySnapshot = (snapshot: QuerySnapshot) => {
       if (!alive) return;
+      setChatError(false);
       const rows: ChatMessage[] = [];
       snapshot.forEach((docSnap) => {
         const data = docSnap.data() as Record<string, unknown>;
@@ -324,6 +331,7 @@ export const GlobalChat = () => {
         applySnapshot,
         (err) => {
           console.warn('GlobalChat fallback listener error:', err);
+          setChatError(true);
           setLoading(false);
         },
       );
@@ -353,7 +361,7 @@ export const GlobalChat = () => {
       alive = false;
       unsubscribe?.();
     };
-  }, [isOpen, activeRoomId]);
+  }, [isOpen, activeRoomId, retryNonce]);
 
   // Oda listesi için son 80 mesaj: okunmamış sayısı + son mesaj önizlemesi.
   useEffect(() => {
@@ -374,10 +382,13 @@ export const GlobalChat = () => {
         });
         setOverviewMessages(rows);
       },
-      (err) => console.warn('GlobalChat overview listener error:', err),
+      (err) => {
+        console.warn('GlobalChat overview listener error:', err);
+        setChatError(true);
+      },
     );
     return () => unsubscribe();
-  }, [isOpen]);
+  }, [isOpen, retryNonce]);
 
   // RSVP — yalnız etkinlik bandı görünürken.
   useEffect(() => {
@@ -841,6 +852,24 @@ export const GlobalChat = () => {
                     matchCount={visibleMessages.length}
                     focusOnMount
                   />
+                )}
+
+                {chatError && (
+                  <div className="flex items-center gap-2 border-b-2 border-rose-500 bg-rose-950/60 px-3 py-2">
+                    <p className="flex-1 text-[10px] font-black uppercase tracking-wider text-rose-300">
+                      {t('data_load_error_title')}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setChatError(false);
+                        setRetryNonce((n) => n + 1);
+                      }}
+                      className="min-h-[44px] shrink-0 border-2 border-rose-400 bg-black px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-rose-200 cursor-pointer"
+                    >
+                      {t('retry')}
+                    </button>
+                  </div>
                 )}
 
                 <ChatMessageList

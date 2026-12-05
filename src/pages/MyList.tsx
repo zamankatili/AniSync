@@ -502,8 +502,12 @@ export const MyList = () => {
                       )}
 
                       {/* Delete from Watchlist */}
-                      <button 
-                        onClick={() => removeFromWatchlist(item.anime.mal_id)}
+                      <button
+                        onClick={() => {
+                          if (window.confirm(`${t('confirm_delete_title')} ${t('confirm_delete_desc')}`)) {
+                            removeFromWatchlist(item.anime.mal_id);
+                          }
+                        }}
                         className="text-black hover:text-white hover:bg-rose-500 border border-transparent hover:border-black transition-all p-1.5 bg-neutral-100"
                         title={t('delete_watchlist_title')}
                       >

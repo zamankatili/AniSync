@@ -78,20 +78,29 @@ export const WeeklyChallengePage: React.FC = () => {
     }
   };
 
-  const handleShareToFeed = () => {
-    addForumPost({
-      title: t('weekly_page_share_post_title', { percent: overall.percent }),
-      content: t('weekly_page_share_post_content', {
-        done: overall.completedCount,
-        xp: totalChallengeXp,
-        streak: streakDays,
-      }),
-      likes: 0,
-      replies: 0,
-      category: 'Discussion',
-      type: 'discussion'
-    });
-    addToast(t('challenge_shared_feed_toast'), 'success');
+  const handleShareToFeed = async () => {
+    try {
+      await addForumPost({
+        title: t('weekly_page_share_post_title', { percent: overall.percent }),
+        content: t('weekly_page_share_post_content', {
+          done: overall.completedCount,
+          xp: totalChallengeXp,
+          streak: streakDays,
+        }),
+        likes: 0,
+        replies: 0,
+        category: 'Discussion',
+        type: 'discussion'
+      });
+    } catch {
+      addToast(t('share_failed'), 'error');
+      return;
+    }
+    if (currentUser) {
+      addToast(t('challenge_shared_feed_toast'), 'success');
+    } else {
+      addToast(t('share_guest_local_note'), 'info');
+    }
   };
 
   const handleConfirmReset = () => {

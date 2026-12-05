@@ -53,6 +53,7 @@ export const AdminPage: React.FC = () => {
   const [reports, setReports] = useState<ReportRow[]>([]);
   const [dataRequests, setDataRequests] = useState<DataRequestRow[]>([]);
   const [seedingPolls, setSeedingPolls] = useState(false);
+  const [pendingConfirm, setPendingConfirm] = useState<{ run: () => Promise<void> } | null>(null);
   const [loading, setLoading] = useState(false);
   const { addToast } = useToastStore();
   const { currentUser, userProfile } = useAppStore();
@@ -64,8 +65,8 @@ export const AdminPage: React.FC = () => {
    * Denetim izi: kim, ne zaman, hangi hedefe ne yaptı. `adminActions` yalnız
    * admin/moderatör tarafından ve kendi adına yazılabilir (firestore.rules).
    */
-  const logAdminAction = async (action: string, target: string, details: Record<string, unknown> = {}) => {
-    if (!currentUser) return;
+  const logAdminAction = async (action: string, target: string, details: Record<string, unknown> = {}): Promise<boolean> => {
+    if (!currentUser) return false;
     try {
       await addDoc(collection(db, 'adminActions'), {
         action,
@@ -75,10 +76,52 @@ export const AdminPage: React.FC = () => {
         actorEmail: currentUser.email ?? null,
         createdAt: serverTimestamp(),
       });
+      return true;
     } catch (err) {
       // Denetim kaydı başarısız olsa da asıl işlem geri alınmaz; konsola düş.
       console.warn('Admin audit log failed:', err);
+      return false;
     }
+  };
+
+  const auditOrWarn = async (action: string, target: string, details: Record<string, unknown> = {}) => {
+    const ok = await logAdminAction(action, target, details);
+    if (!ok) addToast(t('admin_audit_failed', { defaultValue: 'Denetim kaydı yazılamadı' }), 'error');
+  };
+
+  // Yıkıcı admin işlemleri (ban/rol/içerik silme) tek tıklamayla uygulanmaz.
+  const askConfirm = (run: () => Promise<void>) => setPendingConfirm({ run });
+  const executeConfirmed = () => {
+    const pending = pendingConfirm;
+    setPendingConfirm(null);
+    if (pending) void pending.run();
+  };
+
+  // `createdAt` alanı olmayan eski dokümanlar orderBy sorgusuna girmez;
+  // sıralı sonuç boşsa düz listeye düşüp istemci tarafında sırala (kullanıcı
+  // listesindeki desenin aynısı).
+  const createdAtMs = (value: unknown): number => {
+    if (typeof value === 'number') return value;
+    if (typeof value === 'string') {
+      const parsed = Date.parse(value);
+      return Number.isNaN(parsed) ? 0 : parsed;
+    }
+    const maybe = value as { toMillis?: unknown } | null;
+    return maybe && typeof maybe.toMillis === 'function' ? (maybe.toMillis as () => number)() : 0;
+  };
+
+  const fetchRecentDocs = async (collectionName: string) => {
+    try {
+      const snap = await getDocs(query(collection(db, collectionName), orderBy('createdAt', 'desc'), limit(50)));
+      const rows = snap.docs.map(d => ({ id: d.id, ...(d.data() as any) }));
+      if (rows.length > 0) return rows;
+    } catch {
+      // Aşağıdaki düz liste fallback'ine düş.
+    }
+    const snap = await getDocs(query(collection(db, collectionName), limit(50)));
+    const rows = snap.docs.map(d => ({ id: d.id, ...(d.data() as any) }));
+    rows.sort((a: any, b: any) => createdAtMs(b.createdAt) - createdAtMs(a.createdAt));
+    return rows;
   };
 
   const loadUsers = async () => {
@@ -114,8 +157,7 @@ export const AdminPage: React.FC = () => {
   const loadReports = async () => {
     setLoading(true);
     try {
-      const snap = await getDocs(query(collection(db, 'reports'), orderBy('createdAt', 'desc'), limit(50)));
-      setReports(snap.docs.map(d => ({ id: d.id, ...(d.data() as any) })));
+      setReports(await fetchRecentDocs('reports'));
     } catch {
       addToast(t('admin_reports_load_failed', { defaultValue: 'Şikayetler yüklenemedi' }), 'error');
     } finally {
@@ -126,8 +168,7 @@ export const AdminPage: React.FC = () => {
   const loadDataRequests = async () => {
     setLoading(true);
     try {
-      const snap = await getDocs(query(collection(db, 'dataRequests'), orderBy('createdAt', 'desc'), limit(50)));
-      setDataRequests(snap.docs.map(d => ({ id: d.id, ...(d.data() as any) })));
+      setDataRequests(await fetchRecentDocs('dataRequests'));
     } catch {
       addToast(t('admin_data_load_failed', { defaultValue: 'Veri talepleri yüklenemedi' }), 'error');
     } finally {
@@ -139,7 +180,7 @@ export const AdminPage: React.FC = () => {
     try {
       await updateDoc(doc(db, 'dataRequests', row.id), { status: 'done' });
       setDataRequests(prev => prev.map(x => (x.id === row.id ? { ...x, status: 'done' } : x)));
-      void logAdminAction('data_request_done', `dataRequests/${row.id}`, { type: row.type ?? null });
+      await auditOrWarn('data_request_done', `dataRequests/${row.id}`, { type: row.type ?? null });
       addToast(t('admin_data_done', { defaultValue: 'Talep tamamlandı olarak işaretlendi' }), 'success');
     } catch {
       addToast(t('admin_action_failed', { defaultValue: 'İşlem başarısız' }), 'error');
@@ -208,7 +249,7 @@ export const AdminPage: React.FC = () => {
         banUntil: banning ? Date.now() + 1000 * 60 * 60 * 24 * 7 : 0, // 7 gün
         banReason: banning ? t('admin_ban_reason_default', { defaultValue: 'Yönetici işlemi' }) : '',
       });
-      void logAdminAction(banning ? 'ban_user' : 'unban_user', `users/${u.id}`, {
+      await auditOrWarn(banning ? 'ban_user' : 'unban_user', `users/${u.id}`, {
         days: banning ? 7 : 0,
         name: u.name ?? null,
       });
@@ -229,7 +270,7 @@ export const AdminPage: React.FC = () => {
     setBusy(true);
     try {
       await updateDoc(doc(db, 'users', u.id), { role: nextRole });
-      void logAdminAction('change_role', `users/${u.id}`, {
+      await auditOrWarn('change_role', `users/${u.id}`, {
         from: u.role ?? 'user',
         to: nextRole,
         name: u.name ?? null,
@@ -247,11 +288,12 @@ export const AdminPage: React.FC = () => {
   const resolveReport = async (row: ReportRow) => {
     setBusy(true);
     try {
-      await deleteDoc(doc(db, 'reports', row.id));
-      void logAdminAction('archive_report', `reports/${row.id}`, { targetPath: row.targetPath ?? null, reason: row.reason ?? null });
+      // Silmek yerine çözüldü olarak işaretle; kayıt denetim için durur.
+      await updateDoc(doc(db, 'reports', row.id), { status: 'resolved' });
+      await auditOrWarn('resolve_report', `reports/${row.id}`, { targetPath: row.targetPath ?? null, reason: row.reason ?? null });
       addToast(t('admin_report_resolved', { defaultValue: 'Şikayet çözüldü' }), 'success');
       setReports(prev => prev.filter(x => x.id !== row.id));
-    } catch { addToast(t('admin_action_failed', { defaultValue: 'Silinemedi' }), 'error'); } finally { setBusy(false); }
+    } catch { addToast(t('admin_action_failed', { defaultValue: 'İşlem başarısız' }), 'error'); } finally { setBusy(false); }
   };
 
   // `users` kasıtlı olarak yok: rapor üzerinden kullanıcı dokümanı silinmez.
@@ -273,7 +315,7 @@ export const AdminPage: React.FC = () => {
     try {
       await deleteDoc(doc(db, row.targetPath));
       await deleteDoc(doc(db, 'reports', row.id));
-      void logAdminAction('delete_reported_content', row.targetPath, { reportId: row.id, reason: row.reason ?? null });
+      await auditOrWarn('delete_reported_content', row.targetPath, { reportId: row.id, reason: row.reason ?? null });
       addToast(t('admin_content_deleted', { defaultValue: 'İçerik silindi' }), 'success');
       setReports(prev => prev.filter(x => x.id !== row.id));
     } catch (err) {
@@ -446,7 +488,10 @@ export const AdminPage: React.FC = () => {
                       {canManageRoles ? (
                         <select
                           value={u.role === 'admin' || u.role === 'moderator' ? u.role : 'user'}
-                          onChange={(e) => changeRole(u, e.target.value as 'user' | 'moderator' | 'admin')}
+                          onChange={(e) => {
+                            const nextRole = e.target.value as 'user' | 'moderator' | 'admin';
+                            askConfirm(() => changeRole(u, nextRole));
+                          }}
                           disabled={busy || u.id === currentUser?.uid}
                           className="bg-black border border-white/30 text-neutral-200 text-[10px] font-black uppercase px-1 py-1 disabled:opacity-40 cursor-pointer"
                           aria-label={t('admin_role_label', { defaultValue: 'Rol' })}
@@ -461,7 +506,7 @@ export const AdminPage: React.FC = () => {
                     </td>
                     <td className="py-2 pr-4 text-neutral-400">{u.banUntil && u.banUntil > Date.now() ? '✓' : '—'}</td>
                     <td className="py-2 pr-4 text-right">
-                      <button onClick={() => toggleBan(u)} className="px-3 py-1 bg-rose-600/80 hover:bg-rose-500 text-white font-black uppercase text-[10px] border border-white/30 cursor-pointer">
+                      <button onClick={() => askConfirm(() => toggleBan(u))} className="px-3 py-1 bg-rose-600/80 hover:bg-rose-500 text-white font-black uppercase text-[10px] border border-white/30 cursor-pointer">
                         {u.banUntil && u.banUntil > Date.now() ? t('admin_unban', 'Ban Kaldır') : t('admin_ban_7d', '7g Ban')}
                       </button>
                     </td>
@@ -491,7 +536,7 @@ export const AdminPage: React.FC = () => {
                 </div>
                 <div className="flex flex-wrap gap-2 shrink-0">
                   {r.targetPath && (
-                    <button onClick={() => deleteTarget(r)} disabled={busy} className="px-3 py-2 bg-rose-700 hover:bg-rose-600 text-white font-black uppercase text-[10px] border border-white/30 cursor-pointer disabled:opacity-50">
+                    <button onClick={() => askConfirm(() => deleteTarget(r))} disabled={busy} className="px-3 py-2 bg-rose-700 hover:bg-rose-600 text-white font-black uppercase text-[10px] border border-white/30 cursor-pointer disabled:opacity-50">
                       {t('admin_delete_target', 'İçeriği Sil')}
                     </button>
                   )}
@@ -540,6 +585,29 @@ export const AdminPage: React.FC = () => {
             {dataRequests.length === 0 && !loading && <p className="text-xs text-neutral-600 font-bold uppercase text-center py-6">{t('admin_no_data_requests', 'Talep yok')}</p>}
           </div>
         </section>
+      )}
+
+      {pendingConfirm && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={t('confirm_delete_title')}>
+          <div className="w-full max-w-md bg-neutral-950 border-4 border-rose-500 neo-shadow-white p-6 space-y-4">
+            <h3 className="text-lg font-black uppercase text-white">{t('confirm_delete_title')}</h3>
+            <p className="text-xs font-bold uppercase text-neutral-400">{t('confirm_delete_desc')}</p>
+            <div className="flex gap-3 justify-end">
+              <button
+                onClick={() => setPendingConfirm(null)}
+                className="px-4 py-2.5 min-h-[44px] bg-black text-white border-2 border-white/40 font-black uppercase text-xs cursor-pointer"
+              >
+                {t('cancel')}
+              </button>
+              <button
+                onClick={executeConfirmed}
+                className="px-4 py-2.5 min-h-[44px] bg-rose-600 hover:bg-rose-500 text-white border-2 border-black font-black uppercase text-xs cursor-pointer"
+              >
+                {t('confirm_action')}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

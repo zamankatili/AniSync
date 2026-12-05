@@ -23,7 +23,7 @@ interface DailyChallengeModalProps {
 export const DailyChallengeModal: React.FC<DailyChallengeModalProps> = ({ isOpen, onClose }) => {
   const navigate = useNavigate();
   const { addToast } = useToastStore();
-  const { addForumPost, userProfile } = useAppStore();
+  const { addForumPost, userProfile, currentUser } = useAppStore();
   const { t } = useAppTranslation();
 
   const {
@@ -90,19 +90,28 @@ export const DailyChallengeModal: React.FC<DailyChallengeModalProps> = ({ isOpen
     }
   };
 
-  const handleShareResult = () => {
-    addForumPost({
-      title: t('challenge_share_post_title', { day: localizeDayName(dayConfig.id, dayConfig.name) }),
-      content: t('challenge_share_post_content', {
-        theme: localizeDayTheme(dayConfig.id, dayConfig.theme),
-        xp: totalChallengeXp,
-      }),
-      likes: 0,
-      replies: 0,
-      category: 'Discussion',
-      type: 'discussion'
-    });
-    addToast(t('challenge_shared_feed_toast'), 'success');
+  const handleShareResult = async () => {
+    try {
+      await addForumPost({
+        title: t('challenge_share_post_title', { day: localizeDayName(dayConfig.id, dayConfig.name) }),
+        content: t('challenge_share_post_content', {
+          theme: localizeDayTheme(dayConfig.id, dayConfig.theme),
+          xp: totalChallengeXp,
+        }),
+        likes: 0,
+        replies: 0,
+        category: 'Discussion',
+        type: 'discussion'
+      });
+    } catch {
+      addToast(t('share_failed'), 'error');
+      return;
+    }
+    if (currentUser) {
+      addToast(t('challenge_shared_feed_toast'), 'success');
+    } else {
+      addToast(t('share_guest_local_note'), 'info');
+    }
   };
 
   const handleOpenFullPage = () => {

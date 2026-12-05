@@ -333,31 +333,40 @@ export const AnimeGridMaker: React.FC = () => {
     }
   };
 
-  const handleShareToFeed = () => {
+  const handleShareToFeed = async () => {
     const validAnimes = slots.filter(s => s.anime !== null).map(s => s.anime!);
     if (validAnimes.length < 3) {
       addToast(t('grid_share_min_toast'), 'info');
       return;
     }
 
-    addForumPost({
-      title: title || t('grid_post_title'),
-      content: t('grid_post_content', { name: userProfile.name }),
-      likes: 0,
-      replies: 0,
-      category: 'Lists',
-      type: 'list_share',
-      listRef: {
-        listName: title,
-        animes: validAnimes.map(a => ({
-          id: a.mal_id,
-          title: a.title,
-          image: a.image_url
-        }))
-      }
-    });
+    try {
+      await addForumPost({
+        title: title || t('grid_post_title'),
+        content: t('grid_post_content', { name: userProfile.name }),
+        likes: 0,
+        replies: 0,
+        category: 'Lists',
+        type: 'list_share',
+        listRef: {
+          listName: title,
+          animes: validAnimes.map(a => ({
+            id: a.mal_id,
+            title: a.title,
+            image: a.image_url
+          }))
+        }
+      });
+    } catch {
+      addToast(t('share_failed'), 'error');
+      return;
+    }
 
-    addToast(t('grid_share_success_toast'), 'success');
+    if (currentUser) {
+      addToast(t('grid_share_success_toast'), 'success');
+    } else {
+      addToast(t('share_guest_local_note'), 'info');
+    }
     navigate('/');
   };
 

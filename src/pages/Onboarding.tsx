@@ -78,13 +78,18 @@ export default function Onboarding() {
     }
   };
 
-  const finish = () => {
+  const finish = async () => {
     if (!canComplete) return;
-    updateUserProfile({
-      name: name.trim(),
-      handle: handle.trim() || userProfile.handle,
-      favoriteGenres: [...selectedGenres],
-    });
+    try {
+      await updateUserProfile({
+        name: name.trim(),
+        handle: handle.trim() || userProfile.handle,
+        favoriteGenres: [...selectedGenres],
+      });
+    } catch {
+      addToast(t('data_load_error_desc'), 'error');
+      return;
+    }
     trackEvent(TASTE_LOOP_EVENTS.TASTE_SAVED, {
       surface: 'onboarding',
       count: selectedGenres.length,

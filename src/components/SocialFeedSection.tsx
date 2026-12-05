@@ -46,7 +46,9 @@ export const SocialFeedSection: React.FC = () => {
   const navigate = useNavigate();
 
   const [posts, setPosts] = useState<SocialFeedPost[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [feedError, setFeedError] = useState(false);
+  const [retryNonce, setRetryNonce] = useState(0);
 
   // New post form state
   const [selectedAnime, setSelectedAnime] = useState<{ mal_id: number; title: string; image_url: string } | null>(null);
@@ -63,8 +65,11 @@ export const SocialFeedSection: React.FC = () => {
 
   // Real-time Firestore sync
   useEffect(() => {
+    setLoading(true);
     const q = query(collection(db, 'socialFeed'), orderBy('createdAt', 'desc'), limit(25));
     const unsubscribe = onSnapshot(q, (snapshot) => {
+      setFeedError(false);
+      setLoading(false);
       if (!snapshot.empty) {
         const loaded: SocialFeedPost[] = [];
         snapshot.forEach((docSnap) => {
@@ -81,11 +86,13 @@ export const SocialFeedSection: React.FC = () => {
       }
     }, (err) => {
       console.warn('Social feed listener warning:', err);
-      setPosts([]);
+      // Hata, boş akışla karıştırılmasın; mevcut gönderiler korunur.
+      setFeedError(true);
+      setLoading(false);
     });
 
     return () => unsubscribe();
-  }, []);
+  }, [retryNonce]);
 
   // Search anime for posting
   const handleAnimeSearch = async (queryText: string) => {
@@ -422,7 +429,26 @@ export const SocialFeedSection: React.FC = () => {
           </span>
         </div>
 
-        {posts.length === 0 && (
+        {loading && posts.length === 0 && (
+          <div className="border-4 border-white/20 bg-black p-12 text-center">
+            <p className="text-neutral-400 font-black uppercase tracking-widest text-sm">{t('loading')}</p>
+          </div>
+        )}
+
+        {!loading && feedError && posts.length === 0 && (
+          <div className="border-4 border-rose-500 bg-black p-12 text-center space-y-4">
+            <h3 className="text-xl font-black text-rose-500 uppercase tracking-wider">{t('data_load_error_title')}</h3>
+            <p className="text-neutral-400 font-bold uppercase text-xs">{t('data_load_error_desc')}</p>
+            <button
+              onClick={() => setRetryNonce((n) => n + 1)}
+              className="px-6 py-3 bg-white text-black border-4 border-black font-black uppercase text-sm hover:bg-amber-400 transition-colors neo-shadow cursor-pointer"
+            >
+              {t('retry')}
+            </button>
+          </div>
+        )}
+
+        {!loading && !feedError && posts.length === 0 && (
           <div className="border-4 border-white/20 bg-black p-12 text-center">
             <Compass size={48} className="text-neutral-700 mx-auto mb-4" />
             <h3 className="text-xl font-black text-white uppercase tracking-wider mb-2">

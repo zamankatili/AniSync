@@ -36,6 +36,7 @@ export const Profile = () => {
   const [targetProfile, setTargetProfile] = useState<Partial<UserProfile> | null>(null);
   const [targetWatchlist, setTargetWatchlist] = useState<WatchlistItem[]>([]);
   const [loadingProfile, setLoadingProfile] = useState(false);
+  const [deleteRequestPending, setDeleteRequestPending] = useState(false);
 
   const { arcadeHighScore, dailyStreak } = useQuizStore();
   const [featuredBadgeId, setFeaturedBadgeId] = useState<string>(() => {
@@ -70,7 +71,9 @@ export const Profile = () => {
 
   // KVKK/GDPR: hesap silme talebi → dataRequests koleksiyonu (admin 30 gün içinde işler)
   const handleDeleteRequest = async () => {
-    if (!currentUser) return;
+    if (!currentUser || deleteRequestPending) return;
+    if (!window.confirm(`${t('confirm_delete_title')} ${t('confirm_delete_desc')}`)) return;
+    setDeleteRequestPending(true);
     try {
       await addDoc(collection(db, 'dataRequests'), {
         userId: currentUser.uid,
@@ -84,6 +87,8 @@ export const Profile = () => {
     } catch (e) {
       console.warn('Data request failed:', e);
       addToast(t('account_delete_failed'), 'error');
+    } finally {
+      setDeleteRequestPending(false);
     }
   };
 
@@ -269,7 +274,8 @@ export const Profile = () => {
                     </button>
                     <button
                       onClick={handleDeleteRequest}
-                      className="flex items-center gap-2 bg-transparent hover:bg-rose-950 text-rose-400 border-2 border-rose-800 transition-colors px-5 py-3 text-xs font-black w-fit uppercase tracking-widest"
+                      disabled={deleteRequestPending}
+                      className="flex items-center gap-2 bg-transparent hover:bg-rose-950 text-rose-400 border-2 border-rose-800 transition-colors px-5 py-3 text-xs font-black w-fit uppercase tracking-widest disabled:opacity-50 disabled:cursor-not-allowed"
                       title={t('account_delete_request')}
                     >
                       <Trash2 size={16} strokeWidth={2.5} />

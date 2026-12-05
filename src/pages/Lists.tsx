@@ -180,6 +180,7 @@ export const ListsPage = () => {
   const [activeTab, setActiveTab] = useState<'official' | 'community'>('official');
   const [customLists, setCustomLists] = useState<CustomList[]>([]);
   const [listsLoading, setListsLoading] = useState(true);
+  const [listsError, setListsError] = useState(false);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const navigate = useNavigate();
 
@@ -199,8 +200,10 @@ export const ListsPage = () => {
         lists.push({ id: doc.id, ...doc.data() } as CustomList);
       });
       setCustomLists(lists);
+      setListsError(false);
     } catch (e) {
       console.error(e);
+      setListsError(true);
     }
     setListsLoading(false);
   };
@@ -208,7 +211,7 @@ export const ListsPage = () => {
   const handleVote = async (list: CustomList) => {
     if (!currentUser) return addToast(t('login_required'), 'error');
     
-    const isVoted = list.votedBy.includes(currentUser.uid);
+    const isVoted = (list.votedBy ?? []).includes(currentUser.uid);
     const listRef = doc(db, 'customLists', list.id);
     
     // Optimistic UI update
@@ -217,7 +220,7 @@ export const ListsPage = () => {
         return {
           ...l,
           upvotes: isVoted ? l.upvotes - 1 : l.upvotes + 1,
-          votedBy: isVoted ? l.votedBy.filter(id => id !== currentUser.uid) : [...l.votedBy, currentUser.uid]
+          votedBy: isVoted ? (l.votedBy ?? []).filter(id => id !== currentUser.uid) : [...(l.votedBy ?? []), currentUser.uid]
         };
       }
       return l;
@@ -237,6 +240,7 @@ export const ListsPage = () => {
       }
     } catch (e) {
       console.error('Error voting for list', e);
+      addToast(t('data_load_error_title'), 'error');
       fetchCustomLists();
     }
   };
@@ -307,13 +311,21 @@ export const ListsPage = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {listsLoading ? (
                  <div className="col-span-1 md:col-span-2 p-8 text-center text-white font-black uppercase tracking-widest">{t('lists_loading')}</div>
+              ) : listsError ? (
+                 <div className="col-span-1 md:col-span-2 p-8 text-center bg-black border-4 border-white neo-shadow-white space-y-4">
+                   <p className="text-rose-500 font-black uppercase tracking-widest">{t('data_load_error_title')}</p>
+                   <p className="text-neutral-400 font-bold uppercase text-xs">{t('data_load_error_desc')}</p>
+                   <button onClick={() => fetchCustomLists()} className="px-6 py-3 bg-white text-black border-4 border-black font-black uppercase text-sm hover:bg-cyan-400 transition-colors neo-shadow-white cursor-pointer">
+                     {t('retry')}
+                   </button>
+                 </div>
               ) : customLists.length === 0 ? (
                  <div className="col-span-1 md:col-span-2 p-8 text-center bg-black border-4 border-white neo-shadow-white">
                    <p className="text-white font-black uppercase tracking-widest">{t('no_lists_yet')}</p>
                  </div>
               ) : (
                  customLists.map((list) => {
-                   const isVoted = currentUser && list.votedBy.includes(currentUser.uid);
+                   const isVoted = currentUser && (list.votedBy ?? []).includes(currentUser.uid);
                    return (
                      <div key={list.id} className="bg-black border-4 border-black p-4 neo-shadow-white flex flex-col gap-4 hover:translate-y-[-4px] transition-transform">
                        {/* Info side */}

@@ -46,6 +46,7 @@ export const MemorialBoardModal: React.FC<Props> = ({ open, onClose }) => {
   const [entries, setEntries] = useState<SharedLifeEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
+  const [retryNonce, setRetryNonce] = useState(0);
   const [lit, setLit] = useState<string[]>(() => loadLitIds());
   const isTr = currentLang === 'tr';
 
@@ -88,7 +89,7 @@ export const MemorialBoardModal: React.FC<Props> = ({ open, onClose }) => {
     };
     fetchBoard();
     return () => { cancelled = true; };
-  }, [open]);
+  }, [open, retryNonce]);
 
   const handleCandle = async (entry: SharedLifeEntry) => {
     if (lit.includes(entry.id)) return;
@@ -100,6 +101,12 @@ export const MemorialBoardModal: React.FC<Props> = ({ open, onClose }) => {
       await updateDoc(doc(db, 'sharedLives', entry.id), { candles: increment(1) });
     } catch (err) {
       console.warn('Candle increment failed:', err);
+      // Yazım reddedilirse sayacı ve "yaktım" işaretini geri al; kullanıcı tekrar deneyebilsin.
+      setEntries((prev) => prev.map((e) => (e.id === entry.id ? { ...e, candles: Math.max(0, e.candles - 1) } : e)));
+      const rolledBack = newLit.filter((id) => id !== entry.id);
+      setLit(rolledBack);
+      try { localStorage.setItem(LIT_KEY, JSON.stringify(rolledBack)); } catch { /* yoksay */ }
+      addToast(t('data_load_error_desc'), 'error');
     }
   };
 
@@ -132,7 +139,18 @@ export const MemorialBoardModal: React.FC<Props> = ({ open, onClose }) => {
         <div className="flex-1 overflow-y-auto p-4 space-y-2 [scrollbar-width:thin]">
           {loading ? (
             <p className="text-center text-xs text-neutral-500 font-black uppercase py-10">{t('als_board_loading')}</p>
-          ) : failed || entries.length === 0 ? (
+          ) : failed ? (
+            <div className="text-center py-10 space-y-4">
+              <p className="text-xs text-rose-400 font-black uppercase">{t('data_load_error_title')}</p>
+              <p className="text-[11px] text-neutral-500 font-bold uppercase">{t('data_load_error_desc')}</p>
+              <button
+                onClick={() => setRetryNonce((n) => n + 1)}
+                className="px-5 py-2.5 min-h-[44px] bg-amber-400 text-black border-2 border-black font-black text-xs uppercase cursor-pointer"
+              >
+                {t('retry')}
+              </button>
+            </div>
+          ) : entries.length === 0 ? (
             <p className="text-center text-xs text-neutral-500 font-black uppercase py-10">{t('als_board_empty')}</p>
           ) : (
             entries.map((entry) => {
