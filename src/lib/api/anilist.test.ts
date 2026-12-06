@@ -1,5 +1,10 @@
-import { describe, expect, it } from 'vitest';
-import { buildAniListSearchQuery, mapAniListMedia } from './anilist';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  buildAniListSearchQuery,
+  getAniListMediaByMalId,
+  mapAniListMedia,
+  searchAniList,
+} from './anilist';
 
 /**
  * `buildAniListSearchQuery` ağ çağrısı yapmayan saf bir üreticidir. Ülke
@@ -91,4 +96,138 @@ describe('mapAniListMedia — menşe ülke', () => {
     const media = mapAniListMedia({ id: 22, type: 'ANIME', title: { romaji: 'Unknown' } });
     expect(media.countryOfOrigin).toBeUndefined();
   });
+});
+
+describe('mapAniListMedia — MAL kimliği (externalIds.mal)', () => {
+  it('idMal doluysa externalIds.mal olarak taşır', () => {
+    const media = mapAniListMedia({
+      id: 21,
+      idMal: 16498,
+      type: 'ANIME',
+      title: { romaji: 'Shingeki no Kyojin', english: 'Attack on Titan' },
+      averageScore: 85,
+      genres: ['Action', 'Drama'],
+      coverImage: { extraLarge: 'xl.jpg', large: 'l.jpg', medium: 'm.jpg' },
+    });
+    expect(media.externalIds).toEqual({ anilist: 21, mal: 16498 });
+    expect(media.cover?.large).toBe('xl.jpg');
+    expect(media.averageScore).toBe(85);
+    expect(media.genres).toEqual(['Action', 'Drama']);
+  });
+
+  it('idMal yoksa mal tanımsız kalır (uydurma kimlik yazılmaz)', () => {
+    const media = mapAniListMedia({
+      id: 22,
+      idMal: null,
+      type: 'ANIME',
+      title: { romaji: 'No MAL Entry' },
+    });
+    expect(media.externalIds?.anilist).toBe(22);
+    expect(media.externalIds?.mal).toBeUndefined();
+  });
+});
+
+const stubResponse = (init: { ok?: boolean; status?: number; body?: unknown } = {}) =>
+  ({
+    ok: init.ok ?? true,
+    status: init.status ?? 200,
+    headers: { get: () => null },
+    json: async () => init.body ?? {},
+  }) as unknown as Response;
+
+const mediaNode = (overrides: Record<string, unknown> = {}) => ({
+  id: 21,
+  idMal: 16498,
+  type: 'ANIME',
+  format: 'TV',
+  title: { romaji: 'Shingeki no Kyojin', english: 'Attack on Titan', native: null },
+  description: 'Humanity fights titans.',
+  coverImage: { extraLarge: 'xl.jpg', large: 'l.jpg', medium: 'm.jpg', color: null },
+  bannerImage: null,
+  status: 'FINISHED',
+  season: 'SPRING',
+  seasonYear: 2013,
+  startDate: { year: 2013, month: 4, day: 7 },
+  countryOfOrigin: 'JP',
+  episodes: 25,
+  averageScore: 85,
+  genres: ['Action', 'Drama'],
+  studios: { nodes: [{ id: 11, name: 'Wit Studio' }] },
+  relations: { edges: [] },
+  externalLinks: [],
+  trailer: null,
+  updatedAt: 1700000000,
+  ...overrides,
+});
+
+describe('searchAniList — mock fetch ile GraphQL sözleşmesi', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('kind → GraphQL type değişkeni; idMal externalIds.mal olur', async () => {
+    let sentBody: { variables?: Record<string, unknown> } = {};
+    const fetchMock = vi.fn(async (_url: string, init: RequestInit) => {
+      sentBody = JSON.parse(String(init.body ?? '{}'));
+      return stubResponse({
+        body: {
+          data: {
+            Page: {
+              pageInfo: { currentPage: 1, hasNextPage: false },
+              media: [mediaNode()],
+            },
+          },
+        },
+      });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await searchAniList({ kind: 'anime', query: 'titan-bridge-check', perPage: 5 });
+
+    expect(sentBody.variables?.type).toBe('ANIME');
+    expect(sentBody.variables?.search).toBe('titan-bridge-check');
+    expect(sentBody.variables?.perPage).toBe(5);
+    expect(result.kind).toBe('anime');
+    expect(result.items[0]?.externalIds?.mal).toBe(16498);
+  }, 15000);
+
+  it('manga aramasında NOVEL formatlı kayıtları eler, light_novel NOVEL ister', async () => {
+    let sentBody: { variables?: Record<string, unknown> } = {};
+    const fetchMock = vi.fn(async (_url: string, init: RequestInit) => {
+      sentBody = JSON.parse(String(init.body ?? '{}'));
+      return stubResponse({
+        body: {
+          data: {
+            Page: {
+              pageInfo: { currentPage: 1, hasNextPage: false },
+              media: [
+                mediaNode({ id: 31, idMal: 111, type: 'MANGA', format: 'MANGA', title: { romaji: 'Manga One' } }),
+                mediaNode({ id: 32, idMal: 112, type: 'MANGA', format: 'NOVEL', title: { romaji: 'Novel One' } }),
+              ],
+            },
+          },
+        },
+      });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const manga = await searchAniList({ kind: 'manga', query: 'bridge-manga-check', perPage: 5 });
+    expect(sentBody.variables?.type).toBe('MANGA');
+    expect(manga.items.map((item) => item.title.romaji)).toEqual(['Manga One']);
+
+    const novel = await searchAniList({ kind: 'light_novel', query: 'bridge-novel-check', perPage: 5 });
+    expect(sentBody.variables?.format).toBe('NOVEL');
+    expect(novel.items.map((item) => item.title.romaji)).toEqual(['Novel One']);
+    expect(novel.items[0]?.kind).toBe('light_novel');
+  }, 20000);
+
+  it('MAL id bulunamazsa (404) kaydet dönmek yerine null döner', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => stubResponse({ ok: false, status: 404, body: { errors: [{ message: 'Not Found' }] } })),
+    );
+
+    await expect(getAniListMediaByMalId(999999999)).resolves.toBeNull();
+  }, 15000);
 });

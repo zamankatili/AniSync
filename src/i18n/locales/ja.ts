@@ -114,6 +114,9 @@ export default {
       "discover_region_cn_hint": "ドンファ＆マンファ — AniListの制作国データで絞り込み。",
       "discover_region_empty": "この地域の作品が見つかりません — AniListのカタログは不完全な場合があります。",
       "discover_region_missing": "仙侠（シェンシア）ウェブ小説（Qidian、NovelUpdates）はAniListにありません。ここにはドンファ／マンファのメタデータのみ表示されます。",
+      "disc_hero_empty": "選択したフィルターに合う結果が見つかりませんでした — 条件を緩めてもう一度お試しください。",
+      "disc_social_like_failed": "いいねを保存できませんでした — 接続を確認して再試行してください。",
+      "disc_social_search_failed": "検索できませんでした — 接続を確認して再試行してください。",
       "trending_error_title": "トレンドデータを取得できません",
       "trending_error_message": "Jikan APIの制限に達した可能性があります。再試行するかオフラインリストを読み込んでください。",
       "multimedia_badge": "マルチメディア＆ゲーム＆小説ハブ",
@@ -2065,6 +2068,10 @@ export default {
       "ret_summary_today_xp": "今日のXP：+{{xp}}",
       "ret_summary_challenge_xp": "チャレンジXP：{{xp}}",
       "ret_guest_note": "ゲスト表示中。これらのクエストの進捗はこのデバイスに保存されます。",
-      "ret_quest_aria": "{{title}}：{{status}}"
+      "ret_quest_aria": "{{title}}：{{status}}",
+      "disc_similar_error": "おすすめを読み込めませんでした — AniListに接続できませんでした。接続を確認して再試行してください。",
+      "disc_similar_retry": "再試行",
+      "disc_similar_search_empty": "結果が見つかりませんでした — 別の表記で試してください。",
+      "disc_similar_search_error": "検索に失敗しました — 接続を確認して再試行してください。"
     }
 };

@@ -119,6 +119,32 @@ var HttpError = class extends Error {
 };
 var RETRYABLE_STATUS = /* @__PURE__ */ new Set([408, 425, 429, 500, 502, 503, 504]);
 var sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+function abortReason(signal) {
+  if (!signal) return void 0;
+  const reason = signal.reason;
+  if (reason !== void 0) return reason;
+  const error = new Error("Ba\u011Flant\u0131 iptal edildi");
+  error.name = "AbortError";
+  return error;
+}
+function throwIfAborted(signal) {
+  if (signal?.aborted) throw abortReason(signal);
+}
+function sleepAbortable(ms, signal) {
+  throwIfAborted(signal);
+  if (!signal) return sleep(ms);
+  return new Promise((resolve, reject) => {
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(abortReason(signal));
+    };
+    const timer = setTimeout(() => {
+      signal.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
+}
 var parseRetryAfter = (value) => {
   if (!value) return void 0;
   const seconds = Number(value);
@@ -129,6 +155,7 @@ var parseRetryAfter = (value) => {
 };
 async function requestOnce(url, init, options) {
   const { timeoutMs = 9e3, signal } = options;
+  throwIfAborted(signal);
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
   const onExternalAbort = () => controller.abort();
@@ -149,6 +176,7 @@ async function fetchJson(url, init = {}, options = {}) {
   const { retries = 2, baseDelayMs = 400 } = options;
   let lastError;
   for (let attempt = 0; attempt <= retries; attempt += 1) {
+    throwIfAborted(options.signal);
     try {
       return await requestOnce(url, init, options);
     } catch (error) {
@@ -159,7 +187,7 @@ async function fetchJson(url, init = {}, options = {}) {
       if (!retryable || attempt === retries) throw error;
       const retryAfter = isHttpError ? error.retryAfterMs : void 0;
       const backoff = retryAfter ?? baseDelayMs * 2 ** attempt;
-      await sleep(Math.min(backoff, 8e3) + Math.random() * 150);
+      await sleepAbortable(Math.min(backoff, 8e3) + Math.random() * 150, options.signal);
     }
   }
   throw lastError instanceof Error ? lastError : new Error(String(lastError));
@@ -257,6 +285,39 @@ function createTtlCache(options = {}) {
     return value;
   };
   return { get, set, delete: remove, clear, wrap };
+}
+var inflight = /* @__PURE__ */ new Map();
+function signalAbortReason(signal) {
+  const reason = signal.reason;
+  if (reason !== void 0) return reason;
+  const error = new Error("Ba\u011Flant\u0131 iptal edildi");
+  error.name = "AbortError";
+  return error;
+}
+function dedupe(key, producer, signal) {
+  if (signal?.aborted) return Promise.reject(signalAbortReason(signal));
+  let shared = inflight.get(key);
+  if (!shared) {
+    shared = producer().finally(() => {
+      inflight.delete(key);
+    });
+    inflight.set(key, shared);
+  }
+  if (!signal) return shared;
+  return new Promise((resolve, reject) => {
+    const onAbort = () => reject(signalAbortReason(signal));
+    signal.addEventListener("abort", onAbort, { once: true });
+    shared.then(
+      (value) => {
+        signal.removeEventListener("abort", onAbort);
+        resolve(value);
+      },
+      (error) => {
+        signal.removeEventListener("abort", onAbort);
+        reject(error);
+      }
+    );
+  });
 }
 
 // src/types/unified.ts
@@ -396,7 +457,12 @@ function assertNoErrors(payload, context) {
     throw new Error(`AniList: ${context} \u2014 ${message}`);
   }
 }
+function isAniListNotFound(error) {
+  if (error instanceof HttpError) return error.status === 404;
+  return error instanceof Error && /not found/i.test(error.message);
+}
 async function graphql(query, variables, context, signal) {
+  if (signal?.aborted) throw abortReason(signal);
   await limiter();
   const payload = await fetchJson(
     ANILIST_ENDPOINT,
@@ -415,36 +481,54 @@ ${query}`, variables })
   return payload;
 }
 async function getAniListMedia(id, signal) {
+  if (!Number.isFinite(id) || id <= 0) return null;
   const cacheKey = `detail:${id}`;
-  const cached = cache.get(cacheKey);
-  if (cached) return cached;
-  const payload = await graphql(
-    `query ($id: Int) { Media(id: $id) { ...MediaCore } }`,
-    { id },
-    `detay (${id})`,
-    signal
-  );
-  const node = payload.data?.Media;
-  if (!node) return null;
-  const media = mapAniListMedia(node);
-  cache.set(cacheKey, media);
-  return media;
+  return dedupe(`anilist:${cacheKey}`, async () => {
+    const cached = cache.get(cacheKey);
+    if (cached) return cached;
+    let payload;
+    try {
+      payload = await graphql(
+        `query ($id: Int) { Media(id: $id) { ...MediaCore } }`,
+        { id },
+        `detay (${id})`,
+        void 0
+      );
+    } catch (error) {
+      if (isAniListNotFound(error)) return null;
+      throw error;
+    }
+    const node = payload.data?.Media;
+    if (!node) return null;
+    const media = mapAniListMedia(node);
+    cache.set(cacheKey, media);
+    return media;
+  }, signal);
 }
 async function getAniListMediaByMalId(malId, signal) {
+  if (!Number.isFinite(malId) || malId <= 0) return null;
   const cacheKey = `detail:mal:${malId}`;
-  const cached = cache.get(cacheKey);
-  if (cached) return cached;
-  const payload = await graphql(
-    `query ($idMal: Int, $type: MediaType) { Media(idMal: $idMal, type: $type) { ...MediaCore } }`,
-    { idMal: malId, type: "ANIME" },
-    `detay (MAL ${malId})`,
-    signal
-  );
-  const node = payload.data?.Media;
-  if (!node) return null;
-  const media = mapAniListMedia(node);
-  cache.set(cacheKey, media);
-  return media;
+  return dedupe(`anilist:${cacheKey}`, async () => {
+    const cached = cache.get(cacheKey);
+    if (cached) return cached;
+    let payload;
+    try {
+      payload = await graphql(
+        `query ($idMal: Int, $type: MediaType) { Media(idMal: $idMal, type: $type) { ...MediaCore } }`,
+        { idMal: malId, type: "ANIME" },
+        `detay (MAL ${malId})`,
+        void 0
+      );
+    } catch (error) {
+      if (isAniListNotFound(error)) return null;
+      throw error;
+    }
+    const node = payload.data?.Media;
+    if (!node) return null;
+    const media = mapAniListMedia(node);
+    cache.set(cacheKey, media);
+    return media;
+  }, signal);
 }
 
 // src/lib/api/jikan.ts
@@ -498,16 +582,23 @@ function mapJikanMedia(item, kind) {
   };
 }
 async function getJikanMedia(kind, malId, signal) {
+  if (!Number.isFinite(malId) || malId <= 0) return null;
   const cacheKey = `detail:${kind}:${malId}`;
-  const cached = cache2.get(cacheKey);
-  if (cached) return cached;
-  await limiter2();
-  const payload = await fetchJson(`${BASE_URL}/${kind}/${malId}`, {}, { timeoutMs: 9e3, signal });
-  const item = payload.data;
-  if (!item) return null;
-  const media = mapJikanMedia(item, kind);
-  cache2.set(cacheKey, media);
-  return media;
+  return dedupe(`jikan:${cacheKey}`, async () => {
+    const cached = cache2.get(cacheKey);
+    if (cached) return cached;
+    await limiter2();
+    const payload = await fetchJson(
+      `${BASE_URL}/${kind}/${malId}`,
+      {},
+      { timeoutMs: 9e3, retries: 2, baseDelayMs: 1e3 }
+    );
+    const item = payload.data;
+    if (!item) return null;
+    const media = mapJikanMedia(item, kind);
+    cache2.set(cacheKey, media);
+    return media;
+  }, signal);
 }
 
 // src/lib/seoRoutes.ts

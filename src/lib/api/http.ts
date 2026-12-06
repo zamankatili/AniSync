@@ -33,6 +33,41 @@ const RETRYABLE_STATUS = new Set([408, 425, 429, 500, 502, 503, 504]);
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
+/** Sinyalin iptal sebebini döndürür (tarayıcı/Node `AbortSignal.reason`). */
+export function abortReason(signal?: AbortSignal): unknown {
+  if (!signal) return undefined;
+  const reason = (signal as AbortSignal & { reason?: unknown }).reason;
+  if (reason !== undefined) return reason;
+  const error = new Error('Bağlantı iptal edildi');
+  error.name = 'AbortError';
+  return error;
+}
+
+function throwIfAborted(signal?: AbortSignal): void {
+  if (signal?.aborted) throw abortReason(signal);
+}
+
+/**
+ * İptal edilebilir bekleme. Sinyal beklerken iptal edilirse beklemeden
+ * reddeder; eskiden backoff sırasında iptal edilen istek, bekleme bitince
+ * yeni denemeyle ağa tekrar çıkıyordu.
+ */
+function sleepAbortable(ms: number, signal?: AbortSignal): Promise<void> {
+  throwIfAborted(signal);
+  if (!signal) return sleep(ms);
+  return new Promise<void>((resolve, reject) => {
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(abortReason(signal));
+    };
+    const timer = setTimeout(() => {
+      signal.removeEventListener('abort', onAbort);
+      resolve();
+    }, ms);
+    signal.addEventListener('abort', onAbort, { once: true });
+  });
+}
+
 const parseRetryAfter = (value: string | null): number | undefined => {
   if (!value) return undefined;
   const seconds = Number(value);
@@ -44,6 +79,10 @@ const parseRetryAfter = (value: string | null): number | undefined => {
 
 async function requestOnce<T>(url: string, init: RequestInit, options: FetchJsonOptions): Promise<T> {
   const { timeoutMs = 9000, signal } = options;
+  // Önceden iptal edilmiş sinyalle ağa çıkma: `addEventListener('abort')`
+  // zaten-kapatılmış sinyalde bir daha tetiklenmez; kontrol edilmezse
+  // iptal edilen istek taze bir fetch ile yine giderdi.
+  throwIfAborted(signal);
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
@@ -75,6 +114,7 @@ export async function fetchJson<T>(
   let lastError: unknown;
 
   for (let attempt = 0; attempt <= retries; attempt += 1) {
+    throwIfAborted(options.signal);
     try {
       return await requestOnce<T>(url, init, options);
     } catch (error) {
@@ -88,7 +128,7 @@ export async function fetchJson<T>(
 
       const retryAfter = isHttpError ? error.retryAfterMs : undefined;
       const backoff = retryAfter ?? baseDelayMs * 2 ** attempt;
-      await sleep(Math.min(backoff, 8000) + Math.random() * 150);
+      await sleepAbortable(Math.min(backoff, 8000) + Math.random() * 150, options.signal);
     }
   }
 

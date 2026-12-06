@@ -1,9 +1,10 @@
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { Anime } from '../types';
 import { FALLBACK_LISTS, EXTENDED_RANDOM_CATALOG } from '../data/fallbackLists';
 import { fetchSimilarRecommendations, type SimilarRecommendation } from '../lib/similarAnime';
 import { fetchAnimeFallback, toLegacyAnime } from '../lib/api/animeBridge';
 import { searchAniList, fetchSeasonalTrendingAnime, type AniListCountry } from '../lib/api/anilist';
+import { fetchJson } from '../lib/api/http';
 
 const BASE_URL = 'https://api.jikan.moe/v4';
 
@@ -87,50 +88,59 @@ interface UseAnimeResult {
 let apiQueue: Promise<any> = Promise.resolve();
 const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
-/** Jikan yanıt vermezse isteği iptal et (sayfa sonsuza kadar yüklenmesin). */
-const fetchWithTimeout = async (url: string, timeoutMs = 9000): Promise<Response> => {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    return await fetch(url, { signal: controller.signal });
-  } finally {
-    clearTimeout(timer);
-  }
-};
+/**
+ * Jikan isteği: yerel önbellek + 500 ms kuyruk + paylaşılan `fetchJson`.
+ *
+ * Eskiden burada ikinci bir timeout/429 uygulaması vardı: tek 429 retry'ı
+ * `Retry-After` başlığına bakmıyor, 5xx/ağ hatalarını tekrar denemiyor ve
+ * eşzamanlı aynı URL istekleri ikisi de ağa çıkıyordu. Artık davranış
+ * `lib/api/http` ile aynı (2 retry, üstel backoff — Jikan için 1 sn'den
+ * başlar, `Retry-After` saygısı, 9 sn timeout) ve aynı URL'nin eşzamanlı
+ * istekleri tekilleştiriliyor (`_nocache`/`_ts` URL'leri hariç).
+ */
+const inflightJikanFetch = new Map<string, Promise<any>>();
 
-const jikanFetch = async (url: string) => {
+const jikanFetch = async (url: string): Promise<any> => {
   // Check cache first (skips for random/nocache)
   const cached = getFromCache(url);
   if (cached) {
     return cached;
   }
 
-  apiQueue = apiQueue.then(() => delay(500)); // 500ms delay to respect Jikan rate limits
-  await apiQueue;
+  const run = async (): Promise<any> => {
+    apiQueue = apiQueue.then(() => delay(500)); // 500ms delay to respect Jikan rate limits
+    await apiQueue;
 
-  try {
-    const res = await fetchWithTimeout(url);
-    if (res.status === 429) {
-      // Retry once after backoff delay if rate limited
-      await delay(1600);
-      const retryRes = await fetchWithTimeout(url);
-      if (!retryRes.ok) throw new Error(`API Error: ${retryRes.status}`);
-      const json = await retryRes.json();
+    // Kuyrukta beklerken aynı URL başka istekle dolmuş olabilir.
+    const cachedAfterQueue = getFromCache(url);
+    if (cachedAfterQueue) {
+      return cachedAfterQueue;
+    }
+
+    try {
+      const json = await fetchJson<any>(url, {}, { timeoutMs: 9000, retries: 2, baseDelayMs: 1000 });
       if (json && json.data) {
         setToCache(url, json);
       }
       return json;
+    } catch (err) {
+      console.warn(`Jikan fetch failed for ${url}:`, err);
+      throw err;
     }
-    if (!res.ok) throw new Error(`API Error: ${res.status}`);
-    const json = await res.json();
-    if (json && json.data) {
-      setToCache(url, json);
-    }
-    return json;
-  } catch (err) {
-    console.warn(`Jikan fetch failed for ${url}:`, err);
-    throw err;
+  };
+
+  if (isNoCacheUrl(url)) {
+    return run();
   }
+
+  const inflight = inflightJikanFetch.get(url);
+  if (inflight) return inflight;
+
+  const promise = run().finally(() => {
+    inflightJikanFetch.delete(url);
+  });
+  inflightJikanFetch.set(url, promise);
+  return promise;
 };
 
 // Çevrimdışı fallback: CANLI yollar (güncel yayın / sezon / yaklaşan) boş döner —
@@ -188,14 +198,31 @@ export const useAnimeData = (): UseAnimeResult => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Unmount/yarış koruması. Hook'un kendi `signal` parametresi yok; çağıran
+  // bileşenler (Discover'da bölge sayacı gibi) kendi korumalarını yapsa da
+  // `fetchTop`/`searchAnime` gibi `data`'ya yazan fonksiyonlar eskiden
+  // korumasızdı: yavaş eski yanıt, hızlı yeni yanıtı ezebiliyordu.
+  const mountedRef = useRef(true);
+  const topRequestRef = useRef(0);
+  const searchRequestRef = useRef(0);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
   // Trending — GÜNCEL SEZON trendleri AniList'ten (birincil), Jikan sezonu yedek.
   // Eski davranış: Jikan `top/anime?filter=airing` = tüm zamanların puan
   // sıralaması; "güncel" gibi gösterilmesi yanıltıcıydı.
   const fetchTop = useCallback(async () => {
+    const requestId = ++topRequestRef.current;
+    const isCurrent = () => mountedRef.current && requestId === topRequestRef.current;
     setLoading(true);
     setError(null);
     try {
       const seasonal = await fetchSeasonalTrendingAnime(24);
+      if (!isCurrent()) return;
       const items = seasonal.items.slice(0, 12).map((item) => toLegacyAnime(item));
       if (items.length > 0) {
         setData(items);
@@ -207,8 +234,11 @@ export const useAnimeData = (): UseAnimeResult => {
       // AniList yoksa Jikan'ın GERÇEK güncel sezon listesine geç
     }
 
+    if (!isCurrent()) return;
+
     try {
       const json = await jikanFetch(`${BASE_URL}/seasons/now?limit=12&sfw=true`);
+      if (!isCurrent()) return;
       if (json && Array.isArray(json.data) && json.data.length > 0) {
         setData(json.data as Anime[]);
         setError(null);
@@ -219,6 +249,7 @@ export const useAnimeData = (): UseAnimeResult => {
       // iki kaynak da yok
     }
 
+    if (!isCurrent()) return;
     setData([]);
     setError('Güncel sezon listesi alınamadı. Bağlantınızı kontrol edip tekrar deneyin.');
     setLoading(false);
@@ -226,28 +257,35 @@ export const useAnimeData = (): UseAnimeResult => {
 
   // Search anime by query with resilient offline fallback
   const searchAnime = useCallback(async (query: string) => {
+    const requestId = ++searchRequestRef.current;
+    const isCurrent = () => mountedRef.current && requestId === searchRequestRef.current;
     const q = query.trim().toLowerCase();
     if (!q) {
       setData([]);
+      setLoading(false);
       return;
     }
     setLoading(true);
     setError(null);
     try {
       const json = await jikanFetch(`${BASE_URL}/anime?q=${encodeURIComponent(query.trim())}&sfw=true&limit=12`);
+      if (!isCurrent()) return;
       if (json && Array.isArray(json.data) && json.data.length > 0) {
         setData(json.data as Anime[]);
       } else {
         // Jikan boş döndü: AniList'te ara, o da yoksa yerel havuzda.
         const fromAniList = await fetchAniListAsLegacy({ query, perPage: 12 });
+        if (!isCurrent()) return;
         setData(fromAniList.length > 0 ? fromAniList : localAnimeSearch(q));
       }
     } catch (err: any) {
+      if (!isCurrent()) return;
       console.warn('Remote search error, falling back to AniList / local pool:', err);
       const fromAniList = await fetchAniListAsLegacy({ query, perPage: 12 });
+      if (!isCurrent()) return;
       setData(fromAniList.length > 0 ? fromAniList : localAnimeSearch(q));
     } finally {
-      setLoading(false);
+      if (isCurrent()) setLoading(false);
     }
   }, []);
 
@@ -315,7 +353,7 @@ export const useAnimeData = (): UseAnimeResult => {
     const fallbackPicked = pickUnseen(EXTENDED_RANDOM_CATALOG);
     return fallbackPicked ?? EXTENDED_RANDOM_CATALOG[0];
     } finally {
-      setLoading(false);
+      if (mountedRef.current) setLoading(false);
     }
   }, []);
 
@@ -346,12 +384,19 @@ export const useAnimeData = (): UseAnimeResult => {
       }
 
       if (names.length > 0) {
-        const page = Math.floor(Math.random() * 4) + 1;
-        const result = await searchAniList({ kind: 'anime', page, perPage: 15, genreIn: names });
-        const pool = result.items
-          .filter((m) => typeof m.externalIds?.mal === 'number')
-          .map((m) => toLegacyAnime(m, m.externalIds!.mal as number));
-        if (pool.length > 0) return pool;
+        try {
+          const page = Math.floor(Math.random() * 4) + 1;
+          const result = await searchAniList({ kind: 'anime', page, perPage: 15, genreIn: names });
+          const pool = result.items
+            .filter((m) => typeof m.externalIds?.mal === 'number')
+            .map((m) => toLegacyAnime(m, m.externalIds!.mal as number));
+          if (pool.length > 0) return pool;
+        } catch (err) {
+          // AniList hatası Jikan yedeğini atlamasın: aşağıdaki yedeğe düş.
+          // (Ülke dalının aksine burada sessiz Japon kataloğu dürüstlük
+          // sorunu değildir; ülke filtresi yok, yalnızca tür filtresi var.)
+          console.warn('AniList kriter motoru başarısız, Jikan deneniyor:', err);
+        }
       }
 
       // yedek: Jikan (MAL tür id'leri doğrudan çalışır)
@@ -369,9 +414,11 @@ export const useAnimeData = (): UseAnimeResult => {
       const matches = EXTENDED_RANDOM_CATALOG.filter((a) =>
         a.genres?.some((g) => genres.includes(g.mal_id))
       );
-      return matches.length > 0 ? matches : FALLBACK_LISTS['evergreen_popular'];
+      // Eşleşme yoksa tür filtresiyle ilgisiz "popüler klasikler" döndürme:
+      // çağıran (Discover) boş listeyi dürüst boş durum olarak gösterir.
+      return matches;
     } finally {
-      setLoading(false);
+      if (mountedRef.current) setLoading(false);
     }
   }, []);
 
@@ -387,9 +434,13 @@ export const useAnimeData = (): UseAnimeResult => {
       return getFallbackByPath(path);
     } catch (err: any) {
       console.warn(`Fallback triggered for ${path}`);
+      // Dönüş değeri geriye uyum için aynı yedek liste; ancak hata artık
+      // `error` durumunda görünür — çağıran boş/yedek listeyi gerçek
+      // sonuçtan ayırt edip tekrar deneyebilir.
+      if (mountedRef.current) setError(err?.message || 'Liste yüklenemedi');
       return getFallbackByPath(path);
     } finally {
-      setLoading(false);
+      if (mountedRef.current) setLoading(false);
     }
   }, []);
 
@@ -401,7 +452,7 @@ export const useAnimeData = (): UseAnimeResult => {
     // 1) Birincil kaynak: AniList (hızlı, anahtarsız, güncel).
     const fromAniList = await fetchAnimeFallback(id);
     if (fromAniList) {
-      setLoading(false);
+      if (mountedRef.current) setLoading(false);
       return fromAniList;
     }
 
@@ -411,11 +462,11 @@ export const useAnimeData = (): UseAnimeResult => {
       if (!json?.data) throw new Error('Jikan boş yanıt döndürdü');
       return json.data as Anime;
     } catch (err: any) {
-      setError(err.message || 'Failed to fetch anime by ID');
+      if (mountedRef.current) setError(err.message || 'Failed to fetch anime by ID');
       const inCatalog = EXTENDED_RANDOM_CATALOG.find(a => a.mal_id === id);
       return inCatalog || null;
     } finally {
-      setLoading(false);
+      if (mountedRef.current) setLoading(false);
     }
   }, []);
 

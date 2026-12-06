@@ -46,9 +46,15 @@ export function toLegacyAnime(media: UnifiedMedia, fallbackMalId?: number): Anim
 
   return {
     mal_id: media.externalIds?.mal ?? fallbackMalId ?? 0,
+    // `anilist_id` yalnızca gerçekten AniList kimliği olabilir. Kaynağı
+    // Jikan olan kayıtta `sourceId` MAL kimliğidir; eskiden bu değer
+    // `anilist_id` alanına da yazılıyor, AniList kimliğiyle MAL kimliğini
+    // çakıştırıyordu (yanlış kayda AniList detayı çekme riski).
     anilist_id:
       media.externalIds?.anilist ??
-      (Number.isFinite(Number(media.sourceId)) && Number(media.sourceId) > 0 ? Number(media.sourceId) : undefined),
+      (media.source === 'anilist' && Number.isFinite(Number(media.sourceId)) && Number(media.sourceId) > 0
+        ? Number(media.sourceId)
+        : undefined),
     title: media.title.romaji || media.displayTitle,
     title_english: media.title.english ?? null,
     images: {
@@ -60,7 +66,9 @@ export function toLegacyAnime(media: UnifiedMedia, fallbackMalId?: number): Anim
     episodes: media.episodes ?? null,
     status: toStatusText(media.status),
     genres: media.genres.map((name, index) => ({ mal_id: index, name })),
-    year: media.seasonYear ?? null,
+    // `seasonYear` boşsa başlangıç tarihinin yılına düş: AniList bazı
+    // kayıtlarda sezonu vermez ama `startDate.year` doludur.
+    year: media.seasonYear ?? media.startDate?.year ?? null,
     type: media.format ? FORMAT_TEXT[media.format] || media.format : undefined,
     season: media.season ? media.season.toLowerCase() : undefined,
     studios: media.studios.map((studio) => ({
@@ -86,6 +94,8 @@ export async function fetchAnimeFallback(malId: number, signal?: AbortSignal): P
     if (!media) return null;
     return toLegacyAnime(media, malId);
   } catch (error) {
+    // İptali "kayıt yok" gibi yutma: çağıran iptal ettiğini ayırt edebilsin.
+    if (signal?.aborted) throw error;
     console.warn('[animeBridge] AniList yedek kaynağı da başarısız:', error);
     return null;
   }

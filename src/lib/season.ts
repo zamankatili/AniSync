@@ -29,8 +29,13 @@ export function getAnimeSeason(date: Date = new Date()): AnimeSeasonInfo {
     month <= 4 ? 'SPRING' :
     month <= 7 ? 'SUMMER' : 'FALL';
 
-  // Ocak/Şubat/Aralık kış sezonu, yıl: ocak/şubat → bulunduğu yıl, aralık → bir sonraki yıl başlangıcı sayılmaz (Jikan/MAL kuralı: Aralık+Ocak+Şubat o yılın Kışı olarak adlandırılır).
-  const seasonYear = date.getFullYear();
+  // AniList MediaSeason kuralı (docs.anilist.co): WINTER = Aralık–Şubat,
+  // SPRING = Mart–Mayıs, SUMMER = Haziran–Ağustos, FALL = Eylül–Kasım.
+  // Yıl: Aralık, BİR SONRAKİ yılın kışına aittir ("Winter 2017 would also
+  // include December 2016 releases" — AniList `seasonYear` açıklaması).
+  // Eskiden Aralık için aynı yıl kullanılıyordu; böylece Aralık ayında
+  // sorgu bir önceki kışın (Ocak–Mart) listesine düşüyordu.
+  const seasonYear = month === 11 ? date.getFullYear() + 1 : date.getFullYear();
   const labels = SEASON_LABELS[season];
 
   return {

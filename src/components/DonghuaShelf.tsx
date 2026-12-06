@@ -46,7 +46,7 @@ export const DonghuaShelf: React.FC = () => {
           <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-widest">
             {t('shelf_count', { count: DONGHUA_SHELF.length })}
           </span>
-          <span className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest">
+          <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-widest">
             {t('shelf_last_checked', { date: SHELF_LAST_CHECKED })}
           </span>
         </div>
@@ -100,7 +100,7 @@ export const DonghuaShelf: React.FC = () => {
                 <p lang="zh" className="text-xs font-bold text-neutral-300 mt-1">
                   {entry.titleNative}
                 </p>
-                <p lang="en" className="text-[10px] font-bold text-neutral-500 uppercase tracking-wider mt-1">
+                <p lang="en" className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider mt-1">
                   {entry.titleRomaji} · {entry.format}
                 </p>
               </div>
@@ -120,14 +120,16 @@ export const DonghuaShelf: React.FC = () => {
                 {entry.notes[noteLang] || entry.notes.en}
               </p>
 
-              <p className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider">
-                {entry.kind === 'donghua' && entry.episodes
-                  ? t('shelf_episodes', { count: entry.episodes })
-                  : null}
-                {entry.kind === 'manhua' && entry.chapters
-                  ? t('shelf_chapters', { count: entry.chapters })
-                  : null}
-              </p>
+              {(entry.kind === 'donghua' && entry.episodes) || (entry.kind === 'manhua' && entry.chapters) ? (
+                <p className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider">
+                  {entry.kind === 'donghua' && entry.episodes
+                    ? t('shelf_episodes', { count: entry.episodes })
+                    : null}
+                  {entry.kind === 'manhua' && entry.chapters
+                    ? t('shelf_chapters', { count: entry.chapters })
+                    : null}
+                </p>
+              ) : null}
 
               <div className="mt-auto flex flex-col gap-2 pt-2">
                 <a

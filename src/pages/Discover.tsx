@@ -1,10 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, lazy, Suspense } from 'react';
 import { useAnimeData } from '../hooks/useAnimeData';
 import { AnimeCard } from '../components/AnimeCard';
-import { GenreTrendingVisualization } from '../components/GenreTrendingVisualization';
 import { SimilarAnimeFinder } from '../components/SimilarAnimeFinder';
-import { SocialFeedSection } from '../components/SocialFeedSection';
-import { Sparkles, Loader2, Play, Calendar, Filter, Shuffle, Search, RotateCcw, Globe2 } from 'lucide-react';
+import { Sparkles, Loader2, Calendar, Filter, Shuffle, Search, RotateCcw, Globe2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Anime } from '../types';
 import { useDailyPicks } from '../hooks/useDailyPicks';
@@ -13,7 +11,6 @@ import { searchAniList, type AniListCountry } from '../lib/api/anilist';
 import { cn } from '../lib/utils';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 import { AnimeErrorCard } from '../components/AnimeErrorCard';
-import { MultiMediaHub } from '../components/MultiMediaHub';
 import { DonghuaShelf } from '../components/DonghuaShelf';
 import { localizeGenre } from '../lib/genreNames';
 import { LazyMount } from '../components/LazyMount';
@@ -41,6 +38,22 @@ const REGIONS: Array<{ id: AniListCountry; emoji: string; labelKey: string }> = 
   { id: 'JP', emoji: '🇯🇵', labelKey: 'discover_region_jp' },
 ];
 
+/**
+ * Alt bölümler bağlantı bölünmesiyle (code-split) yüklenir: LazyMount yalnız
+ * render'ı erteler; ağır parçalar (recharts grafiği, Firestore akışı, medya
+ * merkezi) sayfa chunk'ında olursa kullanıcı hiç kaydırmasa bile iner.
+ * LazyMount + lazy birlikte: chunk da yalnızca bölüm görünür olunca istenir.
+ */
+const GenreTrendingVisualization = lazy(() =>
+  import('../components/GenreTrendingVisualization').then((m) => ({ default: m.GenreTrendingVisualization })),
+);
+const MultiMediaHub = lazy(() =>
+  import('../components/MultiMediaHub').then((m) => ({ default: m.MultiMediaHub })),
+);
+const SocialFeedSection = lazy(() =>
+  import('../components/SocialFeedSection').then((m) => ({ default: m.SocialFeedSection })),
+);
+
 export const Discover = () => {
   const { t } = useAppTranslation();
   const { data: trending, loading, error, fetchTop, fetchRandom, fetchByCriteria } = useAnimeData();
@@ -53,21 +66,13 @@ export const Discover = () => {
   const [regionState, setRegionState] = useState<'idle' | 'loading' | 'ready' | 'empty' | 'error'>('loading');
   const [heroEmpty, setHeroEmpty] = useState(false);
   const regionRequest = useRef(0);
+  const regionRequested = useRef(false);
   const { items: dailyPicks, personalized, state: picksState, refresh: refreshPicks } = useDailyPicks(3);
   const activeFilterCount = selectedGenres.length + (selectedRegion ? 1 : 0);
 
   useEffect(() => {
     fetchTop();
   }, [fetchTop]);
-
-  // Varsayılan bölge Japonya: fetch'i bölge bölümü görünür olunca başlat.
-  const { ref: regionSectionRef, inView: regionInView } = useInViewOnce<HTMLElement>('200px');
-  useEffect(() => {
-    if (regionInView && regionState === 'loading' && regionItems.length === 0) {
-      selectRegion('JP');
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [regionInView]);
 
   /**
    * Bölge seçimi — o bölgenin popüler yapımları AniList `countryOfOrigin`
@@ -76,8 +81,11 @@ export const Discover = () => {
    * değişimlerinde eski yanıtın yeni listeyi ezmesini engeller.
    */
   const selectRegion = (region: AniListCountry | null) => {
+    regionRequested.current = true;
     setSelectedRegion(region);
     setHeroEmpty(false);
+    // Önceki filtreyle gelen hero kartı yeni bölgeye aitmiş gibi durmasın.
+    setRandomAnime(null);
     const requestId = regionRequest.current + 1;
     regionRequest.current = requestId;
 
@@ -102,42 +110,65 @@ export const Discover = () => {
       });
   };
 
+  // Varsayılan bölge Japonya: fetch'i bölge bölümü görünür olunca başlat.
+  // Kullanıcı çipten daha önce bir bölge seçtiyse (veya TÜMÜ dediysa) otomatik
+  // JP seçimi onun seçimini ezmez — `regionRequested` bunu ayırt eder.
+  const { ref: regionSectionRef, inView: regionInView } = useInViewOnce<HTMLElement>('200px');
+  useEffect(() => {
+    if (regionInView && !regionRequested.current) {
+      selectRegion('JP');
+    }
+  }, [regionInView]);
+
   const handleRandomize = async () => {
     setIsRolling(true);
     setHeroEmpty(false);
-    let result: Anime | null = null;
-    
     try {
+      let result: Anime | null = null;
       if (selectedGenres.length > 0 || selectedRegion) {
         const results = await fetchByCriteria(selectedGenres, selectedRegion ?? undefined);
         if (results && results.length > 0) {
           result = results[Math.floor(Math.random() * results.length)];
-        } else if (!selectedRegion) {
-          // Bölge filtresi yoksa genel havuza düşmek dürüsttür.
-          result = await fetchRandom();
         }
+        // Sonuç boşsa filtresiz rastgele karta DÜŞÜLMEZ: tür/bölge istemiş
+        // kullanıcıya bambaşka bir kartı "filtre sonucu" gibi sunmak yanıltır.
       } else {
         result = await fetchRandom();
       }
+
+      if (result) {
+        setRandomAnime(result);
+      } else {
+        // Seçili bölgede/türde sonuç yok — eski kartı yeni sonuçmuş gibi
+        // bırakmıyoruz; dürüst boş durumu gösteriyoruz.
+        setRandomAnime(null);
+        setHeroEmpty(true);
+      }
     } catch (e) {
-      console.warn('Randomize error, pulling from global engine:', e);
-      if (!selectedRegion) result = await fetchRandom();
-    }
-    
-    if (result) {
-      setRandomAnime(result);
-    } else {
-      // Seçili bölgede/türde sonuç yok — sessizce başka içerik göstermiyoruz.
+      console.warn('Randomize error:', e);
+      setRandomAnime(null);
       setHeroEmpty(true);
+    } finally {
+      setIsRolling(false);
     }
-    setIsRolling(false);
   };
 
   const toggleGenre = (id: number) => {
-    setSelectedGenres(prev => 
+    setSelectedGenres(prev =>
       prev.includes(id) ? prev.filter(g => g !== id) : [...prev, id]
     );
+    // Önceki filtreyle gelen hero kartı yeni seçimlere aitmiş gibi durmasın.
+    setRandomAnime(null);
+    setHeroEmpty(false);
   };
+
+  // LazyMount/lazy bölümler için yükseklik koruyan iskelet + ekran okuyucu durumu.
+  const sectionSkeleton = (
+    <>
+      <span className="sr-only" role="status">{t('loading')}</span>
+      <div aria-hidden="true" className="min-h-[240px] border-4 border-white/20 bg-white/5 animate-pulse" />
+    </>
+  );
 
   return (
     <div className="space-y-16">
@@ -161,7 +192,8 @@ export const Discover = () => {
             
             <AnimatePresence>
               {showFilters && (
-                <motion.div 
+                <motion.div
+                  id="discover-filters"
                   initial={{ height: 0, opacity: 0 }}
                   animate={{ height: 'auto', opacity: 1 }}
                   exit={{ height: 0, opacity: 0 }}
@@ -214,15 +246,17 @@ export const Discover = () => {
                       {GENRES.map(g => (
                         <button
                           key={g.id}
+                          type="button"
                           onClick={() => toggleGenre(g.id)}
+                          aria-pressed={selectedGenres.includes(g.id)}
                           className={cn(
                             "px-4 py-2 min-h-[44px] text-sm transition-all duration-100 flex items-center gap-2 border-2 font-black uppercase tracking-wider",
-                            selectedGenres.includes(g.id) 
-                              ? "bg-white border-white text-black neo-shadow-white" 
+                            selectedGenres.includes(g.id)
+                              ? "bg-white border-white text-black neo-shadow-white"
                               : "bg-black border-white/30 text-neutral-400 hover:border-white hover:text-white"
                           )}
                         >
-                          <span>{g.emoji}</span>
+                          <span aria-hidden="true">{g.emoji}</span>
                           <span>{localizeGenre(g.name)}</span>
                         </button>
                       ))}
@@ -233,7 +267,8 @@ export const Discover = () => {
             </AnimatePresence>
 
             <div className="flex flex-col sm:flex-row items-center justify-center md:justify-start gap-4 pt-4">
-              <button 
+              <button
+                type="button"
                 onClick={handleRandomize}
                 disabled={isRolling}
                 className="w-full sm:w-auto overflow-hidden bg-black text-white font-black px-8 py-4 uppercase tracking-widest flex items-center justify-center gap-3 border-4 border-black hover:bg-white hover:text-black transition-all shadow-[8px_8px_0px_rgba(0,0,0,1)] hover:shadow-none hover:translate-x-[8px] hover:translate-y-[8px] disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer"
@@ -245,7 +280,10 @@ export const Discover = () => {
               </button>
               
               <button
+                type="button"
                 onClick={() => setShowFilters(!showFilters)}
+                aria-expanded={showFilters}
+                aria-controls="discover-filters"
                 className={cn(
                   "w-full sm:w-auto px-6 py-4 flex items-center justify-center gap-2 font-black uppercase tracking-widest transition-all border-4 cursor-pointer",
                   showFilters || activeFilterCount > 0
@@ -300,7 +338,7 @@ export const Discover = () => {
                 >
                   <Sparkles size={64} strokeWidth={1} className="mb-6 opacity-80" />
                   <p className="font-black uppercase tracking-wider text-sm leading-relaxed">
-                    {heroEmpty ? t('discover_region_empty') : t('click_discover')}
+                    {heroEmpty ? t('disc_hero_empty') : t('click_discover')}
                   </p>
                 </motion.div>
               )}
@@ -325,25 +363,29 @@ export const Discover = () => {
             <p className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest mt-1">{t('picks_live')}</p>
           </div>
           <button
+            type="button"
             onClick={refreshPicks}
-            className="flex items-center gap-2 px-3 py-1.5 bg-black border-2 border-white text-white font-black text-xs uppercase hover:bg-white hover:text-black transition-colors"
+            className="flex items-center gap-2 px-3 py-1.5 min-h-[44px] sm:min-h-0 bg-black border-2 border-white text-white font-black text-xs uppercase hover:bg-white hover:text-black transition-colors"
           >
-            <RotateCcw size={14} className={picksState === 'loading' ? 'animate-spin' : ''} />
+            <RotateCcw size={14} className={picksState === 'loading' ? 'animate-spin' : ''} aria-hidden="true" />
             {t('refresh')}
           </button>
         </div>
 
         {picksState === 'loading' ? (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {[...Array(3)].map((_, i) => (
-              <div key={i} className="aspect-[3/4] border-4 border-white/20 bg-white/5 animate-pulse" />
-            ))}
-          </div>
+          <>
+            <span className="sr-only" role="status">{t('loading')}</span>
+            <div aria-hidden="true" className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              {[...Array(3)].map((_, i) => (
+                <div key={i} className="aspect-[3/4] border-4 border-white/20 bg-white/5 animate-pulse" />
+              ))}
+            </div>
+          </>
         ) : picksState === 'error' ? (
           <AnimeErrorCard
             code="RATE_LIMIT"
-            title={t('trending_error_title')}
-            message={t('trending_error_message')}
+            title={t('data_load_error_title')}
+            message={t('data_load_error_desc')}
             onRetry={refreshPicks}
           />
         ) : dailyPicks.length === 0 ? (
@@ -367,26 +409,30 @@ export const Discover = () => {
         <div className="flex items-center justify-between mb-8 pb-4 border-b-4 border-white/20">
           <h2 className="text-3xl font-black text-white uppercase tracking-tighter flex items-center gap-4">
             {t('trending_now')}
-            <span className="flex h-3 w-3 rounded-full bg-rose-500 relative">
+            <span aria-hidden="true" className="flex h-3 w-3 rounded-full bg-rose-500 relative">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
             </span>
           </h2>
 
           <button
+            type="button"
             onClick={() => fetchTop()}
-            className="flex items-center gap-2 px-3 py-1.5 bg-black border-2 border-white text-white font-black text-xs uppercase hover:bg-white hover:text-black transition-colors"
+            className="flex items-center gap-2 px-3 py-1.5 min-h-[44px] sm:min-h-0 bg-black border-2 border-white text-white font-black text-xs uppercase hover:bg-white hover:text-black transition-colors"
           >
-            <RotateCcw size={14} className={loading ? "animate-spin" : ""} />
+            <RotateCcw size={14} className={loading ? "animate-spin" : ""} aria-hidden="true" />
             {t('refresh')}
           </button>
         </div>
 
         {loading && (!trending || trending.length === 0) ? (
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-6">
-            {[...Array(10)].map((_, i) => (
-              <div key={i} className="aspect-[3/4] border-2 border-white/20 bg-white/5 animate-pulse"></div>
-            ))}
-          </div>
+          <>
+            <span className="sr-only" role="status">{t('loading')}</span>
+            <div aria-hidden="true" className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-6">
+              {[...Array(10)].map((_, i) => (
+                <div key={i} className="aspect-[3/4] border-2 border-white/20 bg-white/5 animate-pulse"></div>
+              ))}
+            </div>
+          </>
         ) : trending && trending.length > 0 ? (
           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-6">
             {trending.map((anime) => (
@@ -394,10 +440,11 @@ export const Discover = () => {
             ))}
           </div>
         ) : error ? (
+          // Hook'un ham hata dizgisi sabit TR metnidir; kullanıcıya yerelleştirilmiş metni göster.
           <AnimeErrorCard
             code="RATE_LIMIT"
             title={t('trending_error_title')}
-            message={error || t('trending_error_message')}
+            message={t('trending_error_message')}
             onRetry={() => fetchTop()}
           />
         ) : (
@@ -461,11 +508,14 @@ export const Discover = () => {
             {t('discover_region_pick')}
           </p>
         ) : regionState === 'loading' ? (
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-6">
-            {[...Array(12)].map((_, i) => (
-              <div key={i} className="aspect-[3/4] border-2 border-white/20 bg-white/5 animate-pulse" />
-            ))}
-          </div>
+          <>
+            <span className="sr-only" role="status">{t('loading')}</span>
+            <div aria-hidden="true" className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-6">
+              {[...Array(12)].map((_, i) => (
+                <div key={i} className="aspect-[3/4] border-2 border-white/20 bg-white/5 animate-pulse" />
+              ))}
+            </div>
+          </>
         ) : regionState === 'empty' ? (
           <div className="p-8 bg-black border-2 border-white/20 space-y-3">
             <p className="text-neutral-300 font-black uppercase tracking-wider text-xs leading-relaxed">{t('discover_region_empty')}</p>
@@ -496,7 +546,9 @@ export const Discover = () => {
 
       {/* Elle küratörlü Xianxia & Donghua rafı */}
       <section>
-        <DonghuaShelf />
+        <LazyMount fallback={sectionSkeleton}>
+          <DonghuaShelf />
+        </LazyMount>
       </section>
 
       {/* NEW FEATURE: Similar Anime Recommendation Engine */}
@@ -508,22 +560,28 @@ export const Discover = () => {
 
       {/* Recharts Genre Data Visualization Section */}
       <section>
-        <LazyMount>
-          <GenreTrendingVisualization />
+        <LazyMount fallback={sectionSkeleton}>
+          <Suspense fallback={sectionSkeleton}>
+            <GenreTrendingVisualization />
+          </Suspense>
         </LazyMount>
       </section>
 
       {/* Multi-Media (Manga, Novel, Games) & Waifu/Husbando Character Shrine */}
       <section>
-        <LazyMount>
-          <MultiMediaHub />
+        <LazyMount fallback={sectionSkeleton}>
+          <Suspense fallback={sectionSkeleton}>
+            <MultiMediaHub />
+          </Suspense>
         </LazyMount>
       </section>
 
       {/* Community Social Feed Section */}
       <section className="pt-4">
-        <LazyMount>
-          <SocialFeedSection />
+        <LazyMount fallback={sectionSkeleton}>
+          <Suspense fallback={sectionSkeleton}>
+            <SocialFeedSection />
+          </Suspense>
         </LazyMount>
       </section>
     </div>

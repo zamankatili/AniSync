@@ -118,7 +118,10 @@ export async function searchJikan(params: JikanSearchParams): Promise<MediaSearc
 
   const cacheKey = `search:${kind}:${trimmed.toLowerCase()}:${page}:${limit}`;
 
-  return dedupe(cacheKey, async () => {
+  // Sinyal paylaşılan üretime değil `dedupe`'e gider (çağıran bazında iptal).
+  // 429 backoff'u Jikan için 1 sn'den başlatılır: varsayılan 400 ms, Jikan'ın
+  // `Retry-After` göndermediği durumlarda ikinci 429'u neredeyse garantiler.
+  return dedupe(`jikan:${cacheKey}`, async () => {
     const cached = cache.get(cacheKey) as MediaSearchResult | null;
     if (cached) return cached;
 
@@ -127,7 +130,7 @@ export async function searchJikan(params: JikanSearchParams): Promise<MediaSearc
     const payload = await fetchJson<JikanListResponse>(
       `${BASE_URL}/${kind}?q=${encodeURIComponent(trimmed)}&sfw=true&limit=${limit}&page=${page}`,
       {},
-      { timeoutMs: 9000, retries: 2, signal }
+      { timeoutMs: 9000, retries: 2, baseDelayMs: 1000 }
     );
 
     const items = (payload.data ?? []).map((item) => mapJikanMedia(item, kind));
@@ -142,7 +145,7 @@ export async function searchJikan(params: JikanSearchParams): Promise<MediaSearc
 
     cache.set(cacheKey, result);
     return result;
-  });
+  }, signal);
 }
 
 export async function getJikanMedia(
@@ -150,17 +153,25 @@ export async function getJikanMedia(
   malId: number,
   signal?: AbortSignal
 ): Promise<UnifiedMedia | null> {
+  if (!Number.isFinite(malId) || malId <= 0) return null;
   const cacheKey = `detail:${kind}:${malId}`;
-  const cached = cache.get(cacheKey) as UnifiedMedia | null;
-  if (cached) return cached;
 
-  await limiter();
+  return dedupe(`jikan:${cacheKey}`, async () => {
+    const cached = cache.get(cacheKey) as UnifiedMedia | null;
+    if (cached) return cached;
 
-  const payload = await fetchJson<JikanDetailResponse>(`${BASE_URL}/${kind}/${malId}`, {}, { timeoutMs: 9000, signal });
-  const item = payload.data;
-  if (!item) return null;
+    await limiter();
 
-  const media = mapJikanMedia(item, kind);
-  cache.set(cacheKey, media);
-  return media;
+    const payload = await fetchJson<JikanDetailResponse>(
+      `${BASE_URL}/${kind}/${malId}`,
+      {},
+      { timeoutMs: 9000, retries: 2, baseDelayMs: 1000 },
+    );
+    const item = payload.data;
+    if (!item) return null;
+
+    const media = mapJikanMedia(item, kind);
+    cache.set(cacheKey, media);
+    return media;
+  }, signal);
 }

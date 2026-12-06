@@ -114,6 +114,9 @@ export default {
       "discover_region_cn_hint": "Donghua & manhua — filtered by AniList country data.",
       "discover_region_empty": "NO ENTRIES FOR THIS REGION — THE ANILIST CATALOG MAY BE INCOMPLETE.",
       "discover_region_missing": "Xianxia web novels (Qidian, NovelUpdates) are not in AniList; only donghua/manhua metadata is listed here.",
+      "disc_hero_empty": "NO MATCH FOR THE SELECTED FILTERS — LOOSEN THEM AND TRY AGAIN.",
+      "disc_social_like_failed": "LIKE COULD NOT BE SAVED — CHECK YOUR CONNECTION AND TRY AGAIN.",
+      "disc_social_search_failed": "SEARCH FAILED — CHECK YOUR CONNECTION AND TRY AGAIN.",
       "trending_error_title": "TRENDING DATA UNAVAILABLE",
       "trending_error_message": "The Jikan API rate limit may have been reached. Try again or load offline lists.",
       "multimedia_badge": "MULTI-MEDIA & GAMES & NOVEL HUB",
@@ -2065,6 +2068,10 @@ export default {
       "ret_summary_today_xp": "Today's XP: +{{xp}}",
       "ret_summary_challenge_xp": "Challenge XP: {{xp}}",
       "ret_guest_note": "You're browsing as a guest; progress on these quests is kept on this device.",
-      "ret_quest_aria": "{{title}}: {{status}}"
+      "ret_quest_aria": "{{title}}: {{status}}",
+      "disc_similar_error": "COULD NOT LOAD RECOMMENDATIONS — ANILIST WAS UNREACHABLE. CHECK YOUR CONNECTION AND TRY AGAIN.",
+      "disc_similar_retry": "TRY AGAIN",
+      "disc_similar_search_empty": "NO RESULTS FOUND — TRY A DIFFERENT SPELLING.",
+      "disc_similar_search_error": "SEARCH FAILED — CHECK YOUR CONNECTION AND TRY AGAIN."
     }
 };

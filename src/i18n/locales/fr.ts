@@ -114,6 +114,9 @@ export default {
       "discover_region_cn_hint": "Donghua & manhua — filtrés par les données de pays d'AniList.",
       "discover_region_empty": "AUCUNE ENTRÉE POUR CETTE RÉGION — LE CATALOGUE ANILIST PEUT ÊTRE INCOMPLET.",
       "discover_region_missing": "Les web-romans xianxia (Qidian, NovelUpdates) ne figurent pas dans AniList ; seules les métadonnées donghua/manhua sont listées ici.",
+      "disc_hero_empty": "AUCUN RÉSULTAT POUR CES FILTRES — ASSOUPLIS-LES ET RÉESSAIE.",
+      "disc_social_like_failed": "LIKE NON ENREGISTRÉ — VÉRIFIE TA CONNEXION ET RÉESSAIE.",
+      "disc_social_search_failed": "RECHERCHE ÉCHOUÉE — VÉRIFIE TA CONNEXION ET RÉESSAIE.",
       "trending_error_title": "DONNÉES TENDANCES INDISPONIBLES",
       "trending_error_message": "La limite de l'API Jikan a peut-être été atteinte. Réessayez ou chargez les listes hors ligne.",
       "multimedia_badge": "HUB MULTIMÉDIA & JEUX & ROMANS",
@@ -2065,6 +2068,10 @@ export default {
       "ret_summary_today_xp": "XP du jour : +{{xp}}",
       "ret_summary_challenge_xp": "XP défi : {{xp}}",
       "ret_guest_note": "Vous naviguez en invité ; la progression de ces quêtes reste sur cet appareil.",
-      "ret_quest_aria": "{{title}} : {{status}}"
+      "ret_quest_aria": "{{title}} : {{status}}",
+      "disc_similar_error": "IMPOSSIBLE DE CHARGER LES RECOMMANDATIONS — ANILIST EST INJOIGNABLE. VÉRIFIE TA CONNEXION ET RÉESSAIE.",
+      "disc_similar_retry": "RÉESSAYER",
+      "disc_similar_search_empty": "AUCUN RÉSULTAT — ESSAIE UNE AUTRE ORTHOGRAPHE.",
+      "disc_similar_search_error": "RECHERCHE ÉCHOUÉE — VÉRIFIE TA CONNEXION ET RÉESSAIE."
     }
 };

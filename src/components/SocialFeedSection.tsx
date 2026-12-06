@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect, useRef } from 'react';
 import { 
   collection, 
   addDoc, 
@@ -15,28 +15,22 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import { useAppStore } from '../context/AppStore';
-import { SocialFeedPost, Anime } from '../types';
+import { SocialFeedPost } from '../types';
 import { useToastStore } from '../store/useToastStore';
 import { getSafeImageUrl, formatRelativeTime } from '../lib/utils';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 import { getDefaultAvatar } from '../lib/avatar';
 import { ReportButton } from './ReportButton';
-import { 
-  MessageSquare, 
-  Heart, 
-  Send, 
-  Star, 
-  Sparkles, 
-  Flame, 
-  Search, 
-  CheckCircle2, 
-  Bookmark, 
-  Share2, 
-  Plus, 
+import {
+  MessageSquare,
+  Heart,
+  Send,
+  Star,
+  Flame,
   X,
   Compass
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion } from 'motion/react';
 import { useNavigate } from 'react-router-dom';
 
 export const SocialFeedSection: React.FC = () => {
@@ -61,11 +55,12 @@ export const SocialFeedSection: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [isSearching, setIsSearching] = useState(false);
+  const [searchError, setSearchError] = useState(false);
   const [showSearchDropdown, setShowSearchDropdown] = useState(false);
+  const searchRequestRef = useRef(0);
 
-  // Real-time Firestore sync
+  // Real-time Firestore sync (ilk yükleme durumu useState(true); retry butonu loading'i açar)
   useEffect(() => {
-    setLoading(true);
     const q = query(collection(db, 'socialFeed'), orderBy('createdAt', 'desc'), limit(25));
     const unsubscribe = onSnapshot(q, (snapshot) => {
       setFeedError(false);
@@ -77,7 +72,8 @@ export const SocialFeedSection: React.FC = () => {
           loaded.push({
             id: docSnap.id,
             ...data,
-            createdAt: data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : data.createdAt || new Date().toISOString()
+            // Tarih yoksa "şimdi" uydurma: boş bırak, göreli zaman boş görünsün.
+            createdAt: data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : data.createdAt || ''
           } as SocialFeedPost);
         });
         setPosts(loaded);
@@ -97,24 +93,34 @@ export const SocialFeedSection: React.FC = () => {
   // Search anime for posting
   const handleAnimeSearch = async (queryText: string) => {
     setSearchQuery(queryText);
+    const requestId = searchRequestRef.current + 1;
+    searchRequestRef.current = requestId;
     if (!queryText.trim()) {
       setSearchResults([]);
+      setSearchError(false);
+      setIsSearching(false);
       setShowSearchDropdown(false);
       return;
     }
 
     setIsSearching(true);
     setShowSearchDropdown(true);
+    setSearchError(false);
     try {
       const res = await fetch(`https://api.jikan.moe/v4/anime?q=${encodeURIComponent(queryText)}&limit=5&sfw=true`);
+      if (!res.ok) throw new Error(`Anime search HTTP ${res.status}`);
       const json = await res.json();
-      if (json && json.data) {
-        setSearchResults(json.data);
-      }
+      // Hızlı yazımda eski sorgunun geç yanıtı yeniyi ezmesin.
+      if (requestId !== searchRequestRef.current) return;
+      setSearchResults(Array.isArray(json?.data) ? json.data : []);
+      if (!Array.isArray(json?.data)) setSearchError(true);
     } catch (e) {
+      if (requestId !== searchRequestRef.current) return;
       console.warn('Anime search failed:', e);
+      setSearchResults([]);
+      setSearchError(true);
     } finally {
-      setIsSearching(false);
+      if (requestId === searchRequestRef.current) setIsSearching(false);
     }
   };
 
@@ -214,6 +220,18 @@ export const SocialFeedSection: React.FC = () => {
       }
     } catch (e) {
       console.warn('Like toggle sync error:', e);
+      // İyimser güncellemeyi geri al: sunucuda kaydedilmeyen beğeni ekranda da kalmasın.
+      setPosts(prev => prev.map(p => {
+        if (p.id === post.id) {
+          return {
+            ...p,
+            likes: isLiked ? (post.likes || 0) + 1 : Math.max(0, (post.likes || 0) - 1),
+            likedBy: post.likedBy || []
+          };
+        }
+        return p;
+      }));
+      addToast(t('disc_social_like_failed'), 'error');
     }
   };
 
@@ -235,10 +253,17 @@ export const SocialFeedSection: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="px-3 py-1.5 bg-neutral-900 border-2 border-white/30 text-white font-black text-xs uppercase flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-            {t('social_feed_live_feed')}
-          </span>
+          {feedError ? (
+            <span className="px-3 py-1.5 bg-neutral-900 border-2 border-rose-500 text-rose-400 font-black text-xs uppercase flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-rose-500" aria-hidden="true" />
+              {t('data_load_error_title')}
+            </span>
+          ) : (
+            <span className="px-3 py-1.5 bg-neutral-900 border-2 border-white/30 text-white font-black text-xs uppercase flex items-center gap-2">
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true" />
+              {t('social_feed_live_feed')}
+            </span>
+          )}
         </div>
       </div>
 
@@ -263,64 +288,76 @@ export const SocialFeedSection: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
             {/* Pick from Watchlist or Search */}
             <div className="md:col-span-6 relative">
-              <label className="block text-[11px] font-black uppercase tracking-wider text-black mb-1">
+              <label htmlFor="social-feed-anime-search" className="block text-[11px] font-black uppercase tracking-wider text-black mb-1">
                 {t('social_feed_select_anime_label')}
               </label>
 
               {selectedAnime ? (
                 <div className="flex items-center justify-between p-2 bg-neutral-100 border-2 border-black">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <img 
-                      src={getSafeImageUrl(selectedAnime.image_url)} 
-                      alt={selectedAnime.title} 
+                    <img
+                      src={getSafeImageUrl(selectedAnime.image_url)}
+                      alt={selectedAnime.title}
                       className="w-7 h-10 object-cover border border-black flex-shrink-0"
                       referrerPolicy="no-referrer" loading="lazy" decoding="async" />
                     <span className="font-black text-xs uppercase truncate text-black">{selectedAnime.title}</span>
                   </div>
-                  <button 
+                  <button
                     type="button"
                     onClick={() => setSelectedAnime(null)}
-                    className="p-1 text-black hover:text-rose-600"
+                    aria-label={t('close')}
+                    className="min-w-11 min-h-11 flex items-center justify-center p-1 -my-1 text-black hover:text-rose-600"
                   >
-                    <X size={16} strokeWidth={3} />
+                    <X size={16} strokeWidth={3} aria-hidden="true" />
                   </button>
                 </div>
               ) : (
                 <div className="relative">
                   <input
+                    id="social-feed-anime-search"
                     type="text"
                     placeholder={t('social_feed_search_placeholder')}
                     value={searchQuery}
                     onChange={(e) => handleAnimeSearch(e.target.value)}
-                    className="w-full bg-neutral-100 border-2 border-black px-3 py-2.5 text-xs font-black uppercase text-black focus:outline-none focus:bg-amber-100 transition-colors"
+                    className={`w-full bg-neutral-100 border-2 border-black px-3 py-2.5 text-xs font-black uppercase text-black focus:outline-none focus:bg-amber-100 transition-colors ${searchQuery ? 'pr-12' : ''}`}
                   />
                   {searchQuery && (
                     <button
                       type="button"
-                      onClick={() => setSearchQuery('')}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-black"
+                      onClick={() => { setSearchQuery(''); setSearchResults([]); setSearchError(false); setShowSearchDropdown(false); }}
+                      aria-label={t('close')}
+                      className="absolute right-1 top-1/2 -translate-y-1/2 min-w-11 min-h-11 flex items-center justify-center text-neutral-400 hover:text-black"
                     >
-                      <X size={14} />
+                      <X size={14} aria-hidden="true" />
                     </button>
                   )}
 
                   {/* Search Dropdown */}
-                  {showSearchDropdown && searchResults.length > 0 && (
+                  {showSearchDropdown && (isSearching || searchError || searchResults.length > 0 || searchQuery.trim().length > 0) && (
                     <div className="absolute top-full left-0 right-0 mt-1 bg-white border-2 border-black z-50 neo-shadow max-h-56 overflow-y-auto p-1 space-y-1">
-                      {searchResults.map((item) => (
-                        <div
-                          key={item.mal_id}
-                          onClick={() => handleSelectAnime(item)}
-                          className="flex items-center gap-2 p-1.5 hover:bg-black hover:text-white cursor-pointer transition-colors"
-                        >
-                          <img
-                            src={getSafeImageUrl(item.images?.jpg?.image_url)}
-                            alt={item.title}
-                            className="w-6 h-8 object-cover border border-black flex-shrink-0"
-                            referrerPolicy="no-referrer" loading="lazy" decoding="async" />
-                          <span className="text-xs font-black uppercase truncate">{item.title_english || item.title}</span>
-                        </div>
-                      ))}
+                      {isSearching ? (
+                        <p className="px-2 py-1.5 text-xs font-black uppercase text-black" role="status">{t('searching')}</p>
+                      ) : searchError ? (
+                        <p className="px-2 py-1.5 text-xs font-black uppercase text-rose-600">{t('disc_social_search_failed')}</p>
+                      ) : searchResults.length === 0 ? (
+                        <p className="px-2 py-1.5 text-xs font-black uppercase text-neutral-500">{t('no_results')}</p>
+                      ) : (
+                        searchResults.map((item) => (
+                          <button
+                            key={item.mal_id}
+                            type="button"
+                            onClick={() => handleSelectAnime(item)}
+                            className="w-full flex items-center gap-2 p-1.5 text-left hover:bg-black hover:text-white cursor-pointer transition-colors"
+                          >
+                            <img
+                              src={getSafeImageUrl(item.images?.jpg?.image_url)}
+                              alt={item.title}
+                              className="w-6 h-8 object-cover border border-black flex-shrink-0"
+                              referrerPolicy="no-referrer" loading="lazy" decoding="async" />
+                            <span className="text-xs font-black uppercase truncate">{item.title_english || item.title}</span>
+                          </button>
+                        ))
+                      )}
                     </div>
                   )}
                 </div>
@@ -337,7 +374,7 @@ export const SocialFeedSection: React.FC = () => {
                       key={w.anime.mal_id}
                       type="button"
                       onClick={() => handleSelectAnime(w.anime)}
-                      className="flex-shrink-0 px-2 py-0.5 bg-neutral-100 hover:bg-amber-400 text-black border border-black text-[10px] font-black uppercase truncate max-w-[130px] transition-colors"
+                      className="flex-shrink-0 px-2 py-0.5 min-h-[44px] sm:min-h-0 bg-neutral-100 hover:bg-amber-400 text-black border border-black text-[10px] font-black uppercase truncate max-w-[130px] transition-colors"
                     >
                       {w.anime.title_english || w.anime.title}
                     </button>
@@ -348,10 +385,11 @@ export const SocialFeedSection: React.FC = () => {
 
             {/* Episode Note */}
             <div className="md:col-span-3">
-              <label className="block text-[11px] font-black uppercase tracking-wider text-black mb-1">
+              <label htmlFor="social-feed-episode-note" className="block text-[11px] font-black uppercase tracking-wider text-black mb-1">
                 {t('social_feed_episode_note_label')}
               </label>
               <input
+                id="social-feed-episode-note"
                 type="text"
                 placeholder={t('social_feed_episode_note_placeholder')}
                 value={episodeNote}
@@ -363,16 +401,18 @@ export const SocialFeedSection: React.FC = () => {
 
             {/* Score Selector */}
             <div className="md:col-span-3">
-              <label className="block text-[11px] font-black uppercase tracking-wider text-black mb-1">
+              <span id="social-feed-score-label" className="block text-[11px] font-black uppercase tracking-wider text-black mb-1">
                 {t('social_feed_score_label', { rating })}
-              </label>
-              <div className="flex items-center gap-1 bg-neutral-100 border-2 border-black px-2 py-2">
+              </span>
+              <div role="group" aria-labelledby="social-feed-score-label" className="flex items-center gap-1 bg-neutral-100 border-2 border-black px-2 py-2">
                 {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((num) => (
                   <button
                     key={num}
                     type="button"
                     onClick={() => setRating(num)}
-                    className={`flex-1 text-[11px] font-black py-0.5 transition-colors ${
+                    aria-pressed={rating === num}
+                    aria-label={`${num}/10`}
+                    className={`flex-1 text-[11px] font-black py-0.5 min-h-[44px] sm:min-h-0 transition-colors ${
                       rating === num ? 'bg-black text-white' : 'text-neutral-500 hover:text-black'
                     }`}
                   >
@@ -385,10 +425,11 @@ export const SocialFeedSection: React.FC = () => {
 
           {/* Review Text */}
           <div>
-            <label className="block text-[11px] font-black uppercase tracking-wider text-black mb-1">
+            <label htmlFor="social-feed-review" className="block text-[11px] font-black uppercase tracking-wider text-black mb-1">
               {t('social_feed_review_label')}
             </label>
             <textarea
+              id="social-feed-review"
               required
               rows={3}
               maxLength={300}
@@ -431,7 +472,7 @@ export const SocialFeedSection: React.FC = () => {
 
         {loading && posts.length === 0 && (
           <div className="border-4 border-white/20 bg-black p-12 text-center">
-            <p className="text-neutral-400 font-black uppercase tracking-widest text-sm">{t('loading')}</p>
+            <p className="text-neutral-400 font-black uppercase tracking-widest text-sm" role="status">{t('loading')}</p>
           </div>
         )}
 
@@ -440,7 +481,8 @@ export const SocialFeedSection: React.FC = () => {
             <h3 className="text-xl font-black text-rose-500 uppercase tracking-wider">{t('data_load_error_title')}</h3>
             <p className="text-neutral-400 font-bold uppercase text-xs">{t('data_load_error_desc')}</p>
             <button
-              onClick={() => setRetryNonce((n) => n + 1)}
+              type="button"
+              onClick={() => { setLoading(true); setRetryNonce((n) => n + 1); }}
               className="px-6 py-3 bg-white text-black border-4 border-black font-black uppercase text-sm hover:bg-amber-400 transition-colors neo-shadow cursor-pointer"
             >
               {t('retry')}
@@ -498,27 +540,28 @@ export const SocialFeedSection: React.FC = () => {
                 </div>
 
                 {/* Attached Anime Card */}
-                <div 
+                <button
+                  type="button"
                   onClick={() => navigate(`/anime/${post.animeId}`)}
-                  className="flex items-center gap-3 p-2 bg-black border-2 border-white/20 hover:border-white transition-colors cursor-pointer group"
+                  className="w-full flex items-center gap-3 p-2 bg-black border-2 border-white/20 hover:border-white transition-colors cursor-pointer group text-left"
                 >
                   <img
                     src={getSafeImageUrl(post.animeImage)}
                     alt={post.animeTitle}
                     className="w-12 h-16 object-cover border border-white flex-shrink-0"
                     referrerPolicy="no-referrer" loading="lazy" decoding="async" />
-                  <div className="min-w-0 flex-1">
+                  <span className="min-w-0 flex-1 block">
                     <span className="text-[9px] font-black uppercase text-amber-400 px-1.5 py-0.5 bg-neutral-900 border border-neutral-700 inline-block mb-1">
                       {post.episodeNote || t('social_feed_episode_update')}
                     </span>
-                    <h6 className="font-black text-xs uppercase text-white truncate group-hover:text-rose-400 transition-colors">
+                    <span className="block font-black text-xs uppercase text-white truncate group-hover:text-rose-400 transition-colors">
                       {post.animeTitle}
-                    </h6>
-                    <span className="text-[10px] font-bold text-neutral-400 uppercase">
+                    </span>
+                    <span className="block text-[10px] font-bold text-neutral-400 uppercase">
                       {t('social_feed_go_to_details')}
                     </span>
-                  </div>
-                </div>
+                  </span>
+                </button>
 
                 {/* Review Text */}
                 <div className="flex-1">
@@ -530,8 +573,10 @@ export const SocialFeedSection: React.FC = () => {
                 {/* Footer Interaction Bar */}
                 <div className="border-t border-white/10 pt-3 flex items-center justify-between">
                   <button
+                    type="button"
                     onClick={() => handleToggleLike(post)}
-                    className={`flex items-center gap-1.5 px-3 py-1 text-xs font-black uppercase border transition-colors cursor-pointer ${
+                    aria-pressed={!!isLiked}
+                    className={`flex items-center gap-1.5 px-3 py-1 min-h-[44px] sm:min-h-0 text-xs font-black uppercase border transition-colors cursor-pointer ${
                       isLiked 
                         ? 'bg-rose-600 text-white border-rose-600' 
                         : 'bg-black text-neutral-400 border-white/30 hover:border-white hover:text-white'
@@ -542,8 +587,9 @@ export const SocialFeedSection: React.FC = () => {
                   </button>
 
                   <button
+                    type="button"
                     onClick={() => navigate(`/anime/${post.animeId}`)}
-                    className="text-[10px] font-black uppercase text-neutral-400 hover:text-amber-400 transition-colors flex items-center gap-1"
+                    className="text-[10px] font-black uppercase text-neutral-400 hover:text-amber-400 transition-colors flex items-center gap-1 min-h-[44px] sm:min-h-0 px-1"
                   >
                     <MessageSquare size={12} /> {t('social_feed_discuss')}
                   </button>

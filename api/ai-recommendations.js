@@ -73,6 +73,32 @@ var HttpError = class extends Error {
 };
 var RETRYABLE_STATUS = /* @__PURE__ */ new Set([408, 425, 429, 500, 502, 503, 504]);
 var sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+function abortReason(signal) {
+  if (!signal) return void 0;
+  const reason = signal.reason;
+  if (reason !== void 0) return reason;
+  const error = new Error("Ba\u011Flant\u0131 iptal edildi");
+  error.name = "AbortError";
+  return error;
+}
+function throwIfAborted(signal) {
+  if (signal?.aborted) throw abortReason(signal);
+}
+function sleepAbortable(ms, signal) {
+  throwIfAborted(signal);
+  if (!signal) return sleep(ms);
+  return new Promise((resolve, reject) => {
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(abortReason(signal));
+    };
+    const timer = setTimeout(() => {
+      signal.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
+}
 var parseRetryAfter = (value) => {
   if (!value) return void 0;
   const seconds = Number(value);
@@ -83,6 +109,7 @@ var parseRetryAfter = (value) => {
 };
 async function requestOnce(url, init, options) {
   const { timeoutMs = 9e3, signal } = options;
+  throwIfAborted(signal);
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
   const onExternalAbort = () => controller.abort();
@@ -103,6 +130,7 @@ async function fetchJson(url, init = {}, options = {}) {
   const { retries = 2, baseDelayMs = 400 } = options;
   let lastError;
   for (let attempt = 0; attempt <= retries; attempt += 1) {
+    throwIfAborted(options.signal);
     try {
       return await requestOnce(url, init, options);
     } catch (error) {
@@ -113,7 +141,7 @@ async function fetchJson(url, init = {}, options = {}) {
       if (!retryable || attempt === retries) throw error;
       const retryAfter = isHttpError ? error.retryAfterMs : void 0;
       const backoff = retryAfter ?? baseDelayMs * 2 ** attempt;
-      await sleep(Math.min(backoff, 8e3) + Math.random() * 150);
+      await sleepAbortable(Math.min(backoff, 8e3) + Math.random() * 150, options.signal);
     }
   }
   throw lastError instanceof Error ? lastError : new Error(String(lastError));
@@ -213,14 +241,37 @@ function createTtlCache(options = {}) {
   return { get, set, delete: remove, clear, wrap };
 }
 var inflight = /* @__PURE__ */ new Map();
-function dedupe(key, producer) {
-  const existing = inflight.get(key);
-  if (existing) return existing;
-  const promise = producer().finally(() => {
-    inflight.delete(key);
+function signalAbortReason(signal) {
+  const reason = signal.reason;
+  if (reason !== void 0) return reason;
+  const error = new Error("Ba\u011Flant\u0131 iptal edildi");
+  error.name = "AbortError";
+  return error;
+}
+function dedupe(key, producer, signal) {
+  if (signal?.aborted) return Promise.reject(signalAbortReason(signal));
+  let shared = inflight.get(key);
+  if (!shared) {
+    shared = producer().finally(() => {
+      inflight.delete(key);
+    });
+    inflight.set(key, shared);
+  }
+  if (!signal) return shared;
+  return new Promise((resolve, reject) => {
+    const onAbort = () => reject(signalAbortReason(signal));
+    signal.addEventListener("abort", onAbort, { once: true });
+    shared.then(
+      (value) => {
+        signal.removeEventListener("abort", onAbort);
+        resolve(value);
+      },
+      (error) => {
+        signal.removeEventListener("abort", onAbort);
+        reject(error);
+      }
+    );
   });
-  inflight.set(key, promise);
-  return promise;
 }
 
 // src/types/unified.ts
@@ -349,6 +400,7 @@ function assertNoErrors(payload, context) {
   }
 }
 async function graphql(query, variables, context, signal) {
+  if (signal?.aborted) throw abortReason(signal);
   await limiter();
   const payload = await fetchJson(
     ANILIST_ENDPOINT,
@@ -416,7 +468,7 @@ async function searchAniList(params) {
   const genres = Array.isArray(genreIn) ? Array.from(new Set(genreIn.map((g) => g.trim()).filter(Boolean))) : [];
   const format = kind === "light_novel" ? "NOVEL" : void 0;
   const cacheKey = `search:${kind}:${trimmed.toLowerCase()}:${page}:${perPage}:${hideAdult ? "sfw" : "all"}:${genres.join("|")}:${country ?? "all"}`;
-  return dedupe(cacheKey, async () => {
+  return dedupe(`anilist:${cacheKey}`, async () => {
     const cached = cache.get(cacheKey);
     if (cached) return cached;
     const { query: queryDoc, variables } = buildAniListSearchQuery({
@@ -433,7 +485,7 @@ async function searchAniList(params) {
       queryDoc,
       variables,
       `arama (${kind}${country ? `/${country}` : ""})`,
-      signal
+      void 0
     );
     const media = payload.data?.Page?.media ?? [];
     const filtered = kind === "light_novel" ? media.filter((node) => node.format === "NOVEL") : kind === "manga" ? media.filter((node) => node.format !== "NOVEL") : media;
@@ -446,7 +498,7 @@ async function searchAniList(params) {
     };
     cache.set(cacheKey, result);
     return result;
-  });
+  }, signal);
 }
 
 // src/lib/geminiEndpoints.ts

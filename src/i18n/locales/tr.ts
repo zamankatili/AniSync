@@ -114,6 +114,9 @@ export default {
       "discover_region_cn_hint": "Donghua & manhua — AniList ülke verisinden süzülür.",
       "discover_region_empty": "BU BÖLGE İÇİN KAYIT BULUNAMADI — ANILIST KATALOĞU EKSİK OLABİLİR.",
       "discover_region_missing": "Xianxia web romanları (Qidian, NovelUpdates) AniList'te yok; burada yalnızca donghua/manhua meta verisi listelenir.",
+      "disc_hero_empty": "SEÇİLİ FİLTRELERE UYGUN SONUÇ BULUNAMADI — FİLTRELERİ GEVŞETİP TEKRAR DENE.",
+      "disc_social_like_failed": "BEĞENİ KAYDEDİLEMEDİ — BAĞLANTINI KONTROL EDİP TEKRAR DENE.",
+      "disc_social_search_failed": "ARAMA YAPILAMADI — BAĞLANTINI KONTROL EDİP TEKRAR DENE.",
       "trending_error_title": "GÜNÜN TREND VERİLERİ ALINAMADI",
       "trending_error_message": "Jikan API servis kotası aşılmış olabilir. Yeniden deneyin veya çevrimdışı listeleri yükleyin.",
       "multimedia_badge": "MULTİ-MEDYA & OYUN & NOVEL MERKEZİ",
@@ -2065,6 +2068,10 @@ export default {
       "ret_summary_today_xp": "Bugünün XP'si: +{{xp}}",
       "ret_summary_challenge_xp": "Meydan okuma XP'si: {{xp}}",
       "ret_guest_note": "Misafir olarak gözüküyorsun; bu görevlerin ilerlemesi bu cihazda saklanır.",
-      "ret_quest_aria": "{{title}}: {{status}}"
+      "ret_quest_aria": "{{title}}: {{status}}",
+      "disc_similar_error": "ÖNERİLER ALINAMADI — ANILIST'E ULAŞILAMADI. BAĞLANTINI KONTROL EDİP TEKRAR DENE.",
+      "disc_similar_retry": "TEKRAR DENE",
+      "disc_similar_search_empty": "SONUÇ BULUNAMADI — FARKLI BİR YAZIM DENE.",
+      "disc_similar_search_error": "ARAMA YAPILAMADI — BAĞLANTINI KONTROL EDİP TEKRAR DENE."
     }
 };

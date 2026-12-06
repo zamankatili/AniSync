@@ -18,6 +18,7 @@ import type {
   UnifiedSearchOptions,
 } from '../../types/unified';
 import { sortKinds } from '../../types/unified';
+import { abortReason } from './http';
 
 const DEFAULT_KINDS: MediaKind[] = ['anime', 'manga', 'light_novel'];
 
@@ -37,6 +38,9 @@ async function searchByKind(kind: MediaKind, options: UnifiedSearchOptions): Pro
       try {
         return await searchAniList({ query, kind: 'anime', page, perPage, hideAdult, signal });
       } catch (error) {
+        // İptal bir kaynak hatası DEĞİLDİR: yedek kaynağa aynı sinyalle
+        // ağa çıkmak (ve sonucu boş diziyle yutmak) yerine iptali ilet.
+        if (signal?.aborted) throw abortReason(signal);
         console.warn('[unified] AniList anime araması başarısız, Jikan yedek kaynağına geçiliyor.', error);
         return searchJikan({ kind: 'anime', query, page, limit: perPage, signal });
       }
@@ -45,6 +49,7 @@ async function searchByKind(kind: MediaKind, options: UnifiedSearchOptions): Pro
       try {
         return await searchAniList({ query, kind: 'manga', page, perPage, hideAdult, signal });
       } catch (error) {
+        if (signal?.aborted) throw abortReason(signal);
         console.warn('[unified] AniList manga araması başarısız, Jikan yedek kaynağına geçiliyor.', error);
         return searchJikan({ kind: 'manga', query, page, limit: perPage, signal });
       }
@@ -53,6 +58,7 @@ async function searchByKind(kind: MediaKind, options: UnifiedSearchOptions): Pro
       try {
         return await searchAniList({ query, kind: 'light_novel', page, perPage, hideAdult, signal });
       } catch (error) {
+        if (signal?.aborted) throw abortReason(signal);
         console.warn('[unified] AniList light novel araması başarısız.', error);
         return emptyResult(kind, page, 'anilist');
       }
@@ -61,6 +67,7 @@ async function searchByKind(kind: MediaKind, options: UnifiedSearchOptions): Pro
       try {
         return await searchOpenLibrary(query, page, perPage, signal);
       } catch (error) {
+        if (signal?.aborted) throw abortReason(signal);
         console.warn('[unified] OpenLibrary araması başarısız.', error);
         return emptyResult(kind, page, 'openlibrary');
       }
@@ -69,6 +76,7 @@ async function searchByKind(kind: MediaKind, options: UnifiedSearchOptions): Pro
       try {
         return await searchSteam(query, page, perPage, 'en', signal);
       } catch (error) {
+        if (signal?.aborted) throw abortReason(signal);
         console.warn('[unified] Steam oyun araması başarısız.', error);
         return emptyResult(kind, page, 'steam');
       }
@@ -85,6 +93,10 @@ async function searchByKind(kind: MediaKind, options: UnifiedSearchOptions): Pro
 export async function searchMedia(options: UnifiedSearchOptions): Promise<MediaSearchResult[]> {
   const kinds = sortKinds(options.kinds?.length ? options.kinds : DEFAULT_KINDS);
   const settled = await Promise.allSettled(kinds.map((kind) => searchByKind(kind, options)));
+
+  // İptal, tür başına boş sonuç gibi yutulmaz: çağıran (örn. arama modalı)
+  // iptal edilmiş isteğin sonucunu hata/boş durumından ayırt edebilsin.
+  if (options.signal?.aborted) throw abortReason(options.signal);
 
   return settled.map((result, index) => {
     if (result.status === 'fulfilled') return result.value;

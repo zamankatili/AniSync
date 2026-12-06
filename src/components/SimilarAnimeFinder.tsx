@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { Anime } from '../types';
 import { useAnimeData } from '../hooks/useAnimeData';
 import { useWatchlist } from '../hooks/useAppStoreSelectors';
@@ -7,13 +7,24 @@ import type { SimilarRecommendation } from '../lib/similarAnime';
 import { toLegacyAnime } from '../lib/api/animeBridge';
 import { searchAniList } from '../lib/api/anilist';
 import { AnimeCard } from './AnimeCard';
-import { Sparkles, Search, Layers, Compass, CheckCircle2, ChevronRight, BookmarkPlus, Flame, Heart } from 'lucide-react';
+import {
+  NO_COMBOBOX_ACTIVE,
+  clampComboboxActiveIndex,
+  moveComboboxActiveIndex,
+  pickComboboxSuggestion,
+} from '../lib/gameDevAQuiz';
+import { Sparkles, Search, Compass, CheckCircle2, ChevronRight, Flame, Heart, RotateCcw } from 'lucide-react';
 import { getSafeImageUrl } from '../lib/utils';
 import { localizeGenres } from '../lib/genreNames';
 import { POPULAR_PRESET_TAGS, pickLocalized } from '../data/localizedContent';
-import { motion, AnimatePresence } from 'motion/react';
 import { useNavigate } from 'react-router-dom';
 import { useAppTranslation } from '../hooks/useAppTranslation';
+
+const SIMILAR_SEARCH_LISTBOX_ID = 'similar-anime-search-listbox';
+const similarSearchOptionId = (index: number) => `similar-anime-search-option-${index}`;
+
+/** Arama panelinin durumu: kapalı / sonuçlar / boş sonuç / arama hatası. */
+type SimilarSearchStatus = 'idle' | 'results' | 'empty' | 'error';
 
 export const SimilarAnimeFinder: React.FC = () => {
   const watchlist = useWatchlist();
@@ -27,15 +38,42 @@ export const SimilarAnimeFinder: React.FC = () => {
   );
   const [recommendations, setRecommendations] = useState<SimilarRecommendation[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const [retryToken, setRetryToken] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearching, setIsSearching] = useState(false);
-  const [searchResults, setSearchResults] = useState<any[]>([]);
+  const [searchResults, setSearchResults] = useState<Anime[]>([]);
+  const [searchStatus, setSearchStatus] = useState<SimilarSearchStatus>('idle');
+  const [activeSearchIndex, setActiveSearchIndex] = useState(NO_COMBOBOX_ACTIVE);
+  const searchFormRef = useRef<HTMLFormElement>(null);
 
-  // Load recommendations whenever selectedAnime changes
+  const isSearchOpen = searchStatus !== 'idle';
+  const safeActiveSearchIndex = clampComboboxActiveIndex(activeSearchIndex, searchResults.length);
+
+  const closeSearchPanel = () => {
+    setSearchStatus('idle');
+    setSearchResults([]);
+    setActiveSearchIndex(NO_COMBOBOX_ACTIVE);
+  };
+
+  // Form dışı tıklama paneli kapatır (MusicQuiz combobox deseninin dış-tık karşılığı).
+  useEffect(() => {
+    if (!isSearchOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (!searchFormRef.current?.contains(e.target as Node)) closeSearchPanel();
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    return () => document.removeEventListener('mousedown', onPointerDown);
+  }, [isSearchOpen]);
+
+  // Load recommendations whenever selectedAnime changes.
+  // Hata, gerçek boş sonuçtan ayrı tutulur: eskiden hata yutulup [] dönüldüğü
+  // için her başarısız istek kalıcı "öneri yok" mesajı olarak görünüyordu.
   useEffect(() => {
     let isCurrent = true;
     const loadRecs = async () => {
       setLoading(true);
+      setLoadError(false);
       try {
         const results = await fetchSimilarAnime(selectedAnime.mal_id);
         if (isCurrent) {
@@ -43,6 +81,10 @@ export const SimilarAnimeFinder: React.FC = () => {
         }
       } catch (e) {
         console.error('Failed to load similar anime:', e);
+        if (isCurrent) {
+          setRecommendations([]);
+          setLoadError(true);
+        }
       } finally {
         if (isCurrent) {
           setLoading(false);
@@ -54,37 +96,80 @@ export const SimilarAnimeFinder: React.FC = () => {
     return () => {
       isCurrent = false;
     };
-  }, [selectedAnime.mal_id, fetchSimilarAnime]);
+  }, [selectedAnime.mal_id, fetchSimilarAnime, retryToken]);
 
   // Live search for anime
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!searchQuery.trim()) return;
+    const query = searchQuery.trim();
+    if (!query || isSearching) return;
 
     setIsSearching(true);
+    setSearchStatus('idle');
+    setActiveSearchIndex(NO_COMBOBOX_ACTIVE);
     try {
-      const result = await searchAniList({ kind: 'anime', query: searchQuery.trim(), page: 1, perPage: 6 });
-      setSearchResults(
-        result.items
-          .filter((item) => typeof item.externalIds?.mal === 'number')
-          .map((item) => toLegacyAnime(item, item.externalIds!.mal as number))
-      );
+      // MAL kimliği olmayan kayıtlar öneri motorunda kullanılamaz; filtre sonrası
+      // liste boş kalmasın diye 6 değil 12 kayıt istenip 6'ya kırpılır.
+      const result = await searchAniList({ kind: 'anime', query, page: 1, perPage: 12 });
+      const mapped = result.items
+        .filter((item) => typeof item.externalIds?.mal === 'number' && Number(item.externalIds.mal) > 0)
+        .map((item) => toLegacyAnime(item, item.externalIds!.mal as number))
+        .slice(0, 6);
+      setSearchResults(mapped);
+      setSearchStatus(mapped.length > 0 ? 'results' : 'empty');
     } catch (err) {
       console.warn('Search error:', err);
+      setSearchResults([]);
+      setSearchStatus('error');
     } finally {
       setIsSearching(false);
     }
   };
 
-  const selectSearchResult = (item: any) => {
+  const selectSearchResult = (item: Anime) => {
     setSelectedAnime({
       mal_id: item.mal_id,
       title: item.title_english || item.title,
-      image_url: item.images?.jpg?.large_image_url || item.images?.jpg?.image_url,
-      tag: localizeGenres(item.genres?.map((g: any) => g.name).slice(0, 2) || []).join(' / ') || t('unknown')
+      image_url: item.images?.jpg?.large_image_url || item.images?.jpg?.image_url || '',
+      tag: localizeGenres(item.genres?.map((g) => g.name).slice(0, 2) || []).join(' / ') || t('unknown')
     });
-    setSearchResults([]);
+    closeSearchPanel();
     setSearchQuery('');
+  };
+
+  // MusicQuiz combobox deseni: ok tuşları etkin öğeyi taşır, Enter seçer, Escape kapatır.
+  const handleSearchInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      if (searchResults.length === 0) return;
+      e.preventDefault();
+      setSearchStatus('results');
+      setActiveSearchIndex((prev) =>
+        moveComboboxActiveIndex(prev, e.key === 'ArrowDown' ? 1 : -1, searchResults.length),
+      );
+      return;
+    }
+
+    if (e.key === 'Home' || e.key === 'End') {
+      if (!isSearchOpen || searchResults.length === 0) return;
+      e.preventDefault();
+      setActiveSearchIndex(e.key === 'Home' ? 0 : searchResults.length - 1);
+      return;
+    }
+
+    if (e.key === 'Enter') {
+      if (!isSearchOpen || searchStatus !== 'results') return;
+      const picked = pickComboboxSuggestion(searchResults, safeActiveSearchIndex);
+      if (picked) {
+        e.preventDefault();
+        selectSearchResult(picked);
+      }
+      return;
+    }
+
+    if (e.key === 'Escape' && isSearchOpen) {
+      e.preventDefault();
+      closeSearchPanel();
+    }
   };
 
   // User watchlist items if any
@@ -113,49 +198,84 @@ export const SimilarAnimeFinder: React.FC = () => {
         </div>
 
         {/* Live Search Form */}
-        <form onSubmit={handleSearch} className="relative w-full md:w-80">
+        <form ref={searchFormRef} onSubmit={handleSearch} className="relative w-full md:w-80">
           <div className="relative">
             <input
               type="text"
+              role="combobox"
+              aria-expanded={isSearchOpen}
+              aria-controls={SIMILAR_SEARCH_LISTBOX_ID}
+              aria-activedescendant={
+                isSearchOpen && searchStatus === 'results' && safeActiveSearchIndex >= 0
+                  ? similarSearchOptionId(safeActiveSearchIndex)
+                  : undefined
+              }
+              aria-autocomplete="list"
+              autoComplete="off"
+              aria-busy={isSearching}
               placeholder={t('similar_search_placeholder')}
               aria-label={t('similar_search_placeholder')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyDown={handleSearchInputKeyDown}
               className="w-full bg-neutral-900 border-2 border-white/40 pl-4 pr-10 py-3 text-white font-black text-xs uppercase placeholder-neutral-500 focus:outline-none focus:border-amber-400 transition-colors"
             />
             <button
               type="submit"
+              disabled={isSearching}
               aria-label={t('similar_search_placeholder')}
-              className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 bg-amber-400 text-black hover:bg-white transition-colors"
+              className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 bg-amber-400 text-black hover:bg-white transition-colors disabled:opacity-50"
             >
               <Search size={16} strokeWidth={3} />
             </button>
           </div>
 
-          {/* Search Dropdown */}
-          {searchResults.length > 0 && (
+          {/* Search Dropdown — sonuç / boş / hata durumları ayrı gösterilir.
+              Kapat butonu form içinde olduğu için type="button" ZORUNLU:
+              eksikse submit üretir, arama yeniden koşar ve panel kapanmaz. */}
+          {isSearchOpen && (
             <div className="absolute top-full left-0 right-0 mt-2 bg-black border-4 border-white z-50 neo-shadow max-h-80 overflow-y-auto space-y-1 p-2">
               <div className="flex justify-between items-center px-2 py-1 border-b border-white/20 text-[10px] text-neutral-400 uppercase font-black">
                 <span>{t('similar_results_count', { count: searchResults.length })}</span>
-                <button onClick={() => setSearchResults([])} className="text-white hover:text-rose-500">{t('close')}</button>
+                <button type="button" onClick={closeSearchPanel} className="text-white hover:text-rose-500">{t('close')}</button>
               </div>
-              {searchResults.map((item) => (
-                <div
-                  key={item.mal_id}
-                  onClick={() => selectSearchResult(item)}
-                  className="flex items-center gap-3 p-2 bg-neutral-950 hover:bg-amber-400 hover:text-black text-white cursor-pointer transition-colors"
-                >
-                  <img
-                    src={getSafeImageUrl(item.images?.jpg?.image_url)}
-                    alt={item.title}
-                    className="w-8 h-11 object-cover border border-white"
-                    referrerPolicy="no-referrer" loading="lazy" decoding="async" />
-                  <div className="flex-1 min-w-0">
-                    <h5 className="font-black text-xs uppercase truncate">{item.title_english || item.title}</h5>
-                    <p className="text-[10px] font-bold text-neutral-400 uppercase">{item.year || 'Series'} • {t('score_label')} {item.score || 'N/A'}</p>
-                  </div>
+              {searchStatus === 'error' ? (
+                <p role="alert" className="p-2 text-[11px] font-black uppercase tracking-wider text-rose-300">
+                  {t('disc_similar_search_error')}
+                </p>
+              ) : searchStatus === 'empty' ? (
+                <p className="p-2 text-[11px] font-black uppercase tracking-wider text-neutral-300">
+                  {t('disc_similar_search_empty')}
+                </p>
+              ) : (
+                <div id={SIMILAR_SEARCH_LISTBOX_ID} role="listbox" aria-label={t('similar_search_placeholder')}>
+                  {searchResults.map((item, idx) => (
+                    <button
+                      key={item.mal_id}
+                      id={similarSearchOptionId(idx)}
+                      type="button"
+                      role="option"
+                      tabIndex={-1}
+                      aria-selected={idx === safeActiveSearchIndex}
+                      onMouseEnter={() => setActiveSearchIndex(idx)}
+                      onClick={() => selectSearchResult(item)}
+                      className={`w-full flex items-center gap-3 p-2 text-left bg-neutral-950 text-white cursor-pointer transition-colors ${
+                        idx === safeActiveSearchIndex ? 'bg-amber-400 text-black hover:bg-amber-400' : 'hover:bg-amber-400 hover:text-black'
+                      }`}
+                    >
+                      <img
+                        src={getSafeImageUrl(item.images?.jpg?.image_url)}
+                        alt={item.title}
+                        className="w-8 h-11 object-cover border border-white"
+                        referrerPolicy="no-referrer" loading="lazy" decoding="async" />
+                      <div className="flex-1 min-w-0">
+                        <h5 className="font-black text-xs uppercase truncate">{item.title_english || item.title}</h5>
+                        <p className="text-[10px] font-bold text-neutral-400 uppercase">{item.year || 'Series'} • {t('score_label')} {item.score || 'N/A'}</p>
+                      </div>
+                    </button>
+                  ))}
                 </div>
-              ))}
+              )}
             </div>
           )}
         </form>
@@ -181,6 +301,7 @@ export const SimilarAnimeFinder: React.FC = () => {
             const isSelected = selectedAnime.mal_id === item.mal_id;
             return (
               <button
+                type="button"
                 key={`user-${item.mal_id}`}
                 onClick={() => setSelectedAnime(item)}
                 className={`flex-shrink-0 flex items-center gap-2 px-3 py-2 border-2 font-black uppercase text-xs transition-all ${
@@ -207,6 +328,7 @@ export const SimilarAnimeFinder: React.FC = () => {
             const isSelected = selectedAnime.mal_id === preset.mal_id;
             return (
               <button
+                type="button"
                 key={preset.mal_id}
                 onClick={() => setSelectedAnime(preset)}
                 className={`flex-shrink-0 flex items-center gap-2 px-3 py-2 border-2 font-black uppercase text-xs transition-all ${
@@ -250,6 +372,7 @@ export const SimilarAnimeFinder: React.FC = () => {
           </p>
         </div>
         <button
+          type="button"
           onClick={() => navigate(`/anime/${selectedAnime.mal_id}`)}
           className="px-4 py-3 bg-white text-black font-black uppercase text-xs tracking-wider border-2 border-black hover:bg-amber-400 transition-colors flex items-center gap-2 flex-shrink-0 neo-shadow"
         >
@@ -274,6 +397,19 @@ export const SimilarAnimeFinder: React.FC = () => {
             {[...Array(4)].map((_, i) => (
               <div key={i} className="aspect-[3/4] border-4 border-white/20 bg-neutral-900 animate-pulse" />
             ))}
+          </div>
+        ) : loadError ? (
+          <div role="alert" className="p-8 text-center bg-neutral-900 border-4 border-rose-500 space-y-4">
+            <p className="text-white font-black uppercase tracking-wider">
+              {t('disc_similar_error')}
+            </p>
+            <button
+              type="button"
+              onClick={() => setRetryToken((token) => token + 1)}
+              className="px-4 py-3 bg-rose-600 text-white font-black uppercase text-xs tracking-wider border-2 border-black hover:bg-amber-400 hover:text-black transition-colors inline-flex items-center gap-2"
+            >
+              <RotateCcw size={14} /> {t('disc_similar_retry')}
+            </button>
           </div>
         ) : recommendations.length === 0 ? (
           <div className="p-8 text-center bg-neutral-900 border-4 border-white text-white font-black uppercase tracking-wider">

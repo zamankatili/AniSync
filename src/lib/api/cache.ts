@@ -125,16 +125,50 @@ export function createTtlCache<T>(options: TtlCacheOptions = {}): TtlCache<T> {
 /**
  * Aynı anahtar için eşzamanlı istekleri tekilleştirir (request coalescing).
  * Örn. iki bileşen aynı anda aynı animeyi isterse tek ağ isteği gider.
+ *
+ * `signal` verilirse iptal ÇAĞIRAN bazındadır: çağıranın beklemesi iptal
+ * edilir ama paylaşılan üretim (ve diğer çağıranlar) sürer ve sonucu
+ * önbelleğe yazabilir. Eskiden paylaşılan promise, ilk çağıranın sinyaline
+ * bağlıydı — bir çağıran iptal edince aynı isteği bekleyen herkes
+ * AbortError alıyordu; ikinci çağıranın sinyali ise hiç kullanılmıyordu.
+ * Üreticinin paylaşılan bir isteği temsil ettiği durumlarda üretici
+ * sinyalini AĞ katmanına geçirmeyip buraya vermelidir.
  */
 const inflight = new Map<string, Promise<unknown>>();
 
-export function dedupe<T>(key: string, producer: () => Promise<T>): Promise<T> {
-  const existing = inflight.get(key);
-  if (existing) return existing as Promise<T>;
+function signalAbortReason(signal: AbortSignal): unknown {
+  const reason = (signal as AbortSignal & { reason?: unknown }).reason;
+  if (reason !== undefined) return reason;
+  const error = new Error('Bağlantı iptal edildi');
+  error.name = 'AbortError';
+  return error;
+}
 
-  const promise = producer().finally(() => {
-    inflight.delete(key);
+export function dedupe<T>(key: string, producer: () => Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (signal?.aborted) return Promise.reject(signalAbortReason(signal));
+
+  let shared = inflight.get(key) as Promise<T> | undefined;
+  if (!shared) {
+    shared = producer().finally(() => {
+      inflight.delete(key);
+    });
+    inflight.set(key, shared);
+  }
+
+  if (!signal) return shared;
+
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => reject(signalAbortReason(signal));
+    signal.addEventListener('abort', onAbort, { once: true });
+    shared!.then(
+      (value) => {
+        signal.removeEventListener('abort', onAbort);
+        resolve(value);
+      },
+      (error) => {
+        signal.removeEventListener('abort', onAbort);
+        reject(error);
+      },
+    );
   });
-  inflight.set(key, promise);
-  return promise;
 }

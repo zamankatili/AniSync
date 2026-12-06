@@ -16,7 +16,6 @@ import {
   PolarRadiusAxis
 } from 'recharts';
 import { BarChart3, PieChart as PieChartIcon, Activity, Flame, Award, Sparkles, TrendingUp, Plus } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
 import { useAppStore } from '../context/AppStore';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 import { localizeGenre } from '../lib/genreNames';
@@ -39,13 +38,8 @@ interface GenreDatum {
   color: string;
 }
 
-interface GenreTrendingVisualizationProps {
-  onSelectGenre?: (genreId: number) => void;
-  selectedGenreId?: number | null;
-}
-
 const CustomTooltip = ({ active, payload }: any) => {
-  const { t } = useAppTranslation();
+  const { t, i18n } = useAppTranslation();
   if (active && payload && payload.length) {
     const data = payload[0].payload as GenreDatum;
     return (
@@ -55,13 +49,13 @@ const CustomTooltip = ({ active, payload }: any) => {
           <p className="text-sm tracking-tight">{data.genre}</p>
         </div>
         <p className="text-neutral-700">
-          {t('genre_titles_label', { defaultValue: 'TITLES' })}: <span className="text-rose-600 font-extrabold">{data.titles}</span>
+          {t('genre_titles_label')}: <span className="text-rose-600 font-extrabold">{data.titles}</span>
         </p>
         <p className="text-neutral-600">
-          {t('genre_episodes_label', { defaultValue: 'EPISODES WATCHED' })}: <span className="font-extrabold">{data.episodes}</span>
+          {t('genre_episodes_label')}: <span className="font-extrabold">{data.episodes}</span>
         </p>
         <p className="text-neutral-600">
-          {t('genre_share_label', { defaultValue: 'SHARE' })}: <span className="font-extrabold">{data.share.toFixed(1)}%</span>
+          {t('genre_share_label')}: <span className="font-extrabold">{new Intl.NumberFormat(i18n.language, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(data.share)}%</span>
         </p>
       </div>
     );
@@ -69,10 +63,9 @@ const CustomTooltip = ({ active, payload }: any) => {
   return null;
 };
 
-export const GenreTrendingVisualization: React.FC<GenreTrendingVisualizationProps> = () => {
+export const GenreTrendingVisualization: React.FC = () => {
   const { watchlist } = useAppStore();
   const { t, i18n } = useAppTranslation();
-  const navigate = useNavigate();
   const [chartType, setChartType] = useState<'bar' | 'pie' | 'radar'>('bar');
 
   /**
@@ -121,23 +114,24 @@ export const GenreTrendingVisualization: React.FC<GenreTrendingVisualizationProp
     return (
       <div className="bg-black border-4 border-black p-8 neo-shadow-white text-center space-y-4">
         <div className="inline-flex items-center gap-2 px-3 py-1 bg-neutral-800 text-neutral-300 text-xs font-black tracking-widest uppercase border-2 border-white/20">
-          <TrendingUp size={14} />
-          {t('genre_watchlist_badge', { defaultValue: 'YOUR TASTE PROFILE' })}
+          <TrendingUp size={14} aria-hidden="true" />
+          {t('genre_watchlist_badge')}
         </div>
         <h2 className="text-3xl font-black text-white uppercase tracking-tighter">
-          {t('genre_empty_title', { defaultValue: 'NO GENRE DATA YET' })}
+          {t('genre_empty_title')}
         </h2>
         <p className="text-neutral-400 font-bold text-xs uppercase tracking-wider max-w-md mx-auto">
-          {t('genre_empty_desc', {
-            defaultValue: 'Add anime to your list and this chart will show your real genre distribution — no estimates.',
-          })}
+          {t('genre_empty_desc')}
         </p>
+        {/* Bileşen yalnız Discover'da yaşar: "keşfet"e gitmek aynı sayfada kalmaktır.
+            Kart ekleme yüzeylerinin olduğu sayfa başına kaydır. */}
         <button
-          onClick={() => navigate('/discover')}
+          type="button"
+          onClick={() => window.scrollTo({ top: 0 })}
           className="inline-flex items-center gap-2 bg-white text-black font-black px-6 py-3 uppercase tracking-widest border-4 border-white hover:bg-rose-600 hover:border-rose-600 hover:text-white transition-all neo-shadow-white cursor-pointer"
         >
-          <Plus size={18} strokeWidth={2.5} />
-          {t('genre_empty_cta', { defaultValue: 'BROWSE ANIME' })}
+          <Plus size={18} strokeWidth={2.5} aria-hidden="true" />
+          {t('genre_empty_cta')}
         </button>
       </div>
     );
@@ -152,24 +146,24 @@ export const GenreTrendingVisualization: React.FC<GenreTrendingVisualizationProp
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b-4 border-white/20 pb-6">
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 bg-rose-600 text-white text-xs font-black tracking-widest uppercase mb-2 border-2 border-black neo-shadow-white">
-            <TrendingUp size={14} />
-            {t('genre_watchlist_badge', { defaultValue: 'YOUR TASTE PROFILE' })}
+            <TrendingUp size={14} aria-hidden="true" />
+            {t('genre_watchlist_badge')}
           </div>
           <h2 className="text-3xl md:text-4xl font-black text-white uppercase tracking-tighter">
-            {t('genre_watchlist_title', { defaultValue: 'WATCHLIST GENRE BREAKDOWN' })}
+            {t('genre_watchlist_title')}
           </h2>
           <p className="text-neutral-400 font-bold text-xs uppercase tracking-wider mt-1">
-            {t('genre_watchlist_subtitle', {
-              defaultValue: 'Calculated from the anime in your own list — no estimated or fabricated metrics.',
-            })}
+            {t('genre_watchlist_subtitle')}
           </p>
         </div>
 
         {/* View Switcher Buttons */}
         <div className="flex items-center gap-2 bg-neutral-900 p-1.5 border-2 border-white/30">
           <button
+            type="button"
             onClick={() => setChartType('bar')}
-            className={`px-3 py-2 text-xs font-black uppercase tracking-wider flex items-center gap-1.5 border-2 transition-all ${
+            aria-pressed={chartType === 'bar'}
+            className={`px-3 py-2 min-h-[44px] sm:min-h-0 text-xs font-black uppercase tracking-wider flex items-center gap-1.5 border-2 transition-all ${
               chartType === 'bar'
                 ? 'bg-rose-600 text-white border-white neo-shadow-white'
                 : 'bg-black text-neutral-400 border-transparent hover:text-white'
@@ -178,8 +172,10 @@ export const GenreTrendingVisualization: React.FC<GenreTrendingVisualizationProp
             <BarChart3 size={16} /> {t('chart_bar')}
           </button>
           <button
+            type="button"
             onClick={() => setChartType('pie')}
-            className={`px-3 py-2 text-xs font-black uppercase tracking-wider flex items-center gap-1.5 border-2 transition-all ${
+            aria-pressed={chartType === 'pie'}
+            className={`px-3 py-2 min-h-[44px] sm:min-h-0 text-xs font-black uppercase tracking-wider flex items-center gap-1.5 border-2 transition-all ${
               chartType === 'pie'
                 ? 'bg-cyan-600 text-white border-white neo-shadow-white'
                 : 'bg-black text-neutral-400 border-transparent hover:text-white'
@@ -188,8 +184,10 @@ export const GenreTrendingVisualization: React.FC<GenreTrendingVisualizationProp
             <PieChartIcon size={16} /> {t('chart_pie')}
           </button>
           <button
+            type="button"
             onClick={() => setChartType('radar')}
-            className={`px-3 py-2 text-xs font-black uppercase tracking-wider flex items-center gap-1.5 border-2 transition-all ${
+            aria-pressed={chartType === 'radar'}
+            className={`px-3 py-2 min-h-[44px] sm:min-h-0 text-xs font-black uppercase tracking-wider flex items-center gap-1.5 border-2 transition-all ${
               chartType === 'radar'
                 ? 'bg-amber-500 text-black border-white neo-shadow-white'
                 : 'bg-black text-neutral-400 border-transparent hover:text-white'
@@ -208,10 +206,10 @@ export const GenreTrendingVisualization: React.FC<GenreTrendingVisualizationProp
           </div>
           <div>
             <span className="text-[10px] font-black uppercase tracking-widest text-neutral-400">
-              {t('genre_top_genre', { defaultValue: 'YOUR TOP GENRE' })}
+              {t('genre_top_genre')}
             </span>
-            <h4 className="text-xl font-black uppercase text-white tracking-tight">{topGenre.genre}</h4>
-            <p className="text-xs font-bold text-rose-400 uppercase">{topGenre.share.toFixed(1)}%</p>
+            <h3 className="text-xl font-black uppercase text-white tracking-tight">{topGenre.genre}</h3>
+            <p className="text-xs font-bold text-rose-400 uppercase">{new Intl.NumberFormat(i18n.language, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(topGenre.share)}%</p>
           </div>
         </div>
 
@@ -221,9 +219,9 @@ export const GenreTrendingVisualization: React.FC<GenreTrendingVisualizationProp
           </div>
           <div>
             <span className="text-[10px] font-black uppercase tracking-widest text-neutral-400">
-              {t('genre_total_titles', { defaultValue: 'TITLES IN LIST' })}
+              {t('genre_total_titles')}
             </span>
-            <h4 className="text-xl font-black uppercase text-white tracking-tight">{totalTitles}</h4>
+            <h3 className="text-xl font-black uppercase text-white tracking-tight">{totalTitles}</h3>
           </div>
         </div>
 
@@ -233,15 +231,19 @@ export const GenreTrendingVisualization: React.FC<GenreTrendingVisualizationProp
           </div>
           <div>
             <span className="text-[10px] font-black uppercase tracking-widest text-neutral-400">
-              {t('genre_total_episodes', { defaultValue: 'EPISODES WATCHED' })}
+              {t('genre_total_episodes')}
             </span>
-            <h4 className="text-xl font-black uppercase text-white tracking-tight">{totalEpisodes}</h4>
+            <h3 className="text-xl font-black uppercase text-white tracking-tight">{totalEpisodes}</h3>
           </div>
         </div>
       </div>
 
-      {/* Main Chart Canvas */}
-      <div className="bg-white border-4 border-black p-4 md:p-6 neo-shadow h-[380px] w-full relative">
+      {/* Main Chart Canvas — aynı veriler aşağıdaki KPI/lejant metinlerinde de var */}
+      <div
+        role="img"
+        aria-label={`${t('genre_watchlist_title')}: ${topGenre.genre}`}
+        className="bg-white border-4 border-black p-4 md:p-6 neo-shadow h-[380px] w-full relative"
+      >
         <ResponsiveContainer width="100%" height="100%">
           {chartType === 'bar' ? (
             <BarChart data={genreData} margin={{ top: 20, right: 20, left: -10, bottom: 25 }}>
@@ -298,7 +300,7 @@ export const GenreTrendingVisualization: React.FC<GenreTrendingVisualizationProp
               <PolarAngleAxis dataKey="genre" tick={{ fill: '#000000', fontWeight: 900, fontSize: 12 }} />
               <PolarRadiusAxis angle={30} tick={{ fill: '#000000', fontWeight: 700 }} />
               <Radar
-                name={t('genre_watchlist_title', { defaultValue: 'WATCHLIST GENRE BREAKDOWN' })}
+                name={t('genre_watchlist_title')}
                 dataKey="titles"
                 stroke="#f43f5e"
                 fill="#f43f5e"

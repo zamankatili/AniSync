@@ -8,7 +8,7 @@
  * istekler arasında güvenli bir aralık bırakıyoruz.
  */
 
-import { fetchJson, createRateLimiter } from './http';
+import { abortReason, fetchJson, createRateLimiter, HttpError } from './http';
 import { createTtlCache, dedupe } from './cache';
 import type { MediaKind, MediaSearchResult, UnifiedMedia } from '../../types/unified';
 import { stripHtml } from '../../types/unified';
@@ -203,12 +203,24 @@ function assertNoErrors(payload: { errors?: { message?: string }[] | null }, con
   }
 }
 
+/**
+ * AniList "kayıt yok" yanıtını ayırt eder. AniList bulunamayan Media için
+ * gövdede `errors: [{ message: 'Not Found' }]` döner; HTTP durumu da 404
+ * olabilir — bu durumda `fetchJson` gövdeyi parse etmeden HttpError fırlatır.
+ * İkisi de "yok" sayılır; diğer hatalar (429/5xx/ağ) yukarı fırlatılır.
+ */
+function isAniListNotFound(error: unknown): boolean {
+  if (error instanceof HttpError) return error.status === 404;
+  return error instanceof Error && /not found/i.test(error.message);
+}
+
 async function graphql<T extends { errors?: { message?: string }[] | null }>(
   query: string,
   variables: Record<string, unknown>,
   context: string,
   signal?: AbortSignal
 ): Promise<T> {
+  if (signal?.aborted) throw abortReason(signal);
   await limiter();
 
   const payload = await fetchJson<T>(
@@ -330,7 +342,9 @@ export async function searchAniList(params: AniListSearchParams): Promise<MediaS
   const format = kind === 'light_novel' ? 'NOVEL' : undefined;
   const cacheKey = `search:${kind}:${trimmed.toLowerCase()}:${page}:${perPage}:${hideAdult ? 'sfw' : 'all'}:${genres.join('|')}:${country ?? 'all'}`;
 
-  return dedupe(cacheKey, async () => {
+  // Sinyal paylaşılan üretime değil `dedupe`'e verilir: bir çağıran iptal
+  // etse bile aynı aramayı bekleyen diğerleri sonuç alır, sonuç önbelleğe girer.
+  return dedupe(`anilist:${cacheKey}`, async () => {
     const cached = cache.get(cacheKey) as MediaSearchResult | null;
     if (cached) return cached;
 
@@ -349,7 +363,7 @@ export async function searchAniList(params: AniListSearchParams): Promise<MediaS
       queryDoc,
       variables,
       `arama (${kind}${country ? `/${country}` : ''})`,
-      signal
+      undefined
     );
 
     const media = payload.data?.Page?.media ?? [];
@@ -370,28 +384,42 @@ export async function searchAniList(params: AniListSearchParams): Promise<MediaS
 
     cache.set(cacheKey, result);
     return result;
-  });
+  }, signal);
 }
 
-/** Tek bir AniList kaydını kimliğine göre getirir. */
+/**
+ * Tek bir AniList kaydını kimliğine göre getirir. Kayıt yoksa (AniList
+ * "Not Found"/404) `null` döner — imzanın söz verdiği gibi; ağ hataları
+ * fırlatılır. Eşzamanlı aynı-id istekleri tekilleştirilir.
+ */
 export async function getAniListMedia(id: number, signal?: AbortSignal): Promise<UnifiedMedia | null> {
+  if (!Number.isFinite(id) || id <= 0) return null;
   const cacheKey = `detail:${id}`;
-  const cached = cache.get(cacheKey) as UnifiedMedia | null;
-  if (cached) return cached;
 
-  const payload = await graphql<AniListPageResponse>(
-    `query ($id: Int) { Media(id: $id) { ...MediaCore } }`,
-    { id },
-    `detay (${id})`,
-    signal
-  );
+  return dedupe(`anilist:${cacheKey}`, async () => {
+    const cached = cache.get(cacheKey) as UnifiedMedia | null;
+    if (cached) return cached;
 
-  const node = payload.data?.Media;
-  if (!node) return null;
+    let payload: AniListPageResponse;
+    try {
+      payload = await graphql<AniListPageResponse>(
+        `query ($id: Int) { Media(id: $id) { ...MediaCore } }`,
+        { id },
+        `detay (${id})`,
+        undefined
+      );
+    } catch (error) {
+      if (isAniListNotFound(error)) return null;
+      throw error;
+    }
 
-  const media = mapAniListMedia(node);
-  cache.set(cacheKey, media);
-  return media;
+    const node = payload.data?.Media;
+    if (!node) return null;
+
+    const media = mapAniListMedia(node);
+    cache.set(cacheKey, media);
+    return media;
+  }, signal);
 }
 
 /**
@@ -399,23 +427,33 @@ export async function getAniListMedia(id: number, signal?: AbortSignal): Promise
  * Jikan erişilemediğinde eski `/anime/:id` sayfaları için yedek yol.
  */
 export async function getAniListMediaByMalId(malId: number, signal?: AbortSignal): Promise<UnifiedMedia | null> {
+  if (!Number.isFinite(malId) || malId <= 0) return null;
   const cacheKey = `detail:mal:${malId}`;
-  const cached = cache.get(cacheKey) as UnifiedMedia | null;
-  if (cached) return cached;
 
-  const payload = await graphql<AniListPageResponse>(
-    `query ($idMal: Int, $type: MediaType) { Media(idMal: $idMal, type: $type) { ...MediaCore } }`,
-    { idMal: malId, type: 'ANIME' },
-    `detay (MAL ${malId})`,
-    signal
-  );
+  return dedupe(`anilist:${cacheKey}`, async () => {
+    const cached = cache.get(cacheKey) as UnifiedMedia | null;
+    if (cached) return cached;
 
-  const node = payload.data?.Media;
-  if (!node) return null;
+    let payload: AniListPageResponse;
+    try {
+      payload = await graphql<AniListPageResponse>(
+        `query ($idMal: Int, $type: MediaType) { Media(idMal: $idMal, type: $type) { ...MediaCore } }`,
+        { idMal: malId, type: 'ANIME' },
+        `detay (MAL ${malId})`,
+        undefined
+      );
+    } catch (error) {
+      if (isAniListNotFound(error)) return null;
+      throw error;
+    }
 
-  const media = mapAniListMedia(node);
-  cache.set(cacheKey, media);
-  return media;
+    const node = payload.data?.Media;
+    if (!node) return null;
+
+    const media = mapAniListMedia(node);
+    cache.set(cacheKey, media);
+    return media;
+  }, signal);
 }
 
 /**
@@ -432,6 +470,7 @@ export async function getAniListByMalIds(
   if (unique.length === 0) return out;
 
   for (let index = 0; index < unique.length; index += 50) {
+    if (signal?.aborted) throw abortReason(signal);
     const chunk = unique.slice(index, index + 50);
     try {
       const payload = await graphql<AniListPageResponse>(
@@ -451,7 +490,10 @@ export async function getAniListByMalIds(
           out.set(node.idMal, mapAniListMedia(node));
         }
       }
-    } catch {
+    } catch (error) {
+      // İptal, dilim hatası DEĞİLDİR: çağıran iptal ettiyse kalan
+      // dilimlere ağa çıkmadan hemen çık.
+      if (signal?.aborted) throw error;
       // Dilim başarısız olursa bu kısmı MAL verisiyle geçeriz; import kopmaz.
     }
   }
@@ -481,18 +523,22 @@ export async function fetchRecommendationsByGenres(
     }
   `;
 
-  for (const sort of ['TRENDING_DESC', 'POPULARITY_DESC']) {
-    const payload = await graphql<AniListPageResponse>(
-      queryDoc,
-      { genres: cleaned, perPage, sort: [sort] },
-      `tür önerileri (${cleaned.join(', ')} · ${sort})`
-    );
-    const media = payload.data?.Page?.media ?? [];
-    if (media.length > 0) {
-      return media.map(mapAniListMedia);
+  // Eşzamanlı aynı-tür istekleri tekilleştir (ör. çift mount); TTL
+  // önbelleği YOK — onboarding tek seferliktir, bayat liste gerekmez.
+  return dedupe(`anilist:genre-recs:${cleaned.join('|')}:${perPage}`, async () => {
+    for (const sort of ['TRENDING_DESC', 'POPULARITY_DESC']) {
+      const payload = await graphql<AniListPageResponse>(
+        queryDoc,
+        { genres: cleaned, perPage, sort: [sort] },
+        `tür önerileri (${cleaned.join(', ')} · ${sort})`
+      );
+      const media = payload.data?.Page?.media ?? [];
+      if (media.length > 0) {
+        return media.map(mapAniListMedia);
+      }
     }
-  }
-  return [];
+    return [];
+  });
 }
 
 export type AniListListSort = 'TRENDING_DESC' | 'POPULARITY_DESC' | 'SCORE_DESC';
@@ -529,7 +575,7 @@ export async function fetchAniListList(spec: AniListListSpec, signal?: AbortSign
   const genres = Array.from(new Set(genreIn.map((g) => g.trim()).filter(Boolean)));
   const cacheKey = `list:${sort}:${status ?? ''}:${season ?? ''}:${seasonYear ?? ''}:${format ?? ''}:${genres.join('|')}:${perPage}`;
 
-  return dedupe(cacheKey, async () => {
+  return dedupe(`anilist:${cacheKey}`, async () => {
     const cached = cache.get(cacheKey) as UnifiedMedia[] | null;
     if (cached) return cached;
 
@@ -562,13 +608,13 @@ export async function fetchAniListList(spec: AniListListSpec, signal?: AbortSign
         genres: genres.length > 0 ? genres : undefined,
       },
       `liste (${sort})`,
-      signal
+      undefined
     );
 
     const media = (payload.data?.Page?.media ?? []).map(mapAniListMedia);
     cache.set(cacheKey, media);
     return media;
-  });
+  }, signal);
 }
 
 export interface AniListRecommendationEntry {
@@ -613,20 +659,24 @@ export async function getAniListRecommendationsByMalId(
     }
   `;
 
-  const payload = await graphql<AniListRecommendationsResponse>(
-    queryDoc,
-    { idMal: malId, perPage },
-    `öneriler (MAL ${malId})`,
-    signal
-  );
+  // Eşzamanlı tekilleştirme var, TTL önbelleği YOK: oylar canlı değişir ve
+  // hata sonrası tekrar deneme taze istek yapmalıdır (hata önbelleğe de girmez).
+  return dedupe(`anilist:recommendations:${malId}:${perPage}`, async () => {
+    const payload = await graphql<AniListRecommendationsResponse>(
+      queryDoc,
+      { idMal: malId, perPage },
+      `öneriler (MAL ${malId})`,
+      undefined
+    );
 
-  const raw = payload.data?.Media?.recommendations?.nodes ?? [];
-  const out: AniListRecommendationEntry[] = [];
-  for (const node of raw) {
-    if (!node?.mediaRecommendation) continue;
-    out.push({ rating: Math.max(0, node.rating ?? 0), media: mapAniListMedia(node.mediaRecommendation) });
-  }
-  return out;
+    const raw = payload.data?.Media?.recommendations?.nodes ?? [];
+    const out: AniListRecommendationEntry[] = [];
+    for (const node of raw) {
+      if (!node?.mediaRecommendation) continue;
+      out.push({ rating: Math.max(0, node.rating ?? 0), media: mapAniListMedia(node.mediaRecommendation) });
+    }
+    return out;
+  }, signal);
 }
 
 /** Sezonluk / popüler listeler için kısayol. */
@@ -656,7 +706,7 @@ export interface AniListPopularCharacter {
 export async function fetchPopularCharacters(perPage = 8): Promise<AniListPopularCharacter[]> {
   const cacheKey = `characters:popular:${perPage}`;
 
-  return dedupe(cacheKey, async () => {
+  return dedupe(`anilist:${cacheKey}`, async () => {
     const cached = cache.get(cacheKey) as AniListPopularCharacter[] | null;
     if (cached) return cached;
 
@@ -734,11 +784,11 @@ export async function fetchPopularCharacters(perPage = 8): Promise<AniListPopula
  * Keşfet sayfasındaki "TRENDING NOW" bölümü budur — klasikler değildir.
  * Sezon, çağrıldığı tarihe göre dinamik hesaplanır.
  */
-export async function fetchSeasonalTrendingAnime(perPage = 12): Promise<MediaSearchResult> {
+export async function fetchSeasonalTrendingAnime(perPage = 12, signal?: AbortSignal): Promise<MediaSearchResult> {
   const season = getAnimeSeason();
   const cacheKey = `season-trending:${season.season}:${season.seasonYear}:${perPage}`;
 
-  return dedupe(cacheKey, async () => {
+  return dedupe(`anilist:${cacheKey}`, async () => {
     const cached = cache.get(cacheKey) as MediaSearchResult | null;
     if (cached) return cached;
 
@@ -767,5 +817,5 @@ export async function fetchSeasonalTrendingAnime(perPage = 12): Promise<MediaSea
 
     cache.set(cacheKey, result);
     return result;
-  });
+  }, signal);
 }
