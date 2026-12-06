@@ -2,7 +2,7 @@ import React, { useState, useMemo, useEffect, lazy, Suspense } from 'react';
 import { useAppStore } from '../context/AppStore';
 import { useToastStore } from '../store/useToastStore';
 import { Settings, Play, CheckCircle, Heart, Clock, BarChart3, Navigation as NavigationIcon, ChevronRight, LogOut, PieChart as PieChartIcon, Grid3X3, FileUp, Compass, Download, Trash2 } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { cn, getSafeImageUrl } from '../lib/utils';
 import { resolveAvatar } from '../lib/avatar';
 import { animeDetailPath } from '../lib/mediaLinks';
@@ -44,6 +44,7 @@ export const Profile = () => {
   const [isTasteModalOpen, setIsTasteModalOpen] = useState(false);
   const [targetProfile, setTargetProfile] = useState<Partial<UserProfile> | null>(null);
   const [targetWatchlist, setTargetWatchlist] = useState<WatchlistItem[]>([]);
+  const [targetProfileError, setTargetProfileError] = useState(false);
   const [loadingProfile, setLoadingProfile] = useState(false);
   const [deleteRequestPending, setDeleteRequestPending] = useState(false);
   const isNarrowScreen = useMediaQuery('(max-width: 639px)');
@@ -110,11 +111,17 @@ export const Profile = () => {
     if (!isOwnProfile && uid) {
       const fetchUserData = async () => {
         setLoadingProfile(true);
+        setTargetProfileError(false);
         try {
-          const docRef = doc(db, 'users', uid);
+          // G-01: başka profilin özel `users/{uid}` dokümanı artık kapalı;
+          // halka açık alanlar `usersPublic/{uid}` aynasından okunur. Ayna
+          // yoksa (eski hesap henüz aynalanmadıysa) gizemli izleyici
+          // görünür — alan uydurulmaz. Okuma hatasında dürüst hata durumu
+          // gösterilir; kendi profilin asla yerine konmaz.
+          const docRef = doc(db, 'usersPublic', uid);
           const docSnap = await getDoc(docRef);
           if (docSnap.exists()) {
-            setTargetProfile(docSnap.data() as UserProfile);
+            setTargetProfile(docSnap.data() as Partial<UserProfile>);
           } else {
              setTargetProfile({ name: t('mysterious_viewer'), handle: 'unknown', avatarSeed: '123' });
           }
@@ -126,6 +133,8 @@ export const Profile = () => {
           setTargetWatchlist(wlist.sort((a,b) => new Date(b.addedAt).getTime() - new Date(a.addedAt).getTime()));
         } catch (e) {
           console.error(e);
+          setTargetProfileError(true);
+          setTargetProfile({ name: t('mysterious_viewer'), handle: 'unknown', avatarSeed: '123' });
         } finally {
           setLoadingProfile(false);
         }
@@ -205,6 +214,11 @@ export const Profile = () => {
       {!currentUser && (
         <div className="bg-rose-500 border-4 border-black p-4 text-white font-black uppercase tracking-widest text-sm md:text-base flex items-center justify-between gap-4 neo-shadow-white">
           <p>{t('profile_offline_warning')}</p>
+        </div>
+      )}
+      {!isOwnProfile && targetProfileError && (
+        <div className="bg-rose-500 border-4 border-black p-4 text-white font-black uppercase tracking-widest text-sm md:text-base neo-shadow-white" role="alert">
+          <p>{t('data_load_error_title')} — {t('data_load_error_desc')}</p>
         </div>
       )}
       {/* Header Profile */}

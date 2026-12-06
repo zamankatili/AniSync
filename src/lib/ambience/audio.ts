@@ -1327,3 +1327,109 @@ export const getActiveBed = (): ActiveBedSnapshot | null =>
 useSoundStore.subscribe(() => {
   if (activeBed) syncBedLevel();
 });
+
+/* ── Martı prototipi (07 §7.4.6) ─────────────────────────────────────────── */
+
+export interface PlayGullPrototypeOptions {
+  /** Test dikişi; üretimde verilmez (`getSoundContext` kullanılır). */
+  context?: AudioContext | null;
+  /** Test dikişi; üretimde verilmez (`currentSfxLevel()` okunur). */
+  sfxLevel?: number;
+  /** Deterministik testler için; varsayılan `Math.random`. */
+  random?: () => number;
+}
+
+/** Prototip iç tepe kazancı; §7.4.6 üst sınırı (0,5) hiçbir koşulda aşılmaz. */
+export const GULL_PROTOTYPE_PEAK = 0.42;
+
+/**
+ * Martı çağrısı prototipi — **bağlantısızdır**: `ACCENT_BUILDERS`'a kayıtlı
+ * değildir, orkestratör/saat bu fonksiyonu çağırmaz ve uygulama içinde
+ * hiçbir yerden `playGullPrototype` çağrılmaz. Var olma nedeni 07 §7.4.6
+ * tarifini kulak testine hazır tutmaktır (§7.7.5 prototip kapısı: çoğunluk
+ * "martı" deyip "oyuncak/alarm" demezse ve yalnız uzak/alçak sürüm
+ * geçerse dalga sahnesine seyrek alt-vurgu olarak eklenebilir; geçemezse
+ * kullanılmaz).
+ *
+ * Tarif (§7.4.6): sawtooth 1350→780→1050 Hz (iki heceli iniş-çıkış) →
+ * formant bandpass (1100–1500 Hz, Q 1,2–1,8) → AM pürüzlülüğü (26–38 Hz
+ * LFO, %35 derinlik) → lowpass 900 Hz **[uzaklık — zorunlu]** → zarf
+ * (30 ms attack → 0,42 tepe → üstel sönüm) → StereoPanner (−0,4…+0,4).
+ * Genel ses kapalıysa veya context `running` değilse fail-closed: hiçbir
+ * düğüm kurulmaz.
+ */
+export const playGullPrototype = (opts: PlayGullPrototypeOptions = {}): boolean => {
+  const level = opts.sfxLevel ?? currentSfxLevel();
+  if (!(level > 0)) return false;
+
+  const audio = opts.context ?? getSoundContext();
+  if (!audio || audio.state !== 'running') return false;
+
+  const random = opts.random ?? Math.random;
+  const start = audio.currentTime + 0.05;
+
+  const master = audio.createGain();
+  master.gain.setValueAtTime(ACCENT_CEILING * level, start);
+  master.connect(ensureBus(audio).bus);
+
+  const panner = audio.createStereoPanner();
+  panner.pan.setValueAtTime(-0.4 + random() * 0.8, start);
+  panner.connect(master);
+
+  // Zarf: attack 30 ms → 0,42 tepe → ~0,55 sn üstel sönüm.
+  const envGain = audio.createGain();
+  envGain.gain.setValueAtTime(0.0001, start);
+  envGain.gain.exponentialRampToValueAtTime(GULL_PROTOTYPE_PEAK, start + 0.03);
+  envGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.58);
+  envGain.connect(panner);
+
+  // Uzaklık filtresi zorunlu: LP 900 Hz sabit (asla yakın sürüm çalınmaz).
+  const distanceLp = audio.createBiquadFilter();
+  distanceLp.type = 'lowpass';
+  distanceLp.frequency.setValueAtTime(900, start);
+  distanceLp.connect(envGain);
+
+  // AM pürüzlülüğü: 26–38 Hz LFO, %35 derinlik (0,65 taban ± 0,35).
+  const amGain = audio.createGain();
+  amGain.gain.setValueAtTime(0.65, start);
+  amGain.connect(distanceLp);
+  const amLfo = audio.createOscillator();
+  const amDepth = audio.createGain();
+  amLfo.type = 'sine';
+  amLfo.frequency.setValueAtTime(26 + random() * 12, start);
+  amDepth.gain.setValueAtTime(0.35, start);
+  amLfo.connect(amDepth);
+  amDepth.connect(amGain.gain);
+
+  // Formant bandpass: 1100–1500 Hz, Q 1,2–1,8.
+  const formant = audio.createBiquadFilter();
+  formant.type = 'bandpass';
+  formant.frequency.setValueAtTime(1100 + random() * 400, start);
+  formant.Q.setValueAtTime(1.2 + random() * 0.6, start);
+  formant.connect(amGain);
+
+  // Sawtooth taşıyıcı: iki heceli iniş-çıkış (±%5 çekiliş varyasyonu).
+  const factor = 0.95 + random() * 0.1;
+  const osc = audio.createOscillator();
+  osc.type = 'sawtooth';
+  osc.frequency.setValueAtTime(1350 * factor, start);
+  osc.frequency.exponentialRampToValueAtTime(780 * factor, start + 0.35);
+  osc.frequency.exponentialRampToValueAtTime(1050 * factor, start + 0.6);
+  osc.connect(formant);
+
+  osc.start(start);
+  osc.stop(start + 0.9);
+  amLfo.start(start);
+  amLfo.stop(start + 0.9);
+
+  // Vurgu disiplinine saygı: kayıtlı ses, `stopAmbientAudio` ile susar;
+  // yeni bir `playAccent` çağrısı da bu prototipi fade ile susturur.
+  const voice: Voice = { master, oscillators: [osc, amLfo], sources: [] };
+  activeVoices.add(voice);
+  later(1250, () => {
+    activeVoices.delete(voice);
+    disconnectVoice(voice);
+  });
+
+  return true;
+};

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'motion/react';
 import { ChevronRight, MessageSquare, Sparkles, Star, X } from 'lucide-react';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 import { localizeGenres } from '../lib/genreNames';

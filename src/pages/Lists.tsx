@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { Trophy, Plus, Star, Heart, Flame, LayoutList, Calendar, TrendingUp, Compass, Clapperboard, BookOpen } from 'lucide-react';
 import { useAnimeData } from '../hooks/useAnimeData';
 import { useInViewOnce } from '../hooks/useInViewOnce';

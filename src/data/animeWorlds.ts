@@ -346,9 +346,6 @@ export const localizeWorldDescription = (world: AnimeWorld, lang: Lang4): string
 export const getWorldById = (id: string): AnimeWorld | undefined =>
   ANIME_WORLDS.find(w => w.id === id);
 
-export const getWorldsByDangerLevel = (level: AnimeWorld['dangerLevel']): AnimeWorld[] =>
-  ANIME_WORLDS.filter(w => w.dangerLevel === level);
-
 export const WORLD_COLORS: Record<string, string> = {
   shonen_battle: 'rose',
   slice_of_life: 'emerald',

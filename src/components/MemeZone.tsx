@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { Loader2, Share2, Heart, ExternalLink, RefreshCw } from 'lucide-react';
 import { useAppStore } from '../context/AppStore';
 import { useToastStore } from '../store/useToastStore';

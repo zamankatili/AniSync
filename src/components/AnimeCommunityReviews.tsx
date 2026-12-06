@@ -2,7 +2,7 @@
 import { 
   Star, MessageSquare, ThumbsUp, Send, Sparkles, User, ShieldCheck, Clock, Award 
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { 
   collection, doc, onSnapshot, setDoc, query, orderBy, limit, updateDoc, increment, arrayUnion, arrayRemove
 } from 'firebase/firestore';

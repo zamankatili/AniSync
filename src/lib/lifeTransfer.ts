@@ -112,7 +112,6 @@ export function applyLifePayload(payload: LifeTransferPayload) {
   localStorage.setItem('als_saved_index', String(p.index ?? 0));
   localStorage.setItem('als_saved_choices', JSON.stringify(p.choices ?? {}));
   localStorage.setItem('als_saved_parallels', JSON.stringify(p.parallels ?? []));
-  localStorage.setItem('als_saved_schema', '2');
   localStorage.setItem('als_saved_phase', 'playing');
   if (p.worldId) localStorage.setItem('als_saved_world', p.worldId);
   if (p.regionId) localStorage.setItem('als_saved_region', p.regionId);

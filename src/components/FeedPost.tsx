@@ -3,7 +3,7 @@ import { ReportButton } from './ReportButton';
 import { useCurrentUser, useForumActions, useUserProfile } from '../hooks/useAppStoreSelectors';
 import { useToastStore } from '../store/useToastStore';
 import { MessageSquare, Heart, Share2, MoreHorizontal, Star, Globe, Loader2 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { cn, getSafeImageUrl, formatRelativeTime } from '../lib/utils';
 import { ForumPost } from '../types';
 import { useNavigate } from 'react-router-dom';

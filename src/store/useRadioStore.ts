@@ -56,7 +56,6 @@ interface RadioState {
   isMuted: boolean;
   currentStationIndex: number;
   isPlayerOpen: boolean;
-  isMiniMode: boolean;
   togglePlay: () => void;
   setStation: (index: number) => void;
   nextStation: () => void;
@@ -64,7 +63,6 @@ interface RadioState {
   setVolume: (val: number) => void;
   toggleMute: () => void;
   setPlayerOpen: (open: boolean) => void;
-  toggleMiniMode: () => void;
   setIsBuffering: (buffering: boolean) => void;
 }
 
@@ -79,7 +77,6 @@ export const useRadioStore = create<RadioState>((set, get) => {
     isMuted: false,
     currentStationIndex: savedStation < RADIO_STATIONS.length ? savedStation : 0,
     isPlayerOpen: false,
-    isMiniMode: true,
 
     togglePlay: () => {
       set((state) => ({ isPlaying: !state.isPlaying }));
@@ -114,7 +111,6 @@ export const useRadioStore = create<RadioState>((set, get) => {
     },
 
     setPlayerOpen: (open: boolean) => set({ isPlayerOpen: open }),
-    toggleMiniMode: () => set((state) => ({ isMiniMode: !state.isMiniMode })),
     setIsBuffering: (buffering: boolean) => set({ isBuffering: buffering })
   };
 });

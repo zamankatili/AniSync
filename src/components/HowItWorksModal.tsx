@@ -1,6 +1,6 @@
 ﻿import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'motion/react';
 import { BookOpen, Compass, Sparkles, Users, X, ChevronRight, ChevronLeft, ArrowUpRight } from 'lucide-react';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 import { useHowItWorksStore } from '../store/useHowItWorksStore';

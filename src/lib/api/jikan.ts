@@ -66,7 +66,7 @@ function mapImages(images?: JikanImageSet) {
   };
 }
 
-export function mapJikanMedia(item: JikanMedia, kind: MediaKind): UnifiedMedia {
+function mapJikanMedia(item: JikanMedia, kind: MediaKind): UnifiedMedia {
   const title = {
     romaji: item.title ?? undefined,
     english: item.title_english ?? undefined,

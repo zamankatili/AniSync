@@ -11,7 +11,7 @@ import {
   HelpCircle, Share2, Sparkles, Heart, Check, X, ChevronRight, 
   Music, Disc, ArrowRight, Zap, Award, Search, Radio
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { cn, getSafeImageUrl, handleImageError } from '../lib/utils';
 import { useNavigate } from 'react-router-dom';
 import { useAppTranslation } from '../hooks/useAppTranslation';

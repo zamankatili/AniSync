@@ -1,7 +1,7 @@
 import React from 'react';
 import { Anime } from '../types';
 import { Star, Plus, Check } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { useWatchlist, useWatchlistActions } from '../hooks/useAppStoreSelectors';
 import { useToastStore } from '../store/useToastStore';
 import { useNavigate } from 'react-router-dom';

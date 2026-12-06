@@ -24,11 +24,3 @@ export function formatRelativeTime(iso: string | undefined, lang = 'tr'): string
   if (abs < 86400 * 365) return rtf.format(Math.trunc(diffSeconds / (86400 * 30)), 'month');
   return rtf.format(Math.trunc(diffSeconds / (86400 * 365)), 'year');
 }
-
-/** ISO tarihini kullanıcı dilinde kısa biçime çevirir (kart altındaki "12 Kas 2026" vb.). */
-export function formatShortDate(iso: string | undefined, lang = 'tr'): string {
-  if (!iso) return '';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  return new Intl.DateTimeFormat(lang.slice(0, 2) || 'tr', { day: 'numeric', month: 'short', year: 'numeric' }).format(d);
-}

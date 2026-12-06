@@ -6,7 +6,7 @@ import {
   Sparkles, ChevronLeft, ChevronRight, Star, Bookmark, Check, 
   CheckCircle2, Flame, Layers 
 } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { cn, getSafeImageUrl } from '../lib/utils';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 import { useTasteProfile } from '../hooks/useTasteProfile';

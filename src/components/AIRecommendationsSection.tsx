@@ -3,7 +3,7 @@ import {
   Sparkles, RefreshCw, Star, Bookmark, Check, ChevronRight, 
   BrainCircuit, ThumbsUp, Zap, Loader2, Play
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { useAppStore } from '../context/AppStore';
 import { useToastStore } from '../store/useToastStore';
 import { useNavigate } from 'react-router-dom';

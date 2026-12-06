@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useAppStore } from '../context/AppStore';
 import { WatchStatus, Anime, UserNamedList } from '../types';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { 
   Star, 
   Trash2, 

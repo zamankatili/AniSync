@@ -93,7 +93,7 @@ export async function searchMedia(options: UnifiedSearchOptions): Promise<MediaS
   });
 }
 
-export interface ParsedUnifiedId {
+interface ParsedUnifiedId {
   source: UnifiedMedia['source'];
   kind?: MediaKind;
   sourceId: string;
@@ -102,7 +102,7 @@ export interface ParsedUnifiedId {
 /**
  * "anilist:154587", "jikan:anime:52991", "openlibrary:OL123W" gibi kimlikleri çözer.
  */
-export function parseUnifiedId(id: string): ParsedUnifiedId | null {
+function parseUnifiedId(id: string): ParsedUnifiedId | null {
   const [source, ...rest] = id.split(':');
   if (!source || rest.length === 0) return null;
 

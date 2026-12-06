@@ -1,5 +1,5 @@
 import React, { useRef, useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { X, FolderPlus, Check, Sparkles, Plus } from 'lucide-react';
 import { useAppStore } from '../context/AppStore';
 import { UserNamedList } from '../types';

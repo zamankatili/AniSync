@@ -5,7 +5,7 @@ import {
   Radio, Play, Pause, Volume2, VolumeX, SkipForward, SkipBack, 
   ChevronDown, ChevronUp, Music, Disc3, Sparkles, Loader2, X, Trophy 
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../lib/utils';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 
@@ -18,7 +18,6 @@ export const AnimeRadioPlayer: React.FC = () => {
     isMuted,
     currentStationIndex,
     isPlayerOpen,
-    isMiniMode,
     togglePlay,
     setStation,
     nextStation,
@@ -26,7 +25,6 @@ export const AnimeRadioPlayer: React.FC = () => {
     setVolume,
     toggleMute,
     setPlayerOpen,
-    toggleMiniMode,
     setIsBuffering
   } = useRadioStore();
   const { t } = useAppTranslation();

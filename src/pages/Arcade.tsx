@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { PageMeta } from '../components/PageMeta';
 import { ArrowLeft, BookOpen, Gamepad2, Grid2X2, Trophy } from 'lucide-react';
 import { useAppTranslation } from '../hooks/useAppTranslation';

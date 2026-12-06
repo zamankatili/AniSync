@@ -1,6 +1,6 @@
 import { create } from 'zustand';
-import { 
-  collection, doc, onSnapshot, updateDoc, addDoc, 
+import {
+  collection, doc, onSnapshot, updateDoc, addDoc, setDoc, deleteDoc,
   serverTimestamp, query, orderBy, limit
 } from 'firebase/firestore';
 import { db } from '../firebase';
@@ -42,11 +42,27 @@ function generateRoomCode(): string {
   return `ANM-${code}`;
 }
 
+/**
+ * Oda içi presence dokümanı (`watchPartyRooms/{id}/presence/{uid}`).
+ * `at` sunucu zamanı (epoch ms'e çevrilmiş hâliyle state'e taşınır);
+ * kural `at == request.time` zorlar.
+ */
+export interface WatchPartyPresence {
+  uid: string;
+  name: string;
+  at: number;
+}
+
+/** Kendi kalp atışımın aralığı; liste tazeliği bunun 3 katı pencereyle sayılır. */
+export const PRESENCE_HEARTBEAT_MS = 30_000;
+export const PRESENCE_FRESH_MS = 90_000;
+
 interface WatchPartyState {
   rooms: WatchPartyRoomData[];
   activeRoom: WatchPartyRoomData | null;
   messages: WatchPartyMessage[];
   reactions: FloatingReaction[];
+  presence: WatchPartyPresence[];
   isLoading: boolean;
   roomsError: boolean;
   userOffsetSeconds: number; // difference between local player and host time
@@ -72,11 +88,61 @@ function clampSyncTime(value: number): number {
   return Math.max(0, Math.min(86400, floored));
 }
 
+/** Misafir uid kurallarla yazamaz; presence da sessizce atlanır (dürüst UI). */
+function isGuestUid(uid: string): boolean {
+  return !uid || uid.startsWith('guest-');
+}
+
+/** Firestore Timestamp / sayı → epoch ms; tanınmayan değer 0 (bayat sayılır). */
+function presenceMillis(value: unknown): number {
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  const maybe = value as { toMillis?: unknown; seconds?: unknown } | null;
+  if (maybe && typeof maybe.toMillis === 'function') {
+    const ms = (maybe.toMillis as () => number)();
+    return Number.isFinite(ms) ? ms : 0;
+  }
+  if (maybe && typeof maybe.seconds === 'number' && Number.isFinite(maybe.seconds)) {
+    return maybe.seconds * 1000;
+  }
+  return 0;
+}
+
+let presenceTimer: ReturnType<typeof setInterval> | null = null;
+let presenceTarget: { roomId: string; uid: string } | null = null;
+
+function writePresence(roomId: string, uid: string, rawName: string): Promise<void> {
+  const name = (rawName.trim() || 'Anonim').slice(0, 80);
+  return setDoc(doc(db, 'watchPartyRooms', roomId, 'presence', uid), {
+    uid,
+    name,
+    at: serverTimestamp(),
+  }, { merge: true }).catch((err) => {
+    // Kurallar henüz yayınlanmadıysa/geçici hata varsa oda akışı bozulmaz;
+    // liste o sırada dürüstçe "bilinen katılımcılar" fallback'ine düşer.
+    console.warn('Watch party presence heartbeat failed:', err);
+  });
+}
+
+/** Heartbeat'i durdurur ve çıkışta presence dokümanını siler (idempotent). */
+function stopPresenceHeartbeat(): void {
+  if (presenceTimer !== null) {
+    clearInterval(presenceTimer);
+    presenceTimer = null;
+  }
+  const target = presenceTarget;
+  presenceTarget = null;
+  if (target) {
+    void deleteDoc(doc(db, 'watchPartyRooms', target.roomId, 'presence', target.uid))
+      .catch(() => undefined);
+  }
+}
+
 export const useWatchPartyStore = create<WatchPartyState>((set, get) => ({
   rooms: [],
   activeRoom: null,
   messages: [],
   reactions: [],
+  presence: [],
   isLoading: false,
   roomsError: false,
   userOffsetSeconds: 0,
@@ -114,7 +180,9 @@ export const useWatchPartyStore = create<WatchPartyState>((set, get) => ({
   },
 
   joinRoom: (roomId: string, user) => {
-    set({ isLoading: true, messages: [], reactions: [] });
+    set({ isLoading: true, messages: [], reactions: [], presence: [] });
+    // Önceki oturumun heartbeat'i kaldıysa temizle (çift interval yok).
+    stopPresenceHeartbeat();
 
     const roomDocRef = doc(db, 'watchPartyRooms', roomId);
 
@@ -162,15 +230,48 @@ export const useWatchPartyStore = create<WatchPartyState>((set, get) => ({
       console.warn('Reactions listener error:', err);
     });
 
+    // 5. Listen to presence (yalnız oda içi liste kullanır; lobide sayı yok)
+    const presenceCol = collection(db, 'watchPartyRooms', roomId, 'presence');
+    const unsubPresence = onSnapshot(presenceCol, (snap) => {
+      const list: WatchPartyPresence[] = [];
+      snap.forEach((d) => {
+        const data = d.data() as { uid?: unknown; name?: unknown; at?: unknown };
+        const uid = typeof data.uid === 'string' && data.uid ? data.uid : d.id;
+        list.push({
+          uid,
+          name: typeof data.name === 'string' && data.name ? data.name : uid,
+          at: presenceMillis(data.at),
+        });
+      });
+      set({ presence: list });
+    }, (err) => {
+      console.warn('Presence listener error:', err);
+      // Dinleyici kurulamazsa liste boş kalır; UI bilinen katılımcılara düşer.
+      set({ presence: [] });
+    });
+
+    // Kendi kalp atışım: girişte hemen + 30 sn'de bir. Misafir sessizce atlar.
+    if (!isGuestUid(user.uid)) {
+      presenceTarget = { roomId, uid: user.uid };
+      const displayName = user.displayName || 'Anonim';
+      void writePresence(roomId, user.uid, displayName);
+      presenceTimer = setInterval(() => {
+        void writePresence(roomId, user.uid, displayName);
+      }, PRESENCE_HEARTBEAT_MS);
+    }
+
     return () => {
       unsubRoom();
       unsubMsgs();
       unsubReact();
+      unsubPresence();
+      stopPresenceHeartbeat();
     };
   },
 
   leaveRoom: () => {
-    set({ activeRoom: null, messages: [], reactions: [] });
+    stopPresenceHeartbeat();
+    set({ activeRoom: null, messages: [], reactions: [], presence: [] });
   },
 
   createRoom: async (roomData, user) => {

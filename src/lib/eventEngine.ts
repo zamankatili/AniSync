@@ -2538,12 +2538,6 @@ function generateAchievements(
   return achievements;
 }
 
-// ─── Hayat Süresi Hesaplama ──────────────────────────────
-
-export function getLifeDurationMinutes(duration: '30min' | '1h' | '1.5h'): number {
-  return duration === '30min' ? 30 : duration === '1h' ? 60 : 90;
-}
-
 // ─── Evrene Sadakat (World Fidelity, Faz 4) ─────────────
 // Evrene özgü olayların, toplam olaylara oranı — evrenin "tadını" ne kadar verdiğini gösterir.
 const WORLD_SPECIFIC_ID_PREFIXES: Record<string, RegExp> = {
@@ -2564,10 +2558,6 @@ export function computeWorldFidelity(life: LifeResult): number {
   const total = Math.max(1, life.events.length);
   const hits = life.events.filter(e => pattern.test(e.id) && e.type !== 'death').length;
   return Math.round((hits / total) * 100);
-}
-
-export function getEventTimeline(life: LifeResult): { age: number; event: LifeEvent }[] {
-  return life.events.map(e => ({ age: e.age, event: e }));
 }
 
 // ─── Paylaşım Metni ──────────────────────────────────────

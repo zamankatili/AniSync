@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useAnimeData } from '../hooks/useAnimeData';
 import { PageMeta } from '../components/PageMeta';
 import { Anime } from '../types';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { Star, ArrowLeft, Loader2, PlayCircle, Plus, Check, ListVideo, Heart, Tv2, Sparkles } from 'lucide-react';
 import { useAppStore } from '../context/AppStore';
 import { useToastStore } from '../store/useToastStore';

@@ -743,7 +743,7 @@ export const FAN_LORE: FanLoreEntry[] = [
 
 export const LORE_CATEGORIES: LoreCategory[] = ['character', 'world', 'xianxia', 'series', 'industry'];
 
-export const getLoreCategories = (): LoreCategory[] => LORE_CATEGORIES;
+
 
 /** Bir kaydın dört dilde arama metni. */
 export const loreSearchText = (entry: FanLoreEntry): string =>

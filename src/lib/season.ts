@@ -44,10 +44,6 @@ export function getAnimeSeason(date: Date = new Date()): AnimeSeasonInfo {
   };
 }
 
-export function getSeasonSlug(date: Date = new Date()): AnimeSeasonInfo['slug'] {
-  return getAnimeSeason(date).slug;
-}
-
 /** Aktif dile göre sezon etiketi (ör. “Sonbahar 2026”, “Fall 2026”, “2026年秋”). */
 export function getAnimeSeasonLabel(lang: string | undefined, date: Date = new Date()): string {
   const info = getAnimeSeason(date);
@@ -63,34 +59,4 @@ export function getAnimeSeasonLabel(lang: string | undefined, date: Date = new D
   }
 }
 
-export interface DataEnvelope<T> {
-  items: T[];
-  source: string;
-  /** true → canlı kaynaktan geldi ve taze */
-  isLive: boolean;
-  /** true → önbellek/fallback/örnek veri; kullanıcıya rozetle gösterilir */
-  stale: boolean;
-  fetchedAt: string; // ISO
-  season: AnimeSeasonKey;
-  seasonYear: number;
-  seasonLabel: string;
-  reason?: string;
-}
 
-export function buildEnvelope<T>(
-  items: T[],
-  partial: Omit<DataEnvelope<T>, 'items' | 'fetchedAt' | 'season' | 'seasonYear' | 'seasonLabel'> & { fetchedAt?: string },
-): DataEnvelope<T> {
-  const seasonInfo = getAnimeSeason();
-  return {
-    items,
-    isLive: partial.isLive,
-    stale: partial.stale,
-    source: partial.source,
-    reason: partial.reason,
-    fetchedAt: partial.fetchedAt ?? new Date().toISOString(),
-    season: seasonInfo.season,
-    seasonYear: seasonInfo.seasonYear,
-    seasonLabel: seasonInfo.labelTR,
-  };
-}

@@ -6,7 +6,7 @@ import {
   Grid3X3, Download, Share2, Sparkles, RefreshCw, Plus, 
   Trash2, Search, Check, Copy, ExternalLink, Image as ImageIcon, Undo2 
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { cn, getSafeImageUrl } from '../lib/utils';
 import { Anime } from '../types';
 import { EXTENDED_RANDOM_CATALOG, FALLBACK_LISTS } from '../data/fallbackLists';

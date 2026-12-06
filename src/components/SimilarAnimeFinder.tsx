@@ -11,7 +11,7 @@ import { Sparkles, Search, Layers, Compass, CheckCircle2, ChevronRight, Bookmark
 import { getSafeImageUrl } from '../lib/utils';
 import { localizeGenres } from '../lib/genreNames';
 import { POPULAR_PRESET_TAGS, pickLocalized } from '../data/localizedContent';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { useNavigate } from 'react-router-dom';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 

@@ -8,7 +8,7 @@ import {
   ExternalLink, Sparkles, Filter, Play, CheckCircle2,
   Bell, BellRing, BellOff, CalendarCheck, Download, Volume2, Search, Grid, List
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { cn, getSafeImageUrl } from '../lib/utils';
 import { animeDetailPath } from '../lib/mediaLinks';
 import { useAppTranslation } from '../hooks/useAppTranslation';

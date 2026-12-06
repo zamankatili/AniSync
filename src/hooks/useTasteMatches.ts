@@ -16,9 +16,11 @@ export interface UseTasteMatchesResult {
 /**
  * Aynı zevk sinyaline sahip herkese açık profiller.
  *
- * Yalnızca `users/{uid}.favoriteGenres` alanında tek alanlı bir sorgu kullanır;
- * özel izleme listelerini okumaz, yüzde/tahmin üretmez, takip ilişkisi
- * uydurmaz. Eşleşmeyenler gizlenir; hata durumunda boş liste döner.
+ * Yalnızca halka açık `usersPublic/{uid}` aynasının `favoriteGenres`
+ * alanında tek alanlı bir sorgu kullanır (özel `users` dokümanı artık
+ * başkalarına kapalı — G-01); özel izleme listelerini okumaz,
+ * yüzde/tahmin üretmez, takip ilişkisi uydurmaz. Eşleşmeyenler gizlenir;
+ * hata durumunda boş liste döner.
  */
 export function useTasteMatches(): UseTasteMatchesResult {
   const { currentUser, authLoading } = useAppStore();
@@ -52,7 +54,7 @@ export function useTasteMatches(): UseTasteMatchesResult {
     setError(false);
 
     const q = query(
-      collection(db, 'users'),
+      collection(db, 'usersPublic'),
       where('favoriteGenres', 'array-contains-any', queryGenres),
       limit(30),
     );

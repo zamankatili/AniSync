@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { X, Terminal, Trash2, CheckCircle2, Copy, Wifi, WifiOff, AlertTriangle, Image as ImageIcon, Zap } from 'lucide-react';
 import { useErrorStore } from '../store/useErrorStore';
 import { useToastStore } from '../store/useToastStore';

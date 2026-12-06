@@ -103,16 +103,64 @@ service cloud.firestore {
       allow create: if isSignedIn()
         && request.resource.data.keys().hasOnly(['userId', 'userName', 'contact', 'type', 'status', 'createdAt'])
         && request.resource.data.userId == request.auth.uid
+        // contact/userName tip+boyut sınırlı (G-10): dürüst istemci kendi
+        // e-postasını yazar; eşitlik kuralda zorlanmaz (Apple/anonim e-posta
+        // senaryoları kırmamak için) — kalan güven: admin talebi işlerken
+        // `users/{userId}` dokümanıyla karşılaştırmalı.
+        && request.resource.data.contact is string
+        && request.resource.data.contact.size() <= 254
+        && (!request.resource.data.keys().hasAny(['userName'])
+            || (request.resource.data.userName is string && request.resource.data.userName.size() <= 200))
         && request.resource.data.type in ['export', 'delete']
         && request.resource.data.status == 'pending'
         && request.resource.data.createdAt == request.time;
       allow update, delete: if isAdmin();
     }
 
+    // ─── Halka açık profil aynası (G-01) ──────────────────────
+    // `users/{uid}` özel dokümandır: yalnız sahibi ve admin/moderatör okur
+    // (aşağıda). Herkese açık yüzeyler (XP liderliği, çevrimiçi üyeler,
+    // zevk eşleşmeleri, başka kullanıcı profili) yalnız bu aynayı okur.
+    // Ayna yalnız açık olması amaçlanan alanları taşır: görünen ad,
+    // kullanıcı adı (kullanıcının profil formunda kaydettiği değer;
+    // giriş senkronu e-posta önekini aynaya ASLA yazmaz), avatar,
+    // bio, favori türler, XP toplamı ve presence gösterimi için kaba
+    // 5 dakikalık aktivite kovası + gün anahtarı. Tam `lastSeen`
+    // zaman damgası, e-posta, `role` ve ban alanları aynaya giremez.
+    function isValidPublicProfile(data) {
+      return data.keys().hasOnly(['name', 'handle', 'photoURL', 'avatarSeed', 'bio', 'favoriteGenres', 'xpTotal', 'activeBucket', 'activeDay'])
+        && (!data.keys().hasAny(['name'])
+            || (data.name is string && data.name.size() >= 1 && data.name.size() <= 80))
+        && (!data.keys().hasAny(['handle'])
+            || (data.handle is string && data.handle.size() >= 1 && data.handle.size() <= 60
+                && data.handle.matches('^[a-zA-Z0-9_]+$')))
+        && (!data.keys().hasAny(['photoURL'])
+            || data.photoURL == null
+            || (data.photoURL is string && data.photoURL.size() <= 2048))
+        && (!data.keys().hasAny(['avatarSeed'])
+            || (data.avatarSeed is string && data.avatarSeed.size() <= 2048))
+        && (!data.keys().hasAny(['bio'])
+            || (data.bio is string && data.bio.size() <= 500))
+        && (!data.keys().hasAny(['favoriteGenres'])
+            || (data.favoriteGenres is list && data.favoriteGenres.size() <= 30))
+        && (!data.keys().hasAny(['xpTotal'])
+            || (data.xpTotal is int && data.xpTotal >= 0 && data.xpTotal <= 10000000))
+        // Kova: sunucu zamanından 1 saate kadar ileride olabilir (istemci
+        // saat kayması payı); istemci tarafı gelecek kovayı göstermez.
+        && (!data.keys().hasAny(['activeBucket'])
+            || (data.activeBucket is int && data.activeBucket >= 0
+                && data.activeBucket <= request.time.toMillis() / 300000 + 12))
+        && (!data.keys().hasAny(['activeDay'])
+            || (data.activeDay is string && data.activeDay.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')));
+    }
+
     // ─── Kullanıcı profili ────────────────────────────────────
     // ÖNEMLİ: hiçbir kullanıcı kendi `role`/`banUntil`/`banReason` alanını yazamaz.
     // Admin, ban (banUntil/banReason) alanlarını değiştirebilir; `role` sadece admin-only admin.
     match /users/{uid} {
+      // FAZLI YAYIN (ara sürüm): aynalar istemci güncellemesiyle dolarken
+      // okuma geçici olarak açık; istemci yayına çıktıktan sonra salt-okunur
+      // daraltma (sahip+admin) ayrı kuralla uygulanır. Bkz. docs/system-analysis/02.
       allow read: if true;
       // Oluşturma: rol/ban alanları yok sayılır (yetki yükseltme koruması)
       allow create: if isSignedIn() && request.auth.uid == uid
@@ -140,27 +188,95 @@ service cloud.firestore {
       }
     }
 
+    // Halka açık ayna: herkes okur; yalnız sahibi (şemalı) yazar; silme admin-only.
+    match /usersPublic/{uid} {
+      allow read: if true;
+      allow create, update: if canWrite() && request.auth.uid == uid
+        && isValidPublicProfile(request.resource.data);
+      allow delete: if isAdminOnly();
+    }
+
     // ─── Anketler: içerik admin tarafında yayınlanır; oy sayacı +1/oy yazımı imzalı herkese açık ───
+    // G-02: kural dili harita değerleri üzerinde döngü kuramaz; bu yüzden
+    // "tüm değerler int/aralıkta" denetimi bütün harita için ifade edilemez.
+    // İfade edilebilen en sıkı biçim: değişen anahtar TAM BİR tane olmalı ve
+    // yeni değeri eski +1 (int, 0..1e6 tavanlı) olmalıdır. Dürüst istemci
+    // tek transaction'da `votes.{optionId}` üzerine increment(1) yazar; bu
+    // kural o yazımla bire bir uyumludur.
+    // KALAN GÜVEN VARSAYIMI: aynı kullanıcı transaction dışı tekrar tekrar
+    // +1 yazabilir (`votes/{uid}` oy kaydının varlığı bu kuralda sayaç
+    // güncellemesine bağlanamaz; transaction içi yazımda get() ön-hâli
+    // görür). Tek-oy bütünlüğü dürüst istemcide transaction ile sağlanır;
+    // tam güvence sunucu tarafı (Admin SDK) gerektirir.
+    // Kural dili döngü kuramadığı ve affectedKeys kümesi indexlenemediği için
+    // değişen anahtar keys() listesinde 8 indeksle taranır: her indeks ya
+    // değişmemiş ya da tam +1 (int, sınırlı) olmalı ve toplamda tam bir
+    // anahtar değişmiş olmalı. 8'den çok seçeneği olan anket fail-closed
+    // reddedilir (uygulamadaki anketlerin tamamı 4 seçenekli). Tam +1'in
+    // tekrar tekrar yazılması yine de mümkün — kalan güven varsayımı yukarıda.
+    // Not: bu motorda map.get(key, default) iki argüman ister.
+    function isVoteStepAt(newVotes, oldVotes, i) {
+      return i >= newVotes.keys().size()
+        || newVotes.get(newVotes.keys()[i], -1) == oldVotes.get(newVotes.keys()[i], -1)
+        || (newVotes.get(newVotes.keys()[i], -1) is int
+            && newVotes.get(newVotes.keys()[i], -1) >= 0
+            && newVotes.get(newVotes.keys()[i], -1) <= 1000000
+            && newVotes.get(newVotes.keys()[i], -1) == oldVotes.get(newVotes.keys()[i], -1) + 1);
+    }
+    function isSingleVoteIncrement(oldVotes, newVotes) {
+      return newVotes.keys().size() <= 8
+        && newVotes.diff(oldVotes).affectedKeys().size() == 1
+        && isVoteStepAt(newVotes, oldVotes, 0)
+        && isVoteStepAt(newVotes, oldVotes, 1)
+        && isVoteStepAt(newVotes, oldVotes, 2)
+        && isVoteStepAt(newVotes, oldVotes, 3)
+        && isVoteStepAt(newVotes, oldVotes, 4)
+        && isVoteStepAt(newVotes, oldVotes, 5)
+        && isVoteStepAt(newVotes, oldVotes, 6)
+        && isVoteStepAt(newVotes, oldVotes, 7);
+    }
+
     match /polls/{id} {
       allow read: if true;
       allow create, delete: if isAdminOnly();
       // Sayaç güncellemesi: yalnız `votes` haritası; mevcut seçenek anahtarları korunur,
-      // yeni anahtar eklenemez/çıkarılamaz. (Tek oy kuralı istemci transaction'ı + votes/{uid} ile.)
-      allow update: if isAdminOnly()
-        || (isSignedIn()
+      // yeni anahtar eklenemez/çıkarılamaz ve değişen tek anahtar tam +1 artar (G-02).
+      allow update: if (isSignedIn()
             && affectedKeys().hasOnly(['votes'])
             && request.resource.data.votes is map
             && request.resource.data.votes.keys().hasAll(resource.data.votes.keys())
-            && request.resource.data.votes.keys().hasOnly(resource.data.votes.keys()));
+            && request.resource.data.votes.keys().hasOnly(resource.data.votes.keys())
+            && isSingleVoteIncrement(resource.data.votes, request.resource.data.votes))
+        || isAdminOnly();
 
       match /votes/{uid} {
         allow read: if true;
         allow create, update: if isSignedIn() && request.auth.uid == uid
-          && request.resource.data.optionId is string;
+          && request.resource.data.keys().hasOnly(['optionId', 'timestamp'])
+          && request.resource.data.optionId is string
+          && request.resource.data.optionId.size() >= 1
+          && request.resource.data.optionId.size() <= 64
+          && (!request.resource.data.keys().hasAny(['timestamp'])
+              || (request.resource.data.timestamp is string && request.resource.data.timestamp.size() <= 32));
         allow delete: if isAdmin();
       }
     }
-    match /suggestedPolls/{id} { allow read: if isAdmin(); allow create: if canWrite(); allow update, delete: if isAdmin(); }
+    // İstemci payload'ı (DailyPollModal): question/userId/authorName/createdAt/status.
+    match /suggestedPolls/{id} {
+      allow read: if isAdmin();
+      allow create: if canWrite()
+        && request.resource.data.keys().hasOnly(['question', 'userId', 'authorName', 'createdAt', 'status'])
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.question is string
+        && request.resource.data.question.size() >= 1
+        && request.resource.data.question.size() <= 150
+        && request.resource.data.authorName is string
+        && request.resource.data.authorName.size() <= 160
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt is string
+        && request.resource.data.createdAt.size() <= 32;
+      allow update, delete: if isAdmin();
+    }
 
     // ─── Forum: yazar veya moderatör/admin ─────────────────────
     match /forumPosts/{id} {
@@ -209,25 +325,68 @@ service cloud.firestore {
 
     // ─── Anime yorumları ───────────────────────────────────────
     // Yıldız puanları: `animeRatings/{animeId}` özet + `ratings/{uid}` tek oy.
-    // Özet dokümanı istemci transaction ile günceller; değerler aralık dışına çıkamaz.
+    // G-03: özet istemci transaction'ı ile oy kaydıyla birlikte yazılır.
+    // Kurallar transaction'ın ön-hâlini görür: oy kaydı yoksa yeni oy
+    // (total tam +1, sum artışı 1..5), varsa oy değişimi (total aynı,
+    // sum delta eski puana göre yeni puan ∈ 1..5 aralığında). Ortalama,
+    // sum/total ile ±0.01 içinde tutarlı olmak zorunda — özet tek başına
+    // zehirlenemez. Eski kayıtta sumRatings yoksa ön sum, ortalama×total'den
+    // türetilir (istemcideki geriye dönük hesapla aynı).
+    // KALAN GÜVEN VARSAYIMI: özeti oy kaydını yazmadan tek başına güncelleyen
+    // saldırgan her yazımda total'i +1, sum'u en fazla +5 artırabilir
+    // (rating dokümanı hiç oluşmadığı için her yazım "yeni oy" görünür).
+    // Kural adımı yavaşlatır ama durdurmaz; tam bağlama sunucu tarafı
+    // transaction'ı/Admin SDK ister.
+    function absDiff(a, b) {
+      return (a - b) >= 0 ? (a - b) : (b - a);
+    }
+    function isValidRatingSummary(data) {
+      return data.keys().hasOnly(['averageRating', 'totalRatings', 'sumRatings'])
+        && data.averageRating is number && data.averageRating >= 0 && data.averageRating <= 5
+        && data.totalRatings is int && data.totalRatings >= 0 && data.totalRatings <= 100000000
+        && data.sumRatings is number && data.sumRatings >= 0
+        && data.sumRatings <= 5 * data.totalRatings
+        && (data.totalRatings == 0
+            ? (data.averageRating == 0 && data.sumRatings == 0)
+            : absDiff(data.averageRating, data.sumRatings * 1.0 / data.totalRatings) <= 0.01);
+    }
+    function isConsistentRatingUpdate(newData, oldData, hasOldRating, oldRating) {
+      return hasOldRating
+        ? (newData.totalRatings == oldData.totalRatings
+           && newData.sumRatings - oldData.get('sumRatings', oldData.averageRating * oldData.totalRatings) >= 1 - oldRating
+           && newData.sumRatings - oldData.get('sumRatings', oldData.averageRating * oldData.totalRatings) <= 5 - oldRating)
+        : (newData.totalRatings == oldData.totalRatings + 1
+           && newData.sumRatings - oldData.get('sumRatings', oldData.averageRating * oldData.totalRatings) >= 1
+           && newData.sumRatings - oldData.get('sumRatings', oldData.averageRating * oldData.totalRatings) <= 5);
+    }
     match /animeRatings/{animeId} {
       allow read: if true;
-      allow create, update: if canWrite()
-        && request.resource.data.keys().hasOnly(['averageRating', 'totalRatings', 'sumRatings'])
-        && request.resource.data.averageRating is number
-        && request.resource.data.averageRating >= 0
-        && request.resource.data.averageRating <= 5
-        && request.resource.data.totalRatings is int
-        && request.resource.data.totalRatings >= 0
-        && (!request.resource.data.keys().hasAny(['sumRatings']) || request.resource.data.sumRatings is number);
+      // İlk oy: istemci transaction'ı dokümanı total=1, sum=puanın (1..5) ile oluşturur.
+      allow create: if canWrite()
+        && isValidRatingSummary(request.resource.data)
+        && request.resource.data.totalRatings == 1
+        && request.resource.data.sumRatings >= 1
+        && request.resource.data.sumRatings <= 5;
+      allow update: if canWrite()
+        && isValidRatingSummary(request.resource.data)
+        && isConsistentRatingUpdate(
+             request.resource.data, resource.data,
+             exists(/databases/$(database)/documents/animeRatings/$(animeId)/ratings/$(request.auth.uid)),
+             exists(/databases/$(database)/documents/animeRatings/$(animeId)/ratings/$(request.auth.uid))
+               ? get(/databases/$(database)/documents/animeRatings/$(animeId)/ratings/$(request.auth.uid)).data.rating
+               : 0);
+      allow create, update: if isAdminOnly();
       allow delete: if isAdminOnly();
 
       match /ratings/{uid} {
         allow read: if true;
         allow create, update: if canWrite() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['rating', 'updatedAt'])
           && request.resource.data.rating is int
           && request.resource.data.rating >= 1
-          && request.resource.data.rating <= 5;
+          && request.resource.data.rating <= 5
+          && (!request.resource.data.keys().hasAny(['updatedAt'])
+              || (request.resource.data.updatedAt is string && request.resource.data.updatedAt.size() <= 32));
         allow delete: if isAdmin() || (isSignedIn() && request.auth.uid == uid);
       }
     }
@@ -480,6 +639,25 @@ service cloud.firestore {
           && request.resource.data.uid == request.auth.uid
           && request.resource.data.serverTime == request.time;
         allow delete: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      }
+      // Presence kalp atışı: yalnız kendi dokümanına, sunucu zamanıyla yazılır.
+      // Misafir (guest-) uid'leri imzalı olmadığından zaten yazamaz; istemci
+      // de sessizce atlar. Okuma oda gizliliğine bağlı (messages deseni
+      // aynen); silme sahibi/admin — çıkışta istemci dokümanı siler.
+      match /presence/{uid} {
+        allow read: if get(/databases/$(database)/documents/watchPartyRooms/$(id)).data.get('isPrivate', false) != true
+          || isAdmin()
+          || (isSignedIn() && get(/databases/$(database)/documents/watchPartyRooms/$(id)).data.hostId == request.auth.uid);
+        allow create, update: if canWrite()
+          && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'at'])
+          && request.resource.data.uid == uid
+          && request.resource.data.name is string
+          && request.resource.data.name.size() >= 1
+          && request.resource.data.name.size() <= 80
+          && request.resource.data.at == request.time;
+        allow delete: if isAdmin()
+          || (isSignedIn() && request.auth.uid == uid);
       }
     }
 

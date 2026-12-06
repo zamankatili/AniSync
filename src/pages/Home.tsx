@@ -6,7 +6,7 @@ import {
   Activity, Music, ChevronRight, Tv2, Newspaper, BookOpen,
 } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../lib/utils';
 import { unifiedDetailPath } from '../lib/mediaLinks';
 import { resolveAvatar } from '../lib/avatar';

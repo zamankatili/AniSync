@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { X, Search, Plus, Trash2 } from 'lucide-react';
 import { useAppStore } from '../context/AppStore';
 import { db } from '../firebase';

@@ -1,14 +1,23 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAppTranslation } from '../hooks/useAppTranslation';
+import { withdrawAnalyticsConsent } from '../lib/analytics';
 import { SiteVisitCounter } from './SiteVisitCounter';
 
 /**
  * Tüm sayfaların altında görünen yasal/veri kaynağı şeridi.
  * Bağlantılar SPA içinde kalır; dış kaynaklar yeni sekmede açılır.
+ * "Gizlilik tercihleri" GA4 rızasını geri çeker (saklanan anahtar
+ * silinir, oturum `denied` olur) — bkz. `withdrawAnalyticsConsent`.
  */
 export const Footer: React.FC = () => {
   const { t } = useAppTranslation();
+  const [consentWithdrawn, setConsentWithdrawn] = useState(false);
+
+  const handleWithdrawConsent = () => {
+    withdrawAnalyticsConsent();
+    setConsentWithdrawn(true);
+  };
 
   return (
     <footer className="mt-10 border-t-2 border-white/20 pt-6 pb-2 text-neutral-500">
@@ -23,6 +32,14 @@ export const Footer: React.FC = () => {
           <Link to="/guidelines" className="inline-flex min-h-[44px] items-center hover:text-white transition-colors">
             {t('guidelines')}
           </Link>
+          <button
+            type="button"
+            onClick={handleWithdrawConsent}
+            aria-pressed={consentWithdrawn}
+            className="inline-flex min-h-[44px] items-center cursor-pointer hover:text-white transition-colors"
+          >
+            {consentWithdrawn ? t('fin_consent_withdrawn') : t('fin_privacy_preferences')}
+          </button>
         </nav>
 
         <p className="text-[11px] font-bold uppercase tracking-wider leading-relaxed md:text-right max-w-xl">

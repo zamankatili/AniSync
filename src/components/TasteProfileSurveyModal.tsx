@@ -3,7 +3,7 @@ import {
   Sparkles, Compass, Check, ArrowRight, ArrowLeft, X, 
   Brain, Shield, Flame, Heart, Zap, Award, Film, Bookmark 
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { useAppStore } from '../context/AppStore';
 import { useToastStore } from '../store/useToastStore';
 import { cn } from '../lib/utils';

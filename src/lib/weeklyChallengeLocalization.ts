@@ -141,7 +141,6 @@ const DAY_TEXTS: Record<string, DayText> = {
 };
 
 export const localizeDayName = (id: string, fallback: string) => pickLocalized(DAY_TEXTS[id]?.name, fallback);
-export const localizeDayShortName = (id: string, fallback: string) => pickLocalized(DAY_TEXTS[id]?.shortName, fallback);
 export const localizeDayTheme = (id: string, fallback: string) => pickLocalized(DAY_TEXTS[id]?.theme, fallback);
 export const localizeDayCategory = (id: string, fallback: string) => pickLocalized(DAY_TEXTS[id]?.category, fallback);
 export const localizeDayBadge = (id: string, fallback: string) => pickLocalized(DAY_TEXTS[id]?.badge, fallback);

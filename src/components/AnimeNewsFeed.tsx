@@ -3,7 +3,7 @@ import {
   Newspaper, RefreshCw, ExternalLink, Sparkles, Search, 
   Flame, Clock, ChevronRight, Share2, Bookmark, Check, Loader2, Globe
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { useToastStore } from '../store/useToastStore';
 import { cn, getSafeImageUrl } from '../lib/utils';
 import { fetchLiveNews, AnimeNewsItem } from '../lib/newsService';

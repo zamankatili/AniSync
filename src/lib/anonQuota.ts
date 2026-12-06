@@ -116,20 +116,5 @@ export function removeAnonMessage(
   }
 }
 
-/** Sadece UI render tepki ketleyicisi: bayatları temizler. */
-export function purgeAnonMessages(
-  storage: Pick<Storage, 'getItem' | 'setItem'> = localStorage,
-  now: number = Date.now(),
-): void {
-  try {
-    const raw = storage.getItem(MESSAGES_KEY);
-    if (!raw) return;
-    const all = JSON.parse(raw) as AnonLocalMessage[];
-    if (!Array.isArray(all)) return;
-    const fresh = all.filter((m) => now - Number(m.createdAt) < MESSAGE_TTL_MS);
-    if (fresh.length !== all.length) storage.setItem(MESSAGES_KEY, JSON.stringify(fresh));
-  } catch {
-    /* yoksay */
-  }
-}
+
 

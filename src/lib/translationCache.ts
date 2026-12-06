@@ -40,13 +40,4 @@ export function setCachedTranslation(text: string, targetLang: string, translati
   }
 }
 
-/** Test / temizlik için tüm çeviri kayıtlarını siler. */
-export function clearTranslationCache(): void {
-  try {
-    Object.keys(localStorage)
-      .filter((key) => key.startsWith(PREFIX))
-      .forEach((key) => localStorage.removeItem(key));
-  } catch {
-    // yoksay
-  }
-}
+

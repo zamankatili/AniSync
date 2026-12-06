@@ -132,6 +132,34 @@ export function initAnalytics(): void {
 }
 
 /**
+ * Rızayı geri çeker (footer'daki "Gizlilik tercihleri" düğmesi bunu çağırır).
+ *
+ * Saklanan rıza anahtarı silinir; oturum boyunca bellek içi geçersiz kılma
+ * `denied` olur (bu oturumda hiçbir olay gönderilmez) ve gtag yüklüyse
+ * consent `update` ile `denied`'a çekilir. Anahtar silindiği için bir
+ * sonraki yüklemede rıza bandı yeniden sorar — kullanıcı orada tekrar
+ * reddedebilir. Yüklü script'in kaldırılması tarayıcı tarafında garanti
+ * değildir; güvence, gönderim kapıları + consent update'idir.
+ */
+export function withdrawAnalyticsConsent(): void {
+  consentOverride = 'denied';
+  const storage = safeStorage();
+  try {
+    storage?.removeItem(ANALYTICS_CONSENT_KEY);
+  } catch {
+    // Depolama engelliyse bellek içi denied bu oturumu korur.
+  }
+  if (typeof window !== 'undefined' && window.gtag) {
+    window.gtag('consent', 'update', {
+      ad_storage: 'denied',
+      ad_user_data: 'denied',
+      ad_personalization: 'denied',
+      analytics_storage: 'denied',
+    });
+  }
+}
+
+/**
  * Analiz için yolu sadeleştirir: query/hash atılır, kimlik segmentleri
  * `:id` olur. Örn. `/anime/16498?x=1` → `/anime/:id`.
  */

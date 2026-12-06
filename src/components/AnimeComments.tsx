@@ -7,7 +7,7 @@ import { Loader2, MessageSquare, Send, Trash2, RefreshCw, AlertTriangle } from '
 import { useToastStore } from '../store/useToastStore';
 import { formatRelativeTime, toDateSafe } from '../lib/utils';
 import { resolveAvatar, getDefaultAvatar } from '../lib/avatar';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { ReportButton } from './ReportButton';
 
 interface AnimeComment {

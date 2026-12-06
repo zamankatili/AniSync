@@ -37,13 +37,23 @@ export async function fetchRemoteXp(uid: string): Promise<RemoteXp | null> {
 
 export async function pushRemoteXp(uid: string, snapshot: RemoteXp): Promise<boolean> {
   try {
+    const xpTotal = Math.max(0, Math.floor(snapshot.totalXp));
     // merge: true — kullanıcı belgesi yoksa alanları oluşturur, diğer alanlara dokunmaz.
     await setDoc(doc(db, 'users', uid), {
-      xpTotal: Math.max(0, Math.floor(snapshot.totalXp)),
+      xpTotal,
       xpStreak: Math.max(0, Math.floor(snapshot.streak)),
       xpBestStreak: Math.max(0, Math.floor(snapshot.bestStreak)),
       xpUpdatedAt: Date.now(),
     }, { merge: true });
+    // Halka açık ayna: liderlik tablosu yalnız `usersPublic.xpTotal` okur
+    // (özel `users` dokümanı başkalarına kapalı — G-01). Ayna yazılamazsa
+    // asıl kayıt yine de başarılı sayılır; tablo bir sonraki senkrona dek
+    // bayat kalır, konsola dürüstçe düşülür.
+    try {
+      await setDoc(doc(db, 'usersPublic', uid), { xpTotal }, { merge: true });
+    } catch (mirrorError) {
+      console.warn('[xpSync] public XP aynası yazılamadı', mirrorError);
+    }
     return true;
   } catch (error) {
     console.warn('[xpSync] uzak XP yazılamadı', error);
@@ -58,11 +68,11 @@ export interface LeaderboardRow {
   xpTotal: number;
 }
 
-/** En yüksek xpTotal'e sahip kullanıcılar. Alanı olmayan kullanıcılar döner listede yer almaz. */
+/** En yüksek xpTotal'e sahip kullanıcılar. Halka açık aynadan okur; aynası/alanı olmayan kullanıcı listede yer almaz. */
 export async function fetchXpLeaderboard(count = 10): Promise<LeaderboardRow[]> {
   try {
     const leaderboardQuery = query(
-      collection(db, 'users'),
+      collection(db, 'usersPublic'),
       orderBy('xpTotal', 'desc'),
       limit(Math.max(1, Math.min(50, count))),
     );

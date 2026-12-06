@@ -1,7 +1,7 @@
 import React from 'react';
 import { useToastStore } from '../store/useToastStore';
 import { useAppTranslation } from '../hooks/useAppTranslation';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { CheckCircle2, XCircle, Info, X } from 'lucide-react';
 import { cn } from '../lib/utils';
 

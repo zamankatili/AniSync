@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  PRESENCE_BUCKET_MS,
   PRESENCE_WINDOW_MS,
   filterOnlineMembers,
+  formatLocalDayKey,
   getLocalDayStart,
+  getPresenceBucket,
   mapPresenceDoc,
+  mapPresencePublicDoc,
   readPresenceMillis,
   type OnlineMember,
 } from './presence';
@@ -59,6 +63,24 @@ describe('presence helpers', () => {
     const lateEvening = new Date(2026, 10, 24, 23, 45, 30);
     expect(getLocalDayStart(lateEvening)).toBe(new Date(2026, 10, 24).getTime());
     expect(getLocalDayStart(lateEvening)).toBeLessThan(lateEvening.getTime());
+  });
+
+  it('maps public mirror buckets without exposing exact lastSeen', () => {
+    const currentBucket = getPresenceBucket(NOW);
+    const member = mapPresencePublicDoc('u1', { activeBucket: currentBucket, name: ' Mina ', handle: 'mina' }, NOW);
+    expect(member?.name).toBe('Mina');
+    expect(member?.lastSeen).toBe((currentBucket + 1) * PRESENCE_BUCKET_MS);
+    // Önceki kova da pencere içindedir; iki kovadan eski ve gelecek kova reddedilir.
+    expect(mapPresencePublicDoc('u1', { activeBucket: currentBucket - 1 }, NOW)).not.toBeNull();
+    expect(mapPresencePublicDoc('u1', { activeBucket: currentBucket - 2 }, NOW)).toBeNull();
+    expect(mapPresencePublicDoc('u1', { activeBucket: currentBucket + 1 }, NOW)).toBeNull();
+    expect(mapPresencePublicDoc('u1', {}, NOW)).toBeNull();
+    expect(mapPresencePublicDoc('u1', null, NOW)).toBeNull();
+  });
+
+  it('formats the local day key used by the active-today count', () => {
+    expect(formatLocalDayKey(new Date(2026, 0, 5, 9, 30))).toBe('2026-01-05');
+    expect(formatLocalDayKey(new Date(2026, 11, 31, 23, 59))).toBe('2026-12-31');
   });
 
   it('drops stale members while preserving recency order', () => {

@@ -90,7 +90,7 @@ export const THEME_CONFIGS: Record<TimeThemeId, ThemeConfig> = {
   }
 };
 
-export const getAutoThemeByHour = (hour: number): TimeThemeId => {
+const getAutoThemeByHour = (hour: number): TimeThemeId => {
   if (hour >= 6 && hour < 12) return 'dawn';
   if (hour >= 12 && hour < 18) return 'noon';
   if (hour >= 18 && hour < 22) return 'twilight';

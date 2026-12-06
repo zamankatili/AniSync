@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { PageMeta } from '../components/PageMeta';
 import { 
   Flame, Trophy, CheckCircle2, Award, Sparkles, Share2, RotateCcw, 

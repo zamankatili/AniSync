@@ -2,10 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   ACCENT_CEILING,
   BED_CEILING,
+  GULL_PROTOTYPE_PEAK,
   createNoiseBuffer,
   getActiveBed,
   isBedPlaying,
   playAccent,
+  playGullPrototype,
   playAmbientAccent,
   setBedIntensity,
   startBed,
@@ -730,5 +732,98 @@ describe('dikişsiz tamponlar (07 §7.3.2)', () => {
         }
       }
     }
+  });
+});
+
+describe('martı prototipi (07 §7.4.6, bağlantısız)', () => {
+  it('genel ses kapalıyken hiçbir düğüm kurmaz (fail-closed)', () => {
+    expect(playGullPrototype({ context: asCtx(ctx), sfxLevel: 0, random: seeded(91) })).toBe(false);
+    expect(ctx.oscillators).toHaveLength(0);
+    expect(ctx.gains).toHaveLength(0);
+    expect(ctx.filters).toHaveLength(0);
+  });
+
+  it('sawtooth alçalan zarf + formant BP + AM pürüzü + LP 900 uzaklık grafiğini kurar', () => {
+    expect(playGullPrototype({ context: asCtx(ctx), sfxLevel: 0.5, random: seeded(92) })).toBe(true);
+
+    // Taşıyıcı: sawtooth, frekans zarfı yüksek → alçak → orta (1350→780→1050 civarı).
+    const saw = ctx.oscillators.find((o) => o.type === 'sawtooth');
+    expect(saw).toBeDefined();
+    const freqs = paramValues(saw!.frequency);
+    expect(freqs).toHaveLength(3);
+    expect(freqs[0]).toBeGreaterThanOrEqual(1350 * 0.95);
+    expect(freqs[0]).toBeLessThanOrEqual(1350 * 1.05);
+    expect(freqs[1]).toBeGreaterThan(freqs[0] * 0.5);
+    expect(freqs[1]).toBeLessThan(freqs[0]);
+    expect(freqs[2]).toBeGreaterThan(freqs[1]);
+    expect(freqs[2]).toBeLessThan(freqs[0]);
+
+    // Zincir: saw → formant BP → AM gain → LP 900 → zarf gain → pan → master → bus.
+    const formant = saw!.connections[0] as FakeBiquad;
+    expect(ctx.filters).toContain(formant);
+    expect(formant.type).toBe('bandpass');
+    const formantFreq = paramValues(formant.frequency)[0];
+    expect(formantFreq).toBeGreaterThanOrEqual(1100);
+    expect(formantFreq).toBeLessThanOrEqual(1500);
+    const formantQ = paramValues(formant.Q)[0];
+    expect(formantQ).toBeGreaterThanOrEqual(1.2);
+    expect(formantQ).toBeLessThanOrEqual(1.8);
+
+    const amGain = formant.connections[0] as FakeGain;
+    expect(ctx.gains).toContain(amGain);
+    expect(amGain.gain.calls).toContainEqual(expect.objectContaining({ method: 'setValueAtTime', value: 0.65 }));
+
+    // AM pürüzü: 26–38 Hz sine LFO, %35 derinlik kazancı amGain.gain'e bağlı.
+    const lfo = ctx.oscillators.find(
+      (o) => o.type === 'sine' && paramValues(o.frequency).some((f) => f >= 26 && f <= 38),
+    );
+    expect(lfo).toBeDefined();
+    const depth = ctx.gains.find((g) => g.connections.includes(amGain.gain));
+    expect(depth?.gain.calls).toContainEqual(expect.objectContaining({ method: 'setValueAtTime', value: 0.35 }));
+
+    const distanceLp = amGain.connections[0] as FakeBiquad;
+    expect(ctx.filters).toContain(distanceLp);
+    expect(distanceLp.type).toBe('lowpass');
+    expect(paramValues(distanceLp.frequency)).toContain(900);
+
+    const envGain = distanceLp.connections[0] as FakeGain;
+    expect(ctx.gains).toContain(envGain);
+    expect(envGain.gain.calls).toContainEqual(
+      expect.objectContaining({ method: 'exponentialRampToValueAtTime', value: GULL_PROTOTYPE_PEAK }),
+    );
+    expect(GULL_PROTOTYPE_PEAK).toBeLessThanOrEqual(0.5);
+    for (const call of envGain.gain.calls) {
+      if (call.method === 'exponentialRampToValueAtTime') expect(call.value).toBeLessThanOrEqual(0.5);
+    }
+
+    const panner = envGain.connections[0] as FakeStereoPanner;
+    expect(ctx.panners).toContain(panner);
+    for (const v of paramValues(panner.pan)) {
+      expect(v).toBeGreaterThanOrEqual(-0.4);
+      expect(v).toBeLessThanOrEqual(0.4);
+    }
+
+    const master = panner.connections[0] as FakeGain;
+    const bus = ctx.findBus();
+    expect(master.connections).toContain(bus);
+    expect(master.gain.calls).toContainEqual(
+      expect.objectContaining({ method: 'setValueAtTime', value: ACCENT_CEILING * 0.5 }),
+    );
+  });
+
+  it('prototip orkestratöre bağlı değildir: yatak kurmaz, stopAmbientAudio ile susar', () => {
+    expect(playGullPrototype({ context: asCtx(ctx), sfxLevel: 0.5, random: seeded(93) })).toBe(true);
+    expect(isBedPlaying()).toBe(false);
+    expect(getActiveBed()).toBeNull();
+
+    const bus = ctx.findBus();
+    const master = ctx.gains.find((g) => bus && g.connections.includes(bus))!;
+    stopAmbientAudio({ context: asCtx(ctx) });
+    expect(master.gain.calls).toContainEqual(
+      expect.objectContaining({ method: 'exponentialRampToValueAtTime', value: 0.0001 }),
+    );
+    expect(master.disconnectCount).toBe(0);
+    vi.advanceTimersByTime(500);
+    expect(master.disconnectCount).toBeGreaterThan(0);
   });
 });

@@ -1,5 +1,5 @@
 import React, { useRef, useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { X, CheckCircle2, TrendingUp, Sparkles, Share2 } from 'lucide-react';
 import { useToastStore } from '../store/useToastStore';
 import { useAppStore } from '../context/AppStore';

@@ -4,8 +4,6 @@
  * Kalıcı: `users/{uid}` içindeki `role: 'admin' | 'moderator'` alanı (Firebase Auth ID token'a yansımaz; rules uid ile okur).
  */
 
-export type AdminRole = 'admin' | 'moderator' | 'user';
-
 export interface RemoteAnnouncement {
   tr: string;
   en: string;
@@ -53,10 +51,6 @@ const ADMIN_EMAIL_CACHE = ((import.meta.env.VITE_ADMIN_EMAILS as string | undefi
   .filter(Boolean);
 
 const EFFECTIVE_ADMIN_EMAILS = ADMIN_EMAIL_CACHE.length > 0 ? ADMIN_EMAIL_CACHE : BOOTSTRAP_ADMIN_EMAILS;
-
-export function getAdminEmails(): string[] {
-  return [...EFFECTIVE_ADMIN_EMAILS];
-}
 
 /** E-posta tabanlı bootstrap admin kontrolü (rules da aynı listeyi + email_verified ister). */
 export function isBootstrapAdminEmail(email: string | null | undefined, emailVerified?: boolean): boolean {

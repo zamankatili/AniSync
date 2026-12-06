@@ -1,14 +1,29 @@
 /**
  * Yaklaşık "şu an online" hesaplaması.
  *
- * Gerçek bir bağlantı durumu tutmak yerine `users/{uid}.lastSeen` alanına
- * periyodik kalp atışı yazılır. Son 5 dakikada görülen üyeler online sayılır;
- * sekme kapanınca alan kendiliğinden bayatlar. Böylece ayrı bir presence
- * koleksiyonu veya Firestore kural değişikliği gerekmez.
+ * Gerçek bir bağlantı durumu tutmak yerine periyodik kalp atışı yazılır.
+ * Tam `lastSeen` zaman damgası yalnız özel `users/{uid}` dokümanında kalır
+ * (G-01); halka açık yüzeyler `usersPublic/{uid}` aynasındaki kaba
+ * 5 dakikalık aktivite kovası (`activeBucket`) ve gün anahtarını
+ * (`activeDay`) okur — tam zaman asla aynaya çıkmaz, yalnız "son 5 dk içinde
+ * aktif" bilgisi görünür (zaten ürünün gösterdiği şey budur).
+ * Sekme kapanınca kova kendiliğinden bayatlar.
  */
 export const PRESENCE_WINDOW_MS = 5 * 60 * 1000;
+export const PRESENCE_BUCKET_MS = 5 * 60 * 1000;
 export const PRESENCE_HEARTBEAT_MS = 60 * 1000;
 export const PRESENCE_QUERY_LIMIT = 30;
+
+/** Epoch ms'i 5 dakikalık aktivite kovası indeksine çevirir. */
+export function getPresenceBucket(now = Date.now()): number {
+  return Math.floor(now / PRESENCE_BUCKET_MS);
+}
+
+/** Yerel saate göre `YYYY-MM-DD` gün anahtarı (aktif-bugün sayacı için). */
+export function formatLocalDayKey(date = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
 
 export interface OnlineMember {
   uid: string;
@@ -38,6 +53,36 @@ export function readPresenceMillis(value: unknown): number {
     return candidate.seconds * 1000;
   }
   return 0;
+}
+
+/**
+ * Bir `usersPublic/{uid}` aynasını çevrimiçi üyeye dönüştürür.
+ * `lastSeen` yerine kova SONU yaklaşık zaman olarak taşınır; en fazla
+ * bir kova (<5 dk) sapma gösterir ve göreli zaman gösteriminde
+ * "az önce" düzeyinde kalır. Gelecek/bayat kova reddedilir.
+ */
+export function mapPresencePublicDoc(
+  uid: string,
+  data: Record<string, unknown> | null | undefined,
+  now = Date.now(),
+): OnlineMember | null {
+  if (!uid || !data) return null;
+  const bucket = data.activeBucket;
+  if (typeof bucket !== 'number' || !Number.isFinite(bucket)) return null;
+  const currentBucket = getPresenceBucket(now);
+  if (bucket > currentBucket || bucket < currentBucket - 1) return null;
+
+  const handle = readText(data.handle, 60);
+  const name = readText(data.name, 80) || handle || 'Otaku';
+
+  return {
+    uid,
+    name,
+    handle,
+    avatarSeed: readText(data.avatarSeed, 120),
+    photoURL: readText(data.photoURL, 2048) || null,
+    lastSeen: (Math.floor(bucket) + 1) * PRESENCE_BUCKET_MS,
+  };
 }
 
 /**

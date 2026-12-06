@@ -173,6 +173,40 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const namedListsRef = useRef<UserNamedList[]>(userNamedLists);
   const namedListsLastSyncedRef = useRef<string>('');
   const namedListsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Halka açık profil aynası (`usersPublic/{uid}`) senkronu: namedLists deseni
+  // (700 ms debounce + değişmeyeni tekrar yazma). Yalnız açık olması
+  // amaçlanan alanlar aynalanır; e-posta önekinden türetilen handle ASLA
+  // aynaya (veya özel `users` dokümanına) yazılmaz (G-01).
+  const publicProfileTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const publicProfilePendingRef = useRef<Record<string, unknown> | null>(null);
+  const publicProfileLastSyncedRef = useRef<string>('');
+
+  /**
+   * Sahibin kendi public aynasına alanları debounce ile yazar. Yazım
+   * hatası ana akışı kırmaz (konsola düşer); asıl profil yazımı ayrıca
+   * doğrulanır. Eski/yazılamayan hesapta ayna bayat kalır — okuyucular
+   * eksik aynada alanı uydurmaz.
+   */
+  const schedulePublicProfileSync = useCallback((fields: Record<string, unknown>) => {
+    const user = auth.currentUser;
+    if (!user || Object.keys(fields).length === 0) return;
+    const uid = user.uid;
+    publicProfilePendingRef.current = { ...(publicProfilePendingRef.current ?? {}), ...fields };
+    if (publicProfileTimerRef.current) clearTimeout(publicProfileTimerRef.current);
+    publicProfileTimerRef.current = setTimeout(() => {
+      publicProfileTimerRef.current = null;
+      const payload = publicProfilePendingRef.current;
+      publicProfilePendingRef.current = null;
+      if (!payload) return;
+      const serialized = JSON.stringify(payload);
+      if (serialized === publicProfileLastSyncedRef.current) return;
+      setDoc(doc(db, `usersPublic/${uid}`), payload, { merge: true })
+        .then(() => {
+          publicProfileLastSyncedRef.current = serialized;
+        })
+        .catch((err) => console.warn('Public profile mirror sync failed:', err));
+    }, 700);
+  }, []);
 
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [uid, setUid] = useState<string | null>(null);
@@ -356,11 +390,19 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     let alive = true;
 
     // Profil dokümanını bir kez senkronla (rol/ban alanlarına dokunmaz).
+    // G-01: handle e-posta önekinden türetilip Firestore'a YAZILMAZ —
+    // önceden her girişte özel dokümana (ve herkese açık okumayla dünyaya)
+    // yazılıyordu ve kullanıcının seçtiği handle'ı eziyordu. Handle artık
+    // yalnız profil formunda kullanıcının kaydettiği değerle yazılır.
+    const publicName = user.displayName || 'Hikikomori';
+    const publicPhotoURL = user.photoURL || null;
     setDoc(doc(db, `users/${uid}`), {
-      name: user.displayName || 'Hikikomori',
-      handle: user.email?.split('@')[0] || 'otaku_master',
-      photoURL: user.photoURL || null,
+      name: publicName,
+      photoURL: publicPhotoURL,
     }, { merge: true }).catch((err) => console.warn('Profile sync failed:', err));
+    // Halka açık aynaya da yalnız ad + fotoğraf gider (handle/bio/türler
+    // profilde kaydedildiğinde ayrıca aynalanır — updateUserProfile).
+    schedulePublicProfileSync({ name: publicName, photoURL: publicPhotoURL });
 
     // Rol/ban (istemci yazamaz) ve zevk profili alanlarını canlı dinle.
     // Zevk alanları eksikse yerel değeri koru; kullanıcı yeni girişte
@@ -733,6 +775,17 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       }
       try {
         await setDoc(doc(db, `users/${auth.currentUser.uid}`), updates, { merge: true });
+        // Halka açık ayna: yalnız açık olması amaçlanan alanların alt kümesi
+        // (debounce'lu, mevcut namedLists deseni). Ayna yazımı asıl yazımı
+        // geri almaz; başarısızsa konsola düşer, profil sayfası eski aynayı
+        // göstermeye devam eder — uydurma alan üretilmez.
+        const publicFields: Record<string, unknown> = {};
+        if (updates.name !== undefined) publicFields.name = updates.name;
+        if (updates.handle !== undefined) publicFields.handle = updates.handle;
+        if (updates.avatarSeed !== undefined) publicFields.avatarSeed = updates.avatarSeed;
+        if (updates.bio !== undefined) publicFields.bio = updates.bio;
+        if (updates.favoriteGenres !== undefined) publicFields.favoriteGenres = updates.favoriteGenres;
+        schedulePublicProfileSync(publicFields);
       } catch (e) {
         console.error("Firestore user sync error", e);
         // Çağıran taraf (ör. onboarding) başarısızlığı bilsin; sessizce
@@ -740,7 +793,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         throw e;
       }
     }
-  }, []);
+  }, [schedulePublicProfileSync]);
 
   const addToWatchlist = useCallback(async (anime: Anime, status: WatchStatus) => {
     // Aktivasyon: bu tarayıcıdaki ilk liste kaydı (rıza varsa) bir kez ölçülür.

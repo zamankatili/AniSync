@@ -5,7 +5,7 @@ import { GenreTrendingVisualization } from '../components/GenreTrendingVisualiza
 import { SimilarAnimeFinder } from '../components/SimilarAnimeFinder';
 import { SocialFeedSection } from '../components/SocialFeedSection';
 import { Sparkles, Loader2, Play, Calendar, Filter, Shuffle, Search, RotateCcw, Globe2 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { Anime } from '../types';
 import { useDailyPicks } from '../hooks/useDailyPicks';
 import { toLegacyAnime } from '../lib/api/animeBridge';

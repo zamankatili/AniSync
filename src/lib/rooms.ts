@@ -27,10 +27,6 @@ import {
 import { db } from '../firebase';
 import { auth } from '../firebase';
 import { apiUrl } from './apiBase';
-import { computeOtakuLevel } from './otakuLevel';
-import { useQuizStore } from '../store/useQuizStore';
-import { useXpStore, GUEST_SCOPE } from '../store/useXpStore';
-import type { WatchlistItem } from '../types';
 
 /** Doğrudan oda açma eşiği — Raid Lideri (Lv5) ≈ 500 XP. */
 export const DIRECT_ROOM_MIN_XP = 500;
@@ -89,23 +85,7 @@ export interface RoomRequest {
   modNote?: string;
 }
 
-export const roomsDb = db;
-
-/** Kullanıcının güncel karma/XP'si (quiz puanı + etkinlik XP dahil) — tek yerden hesaplanır. */
-export const computeUserKarma = (watchlist: WatchlistItem[]): number => {
-  const { arcadeHighScore, dailyStreak } = useQuizStore.getState();
-  const uid = auth?.currentUser?.uid;
-  const scope = uid ? `uid:${uid}` : GUEST_SCOPE;
-  const engagementXp = useXpStore.getState().scopes[scope]?.totalXp ?? 0;
-  return computeOtakuLevel(watchlist, arcadeHighScore > 0 || dailyStreak > 0, arcadeHighScore, engagementXp).totalXp;
-};
-
-export const isDirectRoomEligible = (karma: number): boolean => karma >= DIRECT_ROOM_MIN_XP;
-
-/** Raid Lideri (Lv5) ve üzeriyse true; değilse false. İstek açılmalı. */
-export const roomEligibility = (karma: number) => ({
-  canDirectCreate: isDirectRoomEligible(karma),
-});
+const roomsDb = db;
 
 export interface ModerationResult {
   ok: boolean;

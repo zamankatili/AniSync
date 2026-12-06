@@ -8,7 +8,7 @@ import {
 } from 'recharts';
 import { WatchlistItem, WatchStatus } from '../types';
 import { PieChart as PieChartIcon, CheckCircle2, PlaySquare, XCircle, Clock, Film, Award, TrendingUp } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 
 import { useAppTranslation } from '../hooks/useAppTranslation';
 

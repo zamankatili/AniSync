@@ -8,15 +8,16 @@ import {
   orderBy,
   query,
   serverTimestamp,
-  setDoc,
-  Timestamp,
   where,
+  writeBatch,
 } from 'firebase/firestore';
 import { auth, db } from '../firebase';
 import {
   filterOnlineMembers,
+  formatLocalDayKey,
   getLocalDayStart,
-  mapPresenceDoc,
+  getPresenceBucket,
+  mapPresencePublicDoc,
   PRESENCE_HEARTBEAT_MS,
   PRESENCE_QUERY_LIMIT,
   PRESENCE_WINDOW_MS,
@@ -24,7 +25,9 @@ import {
 } from '../lib/presence';
 
 /**
- * Giriş yapmış kullanıcının `users/{uid}.lastSeen` alanını tazeler.
+ * Giriş yapmış kullanıcının kalp atışını tazeler: tam `lastSeen` özel
+ * `users/{uid}` dokümanına, kaba aktivite kovası/gün anahtarı halka açık
+ * `usersPublic/{uid}` aynasına yazılır (G-01).
  * Yalnızca sekme görünürken ve çevrimiçiyken yazar; misafirler hiç yazmaz.
  */
 export function usePresenceHeartbeat(uid: string | null | undefined): void {
@@ -44,7 +47,14 @@ export function usePresenceHeartbeat(uid: string | null | undefined): void {
       if (!force && now - lastWriteAt < PRESENCE_HEARTBEAT_MS / 2) return;
       lastWriteAt = now;
 
-      void setDoc(doc(db, `users/${uid}`), { lastSeen: serverTimestamp() }, { merge: true }).catch(() => {
+      const batch = writeBatch(db);
+      batch.set(doc(db, `users/${uid}`), { lastSeen: serverTimestamp() }, { merge: true });
+      batch.set(
+        doc(db, `usersPublic/${uid}`),
+        { activeBucket: getPresenceBucket(now), activeDay: formatLocalDayKey() },
+        { merge: true },
+      );
+      void batch.commit().catch(() => {
         // Presence is best-effort: offline, ban or rules failures must not break the UI.
       });
     };
@@ -83,11 +93,13 @@ export function useOnlineMembers(): {
 
   useEffect(() => {
     let cancelled = false;
-    const cutoff = Timestamp.fromMillis(Date.now() - PRESENCE_WINDOW_MS);
+    // Son 5 dk içindeki kova(lar): pencere kenarındaki üye bir önceki
+    // kovada da olabilir; kesin eleme mapPresencePublicDoc'ta yapılır.
+    const cutoffBucket = getPresenceBucket(Date.now() - PRESENCE_WINDOW_MS);
     const onlineQuery = query(
-      collection(db, 'users'),
-      where('lastSeen', '>=', cutoff),
-      orderBy('lastSeen', 'desc'),
+      collection(db, 'usersPublic'),
+      where('activeBucket', '>=', cutoffBucket),
+      orderBy('activeBucket', 'desc'),
       limit(PRESENCE_QUERY_LIMIT),
     );
 
@@ -98,7 +110,7 @@ export function useOnlineMembers(): {
         const stamp = Date.now();
         const next: OnlineMember[] = [];
         snapshot.forEach((snapshotDoc) => {
-          const member = mapPresenceDoc(snapshotDoc.id, snapshotDoc.data(), stamp);
+          const member = mapPresencePublicDoc(snapshotDoc.id, snapshotDoc.data(), stamp);
           if (member) next.push(member);
         });
         setRawMembers(next);
@@ -142,7 +154,7 @@ async function fetchActiveTodayCount(dayStart: number): Promise<number> {
 
   const promise = (async () => {
     const snapshot = await getCountFromServer(
-      query(collection(db, 'users'), where('lastSeen', '>=', Timestamp.fromMillis(dayStart))),
+      query(collection(db, 'usersPublic'), where('activeDay', '==', formatLocalDayKey(new Date(dayStart)))),
     );
     const count = snapshot.data().count;
     activeTodayCache = { dayStart, at: Date.now(), count };

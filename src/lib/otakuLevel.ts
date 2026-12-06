@@ -1,6 +1,6 @@
 /**
- * Otaku karma / seviye hesabının tek yeri — BadgeShowcase ve ana sayfa rütbe
- * widget'ı buradan aynı veriyi okur.
+ * Otaku karma / seviye hesabının tek yeri — ana sayfa rütbe widget'ı
+ * buradan beslenir.
  *
  * Toplam ilerleme = türetilmiş izleme karması + etkileşim XP'si (günlük
  * giriş, oyunlar, gönderiler…). Seviye eğrisi `lib/level.ts`'tedir.

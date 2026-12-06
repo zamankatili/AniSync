@@ -1013,30 +1013,3 @@ export const WEEKLY_50_CHALLENGE_BANK: ChallengeQuestion[] = [
   }
 ];
 
-// Helper: Belirli bir gün indeksi (0-7) için soruları çeker
-export function getQuestionsForDay(dayIndex: number): ChallengeQuestion[] {
-  return WEEKLY_50_CHALLENGE_BANK.filter(q => q.dayIndex === dayIndex);
-}
-
-// Helper: Belirli bir tarih için bugünün 6 soruluk meydan okumasını hesaplar
-export function getDailyChallengeQuestions(date: Date = new Date()): {
-  dayIndex: number;
-  dayName: string;
-  theme: string;
-  questions: ChallengeQuestion[];
-} {
-  // JavaScript'te getDay(): 0 Pazar, 1 Pazartesi, 2 Salı...
-  // Sistemimizde: 0 Pazartesi, 1 Salı... 6 Pazar
-  const jsDay = date.getDay();
-  const dayIndex = jsDay === 0 ? 6 : jsDay - 1;
-
-  const questionsForDay = getQuestionsForDay(dayIndex);
-  const dayConfig = WEEK_DAYS_CONFIG.find(d => d.dayIndex === dayIndex) || WEEK_DAYS_CONFIG[0];
-
-  return {
-    dayIndex,
-    dayName: dayConfig.name,
-    theme: dayConfig.theme,
-    questions: questionsForDay
-  };
-}

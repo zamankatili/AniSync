@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { X, Check, BookmarkPlus, FolderPlus } from 'lucide-react';
 import { useAppStore } from '../context/AppStore';
 import { Anime } from '../types';

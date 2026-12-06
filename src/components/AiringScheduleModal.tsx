@@ -9,7 +9,7 @@ import {
   Share2, Download, CalendarCheck, CheckCircle2, X, ChevronRight,
   Filter, Sparkles, AlertCircle
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { cn, getSafeImageUrl } from '../lib/utils';
 import { animeDetailPath } from '../lib/mediaLinks';
 import { useAppTranslation } from '../hooks/useAppTranslation';

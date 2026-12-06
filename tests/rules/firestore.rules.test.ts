@@ -16,8 +16,12 @@ import {
   getDoc,
   getDocs,
   deleteDoc,
+  increment,
+  limit,
+  runTransaction,
   query,
   where,
+  orderBy,
   serverTimestamp,
 } from 'firebase/firestore';
 
@@ -110,9 +114,74 @@ describe('users/{uid} — rol/ban koruması', () => {
     );
   });
 
-  it('herkes kullanıcı profilini okuyabilir', async () => {
+  it('users okuması: sahip okur; başkası ve anonim okuyamaz; admin okur (G-01)', async () => {
     await seed('users/alice', { name: 'Alice' });
-    await assertSucceeds(getDoc(doc(anonCtx().firestore(), 'users', 'alice')));
+    await seed('users/bob', { name: 'Bob' });
+    await assertSucceeds(getDoc(doc(aliceCtx().firestore(), 'users', 'alice')));
+    await assertFails(getDoc(doc(bobCtx().firestore(), 'users', 'alice')));
+    await assertFails(getDoc(doc(anonCtx().firestore(), 'users', 'alice')));
+    await assertSucceeds(getDoc(doc(bootstrapAdminCtx().firestore(), 'users', 'alice')));
+  });
+
+  it('users listesi: admin listeleyebilir; sıradan imzalı listenin bütünü reddedilir', async () => {
+    await seed('users/alice', { name: 'Alice' });
+    await seed('users/bob', { name: 'Bob' });
+    await assertSucceeds(getDocs(query(collection(bootstrapAdminCtx().firestore(), 'users'), limit(10))));
+    await assertFails(getDocs(query(collection(aliceCtx().firestore(), 'users'), limit(10))));
+  });
+});
+
+describe('usersPublic/{uid} — halka açık ayna (G-01)', () => {
+  const validMirror = {
+    name: 'Alice',
+    handle: 'alice_1',
+    photoURL: null,
+    avatarSeed: 'seed-1',
+    bio: 'köşe sakini',
+    favoriteGenres: ['Action', 'Drama'],
+    xpTotal: 120,
+  };
+
+  it('herkes (anonim dahil) aynayı okuyabilir; liderlik sorgusu çalışır', async () => {
+    await seed('usersPublic/alice', validMirror);
+    await assertSucceeds(getDoc(doc(anonCtx().firestore(), 'usersPublic', 'alice')));
+    await assertSucceeds(
+      getDocs(query(collection(anonCtx().firestore(), 'usersPublic'), orderBy('xpTotal', 'desc'), limit(10)))
+    );
+  });
+
+  it('sahip geçerli aynayı oluşturur/günceller; başkası yazamaz, anonim yazamaz', async () => {
+    const db = aliceCtx().firestore();
+    await assertSucceeds(setDoc(doc(db, 'usersPublic', 'alice'), validMirror));
+    await assertSucceeds(setDoc(doc(db, 'usersPublic', 'alice'), { handle: 'alice_2' }, { merge: true }));
+    await assertFails(setDoc(doc(bobCtx().firestore(), 'usersPublic', 'alice'), { name: 'Mallory' }));
+    await assertFails(setDoc(doc(anonCtx().firestore(), 'usersPublic', 'alice'), validMirror));
+  });
+
+  it('şema dışı alanlar (email/lastSeen/role/ban) ve bozuk tipler reddedilir', async () => {
+    const db = aliceCtx().firestore();
+    for (const forged of [
+      { email: 'alice@example.com' },
+      { lastSeen: new Date() },
+      { role: 'admin' },
+      { banUntil: 0 },
+      { banReason: 'spam' },
+    ]) {
+      await assertFails(setDoc(doc(db, 'usersPublic', 'alice'), { ...validMirror, ...forged }));
+    }
+    await assertFails(setDoc(doc(db, 'usersPublic', 'alice'), { ...validMirror, name: 'x'.repeat(81) }));
+    await assertFails(setDoc(doc(db, 'usersPublic', 'alice'), { ...validMirror, handle: 'a.b@c' }));
+    await assertFails(setDoc(doc(db, 'usersPublic', 'alice'), { ...validMirror, xpTotal: '120' }));
+    await assertFails(setDoc(doc(db, 'usersPublic', 'alice'), { ...validMirror, xpTotal: -1 }));
+    await assertFails(setDoc(doc(db, 'usersPublic', 'alice'), { ...validMirror, favoriteGenres: 'Action' }));
+    await assertFails(setDoc(doc(db, 'usersPublic', 'alice'), { ...validMirror, activeDay: '06/12/2026' }));
+  });
+
+  it('silme yalnız admin-only; sahip kendi aynasını silemez', async () => {
+    await seed('usersPublic/alice', validMirror);
+    await assertFails(deleteDoc(doc(aliceCtx().firestore(), 'usersPublic', 'alice')));
+    await assertFails(deleteDoc(doc(bobCtx().firestore(), 'usersPublic', 'alice')));
+    await assertSucceeds(deleteDoc(doc(bootstrapAdminCtx().firestore(), 'usersPublic', 'alice')));
   });
 });
 
@@ -177,6 +246,36 @@ describe('polls — sayaç güncellemesi yalnız votes ile sınırlı', () => {
     const db = aliceCtx().firestore();
     await assertSucceeds(setDoc(doc(db, 'polls', 'p1', 'votes', 'alice'), { optionId: 'a' }));
     await assertFails(setDoc(doc(db, 'polls', 'p1', 'votes', 'bob'), { optionId: 'a' }));
+    await assertFails(setDoc(doc(db, 'polls', 'p1', 'votes', 'alice'), { optionId: 'a', admin: true }));
+  });
+
+  it('G-02: yalnız tek anahtar tam +1; keyfi değer/atlama/iki anahtar reddedilir', async () => {
+    const db = aliceCtx().firestore();
+    // Dürüst istemci yolu: increment(1) tek anahtar.
+    await assertSucceeds(updateDoc(doc(db, 'polls', 'p1'), { 'votes.a': increment(1) }));
+    // a şu an 1: keyfi şişirme, +2 atlama, iki anahtar, negatif, kesirli ve metin değer reddedilir.
+    await assertFails(updateDoc(doc(db, 'polls', 'p1'), { votes: { a: 999999, b: 0 } }));
+    await assertFails(updateDoc(doc(db, 'polls', 'p1'), { votes: { a: 3, b: 0 } }));
+    await assertFails(updateDoc(doc(db, 'polls', 'p1'), { votes: { a: 2, b: 1 } }));
+    await assertFails(updateDoc(doc(db, 'polls', 'p1'), { votes: { a: 0, b: 0 } }));
+    await assertFails(updateDoc(doc(db, 'polls', 'p1'), { votes: { a: 1.5, b: 0 } }));
+    await assertFails(updateDoc(doc(db, 'polls', 'p1'), { votes: { a: '2', b: 0 } }));
+    // Değişmeyen anahtara dokunmadan diğer seçenek +1 kabul edilir.
+    await assertSucceeds(updateDoc(doc(db, 'polls', 'p1'), { votes: { a: 1, b: 1 } }));
+  });
+
+  it('dürüst istemci transaction akışı (oy kaydı + increment(1)) kabul edilir', async () => {
+    // DailyPollModal.confirmVote ile bire bir aynı yazım biçimi.
+    const db = aliceCtx().firestore();
+    await assertSucceeds(
+      runTransaction(db, async (tx) => {
+        const voteRef = doc(db, 'polls', 'p1', 'votes', 'alice');
+        const voteSnap = await tx.get(voteRef);
+        if (voteSnap.exists()) throw new Error('ALREADY_VOTED');
+        tx.set(voteRef, { optionId: 'a', timestamp: new Date().toISOString() });
+        tx.update(doc(db, 'polls', 'p1'), { 'votes.a': increment(1) });
+      })
+    );
   });
 });
 
@@ -254,17 +353,139 @@ describe('socialFeed beğenileri — tam +/-1 kuralı', () => {
   });
 });
 
-describe('animeRatings — aralık doğrulaması', () => {
-  it('özet ve tekil oy aralık dışı değerleri reddeder', async () => {
+describe('animeRatings — özet tutarlılığı (G-03)', () => {
+  it('ilk oy özeti total=1 ve sum 1..5 ile oluşturulur; şişirme reddedilir', async () => {
     const db = aliceCtx().firestore();
     await assertSucceeds(
-      setDoc(doc(db, 'animeRatings', 'a1'), { averageRating: 4.5, totalRatings: 2, sumRatings: 9 })
+      setDoc(doc(db, 'animeRatings', 'a1'), { averageRating: 5, totalRatings: 1, sumRatings: 5 })
     );
     await assertFails(
-      setDoc(doc(db, 'animeRatings', 'a2'), { averageRating: 9, totalRatings: 1 })
+      setDoc(doc(db, 'animeRatings', 'a2'), { averageRating: 5, totalRatings: 1000000, sumRatings: 5000000 })
     );
-    await assertSucceeds(setDoc(doc(db, 'animeRatings', 'a1', 'ratings', 'alice'), { rating: 5 }));
+    await assertFails(
+      setDoc(doc(db, 'animeRatings', 'a3'), { averageRating: 5, totalRatings: 1, sumRatings: 99 })
+    );
+    // Ortalama sum/total ile tutarsız (1 beklenirken 5 yazılmış).
+    await assertFails(
+      setDoc(doc(db, 'animeRatings', 'a4'), { averageRating: 5, totalRatings: 1, sumRatings: 1 })
+    );
+    await assertFails(
+      setDoc(doc(db, 'animeRatings', 'a5'), { averageRating: 9, totalRatings: 1, sumRatings: 5 })
+    );
+  });
+
+  it('yeni oy: total tam +1 ve sum artışı 1..5; tutarsız ortalama reddedilir', async () => {
+    const db = aliceCtx().firestore();
+    const seedSummary = () => seed('animeRatings/a1', { averageRating: 4, totalRatings: 1, sumRatings: 4 });
+    await seedSummary();
+    // 4 -> +5 yeni oy: total 2, sum 9, ortalama 4.5.
+    await assertSucceeds(
+      updateDoc(doc(db, 'animeRatings', 'a1'), { averageRating: 4.5, totalRatings: 2, sumRatings: 9 })
+    );
+    await seedSummary();
+    await assertFails(
+      updateDoc(doc(db, 'animeRatings', 'a1'), { averageRating: 4.5, totalRatings: 3, sumRatings: 9 })
+    );
+    await seedSummary();
+    // Ortalama şişirmesi: sum/total=4.5 iken 5 yazılamaz.
+    await assertFails(
+      updateDoc(doc(db, 'animeRatings', 'a1'), { averageRating: 5, totalRatings: 2, sumRatings: 9 })
+    );
+    await seedSummary();
+    // Sum artışı +5 üstü (toplamla tutarlı ortalama yazılsa bile) reddedilir.
+    await assertFails(
+      updateDoc(doc(db, 'animeRatings', 'a1'), { averageRating: 5, totalRatings: 2, sumRatings: 10 })
+    );
+  });
+
+  it('oy değişimi: delta eski puana bağlıdır ve total aynı kalır', async () => {
+    const db = aliceCtx().firestore();
+    const seedChange = async () => {
+      await seed('animeRatings/a1', { averageRating: 3, totalRatings: 2, sumRatings: 6 });
+      await seed('animeRatings/a1/ratings/alice', { rating: 2 });
+    };
+    await seedChange();
+    // 2 -> 5: sum 6+3=9, total 2, ortalama 4.5.
+    await assertSucceeds(
+      updateDoc(doc(db, 'animeRatings', 'a1'), { averageRating: 4.5, totalRatings: 2, sumRatings: 9 })
+    );
+    await seedChange();
+    await assertFails(
+      updateDoc(doc(db, 'animeRatings', 'a1'), { averageRating: 4, totalRatings: 3, sumRatings: 12 })
+    );
+    await seedChange();
+    // Delta +4 (eski 2'den en fazla +3 = 5'e çıkış) reddedilir.
+    await assertFails(
+      updateDoc(doc(db, 'animeRatings', 'a1'), { averageRating: 5, totalRatings: 2, sumRatings: 10 })
+    );
+  });
+
+  it('dürüst istemci transaction akışı (ilk oy + oy değişimi) kabul edilir', async () => {
+    // StarRating.handleRate ile bire bir aynı yazım biçimi.
+    const db = aliceCtx().firestore();
+    const rateTx = async (rating: number) =>
+      runTransaction(db, async (tx) => {
+        const userRatingRef = doc(db, 'animeRatings', 'a9', 'ratings', 'alice');
+        const animeRef = doc(db, 'animeRatings', 'a9');
+        const userSnap = await tx.get(userRatingRef);
+        const animeSnap = await tx.get(animeRef);
+        const prevRating = userSnap.exists() ? Number(userSnap.data().rating) || 0 : 0;
+        const data = animeSnap.exists() ? animeSnap.data() : {};
+        const prevTotal = Number(data.totalRatings) || 0;
+        const prevSum = typeof data.sumRatings === 'number'
+          ? data.sumRatings
+          : (Number(data.averageRating) || 0) * prevTotal;
+        const newTotal = prevRating > 0 ? prevTotal : prevTotal + 1;
+        const newSum = prevSum - prevRating + rating;
+        const avg = newTotal > 0 ? newSum / newTotal : 0;
+        tx.set(userRatingRef, { rating, updatedAt: new Date().toISOString() });
+        tx.set(animeRef, { averageRating: avg, totalRatings: newTotal, sumRatings: newSum }, { merge: true });
+      });
+    await assertSucceeds(rateTx(5));
+    await assertSucceeds(rateTx(3));
+  });
+
+  it('tekil oy şeması: rating 1..5 int ve yalnız rating/updatedAt alanları', async () => {
+    const db = aliceCtx().firestore();
+    await assertSucceeds(setDoc(doc(db, 'animeRatings', 'a1', 'ratings', 'alice'), { rating: 5, updatedAt: '2026-12-06T00:00:00.000Z' }));
     await assertFails(setDoc(doc(db, 'animeRatings', 'a1', 'ratings', 'alice'), { rating: 9 }));
+    await assertFails(setDoc(doc(db, 'animeRatings', 'a1', 'ratings', 'alice'), { rating: 4, admin: true }));
+  });
+});
+
+describe('suggestedPolls + dataRequests şemaları (G-10 kısmı)', () => {
+  const validSuggestion = {
+    question: 'En iyi opening hangisi?',
+    userId: 'alice',
+    authorName: 'Alice',
+    createdAt: '2026-12-06T00:00:00.000Z',
+    status: 'pending',
+  };
+
+  it('istemci payload kümesini kabul eder; fazla alan/uzun soru/sahte kullanıcı reddedilir', async () => {
+    const db = aliceCtx().firestore();
+    await assertSucceeds(setDoc(doc(db, 'suggestedPolls', 'sp1'), validSuggestion));
+    await assertFails(setDoc(doc(db, 'suggestedPolls', 'sp2'), { ...validSuggestion, admin: true }));
+    await assertFails(setDoc(doc(db, 'suggestedPolls', 'sp3'), { ...validSuggestion, question: 'x'.repeat(151) }));
+    await assertFails(setDoc(doc(db, 'suggestedPolls', 'sp4'), { ...validSuggestion, userId: 'bob' }));
+    await assertFails(setDoc(doc(db, 'suggestedPolls', 'sp5'), { ...validSuggestion, status: 'approved' }));
+    await assertFails(setDoc(doc(anonCtx().firestore(), 'suggestedPolls', 'sp6'), validSuggestion));
+  });
+
+  it('dataRequests: contact metin ≤254 ve userName metin olmalı', async () => {
+    const db = aliceCtx().firestore();
+    const valid = {
+      userId: 'alice',
+      userName: 'Alice',
+      contact: 'alice@example.com',
+      type: 'delete',
+      status: 'pending',
+      createdAt: serverTimestamp(),
+    };
+    await assertSucceeds(setDoc(doc(db, 'dataRequests', 'd1'), valid));
+    await assertFails(setDoc(doc(db, 'dataRequests', 'd2'), { ...valid, contact: 'x'.repeat(255) }));
+    await assertFails(setDoc(doc(db, 'dataRequests', 'd3'), { ...valid, contact: 12345 }));
+    await assertFails(setDoc(doc(db, 'dataRequests', 'd4'), { ...valid, userName: 42 }));
   });
 });
 
@@ -601,5 +822,107 @@ describe('config ve varsayılan ret', () => {
       setDoc(doc(bootstrapAdminCtx().firestore(), 'config', 'app'), { announcement: null })
     );
     await assertFails(setDoc(doc(aliceCtx().firestore(), 'bilinmeyen', 'x'), { a: 1 }));
+  });
+});
+
+describe('watchPartyRooms presence — kalp atışı', () => {
+  // İstemciyle bire bir aynı şekil: {uid, name, at} ve at == request.time.
+  const validPresence = (overrides: Record<string, unknown> = {}) => ({
+    uid: 'alice',
+    name: 'Alice',
+    at: serverTimestamp(),
+    ...overrides,
+  });
+
+  const validRoom = (overrides: Record<string, unknown> = {}) => ({
+    title: 'Test Odası',
+    animeTitle: 'Test Anime',
+    animeImage: 'https://example.com/cover.jpg',
+    animeId: 0,
+    videoUrl: 'https://www.youtube.com/watch?v=4d_Jd2zY3jY',
+    youtubeId: '4d_Jd2zY3jY',
+    hostId: 'alice',
+    hostName: 'Alice',
+    hostAvatar: 'Alice',
+    isPlaying: false,
+    currentTime: 0,
+    updatedAt: new Date().toISOString(),
+    createdAt: new Date().toISOString(),
+    isLocked: false,
+    isPrivate: false,
+    roomCode: 'ANM-123456',
+    category: 'fragman',
+    description: 'açıklama',
+    ...overrides,
+  });
+
+  it('sahibi heartbeat yazabilir (setDoc merge), güncellemeyi de yalnız sahibi yapar', async () => {
+    await seed('watchPartyRooms/room1', validRoom());
+    const aliceDb = aliceCtx().firestore();
+    await assertSucceeds(
+      setDoc(doc(aliceDb, 'watchPartyRooms', 'room1', 'presence', 'alice'), validPresence(), { merge: true })
+    );
+    await assertSucceeds(
+      setDoc(doc(aliceDb, 'watchPartyRooms', 'room1', 'presence', 'alice'), validPresence({ name: 'Alicia' }), { merge: true })
+    );
+    await assertSucceeds(
+      updateDoc(doc(aliceDb, 'watchPartyRooms', 'room1', 'presence', 'alice'), validPresence({ name: 'Alicia2' }))
+    );
+  });
+
+  it('başkasının presence dokümanını yazamaz/güncelleyemez; uid alanı doküman kimliğine eşit olmalı', async () => {
+    await seed('watchPartyRooms/room1', validRoom());
+    await seed('watchPartyRooms/room1/presence/alice', { uid: 'alice', name: 'Alice', at: new Date() });
+    const bobDb = bobCtx().firestore();
+    await assertFails(
+      setDoc(doc(bobDb, 'watchPartyRooms', 'room1', 'presence', 'bob'), validPresence({ uid: 'alice' }))
+    );
+    await assertFails(
+      setDoc(doc(bobDb, 'watchPartyRooms', 'room1', 'presence', 'alice'), validPresence({ uid: 'alice' }), { merge: true })
+    );
+    await assertFails(
+      updateDoc(doc(bobDb, 'watchPartyRooms', 'room1', 'presence', 'alice'), validPresence({ uid: 'alice' }))
+    );
+  });
+
+  it('fazla alanı, istemci zamanını, boş/uzun adı ve anonim yazımı reddeder', async () => {
+    await seed('watchPartyRooms/room1', validRoom());
+    const aliceDb = aliceCtx().firestore();
+    const presenceRef = doc(aliceDb, 'watchPartyRooms', 'room1', 'presence', 'alice');
+    await assertFails(setDoc(presenceRef, validPresence({ isHost: true }), { merge: true }));
+    await assertFails(setDoc(presenceRef, validPresence({ at: new Date() }), { merge: true }));
+    await assertFails(setDoc(presenceRef, validPresence({ name: '' }), { merge: true }));
+    await assertFails(setDoc(presenceRef, validPresence({ name: 'x'.repeat(81) }), { merge: true }));
+    await assertFails(
+      setDoc(doc(anonCtx().firestore(), 'watchPartyRooms', 'room1', 'presence', 'alice'), validPresence())
+    );
+  });
+
+  it('halka açık odada herkes okur/listeler; özel odada yabancı okuyamaz, host ve admin okur', async () => {
+    await seed('watchPartyRooms/room1', validRoom());
+    await seed('watchPartyRooms/room1/presence/alice', { uid: 'alice', name: 'Alice', at: new Date() });
+    const bobDb = bobCtx().firestore();
+    await assertSucceeds(getDoc(doc(bobDb, 'watchPartyRooms', 'room1', 'presence', 'alice')));
+    await assertSucceeds(getDocs(collection(bobDb, 'watchPartyRooms', 'room1', 'presence')));
+    await assertSucceeds(getDoc(doc(anonCtx().firestore(), 'watchPartyRooms', 'room1', 'presence', 'alice')));
+
+    await seed('watchPartyRooms/room1', validRoom({ isPrivate: true }));
+    await assertFails(getDoc(doc(bobDb, 'watchPartyRooms', 'room1', 'presence', 'alice')));
+    await assertSucceeds(getDoc(doc(aliceCtx().firestore(), 'watchPartyRooms', 'room1', 'presence', 'alice')));
+    await assertSucceeds(
+      getDoc(doc(bootstrapAdminCtx().firestore(), 'watchPartyRooms', 'room1', 'presence', 'alice'))
+    );
+  });
+
+  it('silme: sahibi ve admin silebilir; başkası silemez', async () => {
+    await seed('watchPartyRooms/room1', validRoom());
+    await seed('watchPartyRooms/room1/presence/alice', { uid: 'alice', name: 'Alice', at: new Date() });
+    await seed('watchPartyRooms/room1/presence/bob', { uid: 'bob', name: 'Bob', at: new Date() });
+
+    await assertFails(deleteDoc(doc(bobCtx().firestore(), 'watchPartyRooms', 'room1', 'presence', 'alice')));
+    await assertSucceeds(deleteDoc(doc(aliceCtx().firestore(), 'watchPartyRooms', 'room1', 'presence', 'alice')));
+    await assertSucceeds(
+      deleteDoc(doc(bootstrapAdminCtx().firestore(), 'watchPartyRooms', 'room1', 'presence', 'bob'))
+    );
   });
 });

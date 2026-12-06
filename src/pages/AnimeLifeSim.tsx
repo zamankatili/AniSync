@@ -401,7 +401,6 @@ export const AnimeLifeSim: React.FC = () => {
         localStorage.setItem('als_saved_phase', phase);
         localStorage.setItem('als_saved_choices', JSON.stringify(choicesMade));
         localStorage.setItem('als_saved_parallels', JSON.stringify(parallelLives));
-        localStorage.setItem('als_saved_schema', '2');
         localStorage.setItem('als_saved_lifeage', String(lifeAge));
         localStorage.setItem('als_saved_showevent', showEvent ? '1' : '0');
         localStorage.setItem('als_saved_paused', isPaused ? '1' : '0');
@@ -418,7 +417,6 @@ export const AnimeLifeSim: React.FC = () => {
         localStorage.setItem('als_saved_phase', 'memorial');
         localStorage.setItem('als_saved_choices', JSON.stringify(choicesMade));
         localStorage.setItem('als_saved_parallels', JSON.stringify(parallelLives));
-        localStorage.setItem('als_saved_schema', '2');
       } catch {
         // ignore
       }
@@ -522,7 +520,6 @@ export const AnimeLifeSim: React.FC = () => {
       localStorage.removeItem('als_saved_duration');
       localStorage.removeItem('als_saved_choices');
       localStorage.removeItem('als_saved_parallels');
-      localStorage.removeItem('als_saved_schema');
     } catch {
       // ignore
     }

@@ -6,7 +6,7 @@ import {
   Sparkles, Heart, Share2, Check, Search, X, Film, CheckCircle2,
   TrendingUp, Award, Clock
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { cn, getSafeImageUrl } from '../lib/utils';
 import { FeedPost } from './FeedPost';
 import { ForumPost } from '../types';

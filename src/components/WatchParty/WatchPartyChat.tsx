@@ -4,7 +4,7 @@ import {
   Sparkles, Check, Share2, Copy, ShieldCheck 
 } from 'lucide-react';
 import { WatchPartyRoomData, WatchPartyMessage, formatVideoTime } from '../../data/watchPartySeed';
-import { useWatchPartyStore } from '../../store/useWatchPartyStore';
+import { useWatchPartyStore, PRESENCE_FRESH_MS } from '../../store/useWatchPartyStore';
 import { cn } from '../../lib/utils';
 import { useAppTranslation } from '../../hooks/useAppTranslation';
 import { useToastStore } from '../../store/useToastStore';
@@ -22,8 +22,15 @@ export const WatchPartyChat: React.FC<WatchPartyChatProps> = ({
   currentVideoTime,
   onJumpToTime
 }) => {
-  const { messages, sendMessage } = useWatchPartyStore();
+  const { messages, presence, sendMessage } = useWatchPartyStore();
   const { t } = useAppTranslation();
+  // Tazelik penceresi render anına göre sayılır; snapshot gelmese bile
+  // bayat kayıtlar kısa sürede listeden düşer (30 sn'lik hafif tick).
+  const [nowTick, setNowTick] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNowTick(Date.now()), 30_000);
+    return () => clearInterval(id);
+  }, []);
   const [inputText, setInputText] = useState('');
   const [activeTab, setActiveTab] = useState<'chat' | 'participants'>('chat');
   const [attachTimestamp, setAttachTimestamp] = useState(false);
@@ -36,17 +43,38 @@ export const WatchPartyChat: React.FC<WatchPartyChatProps> = ({
   // Misafir uid Firestore kurallarıyla yazamaz; form en baştan kapalı tutulur.
   const isGuest = !currentUser.uid || currentUser.uid.startsWith('guest-');
 
-  // Bilinen katılımcılar (presence/sessiz izleyici takibi YOK): oda sahibi +
-  // sen + bu odada mesaj yazmış kullanıcılar. Etiket bunu dürüstçe söyler.
+  // Katılımcı listesi: taze presence kaydı (son 90 sn kalp atışı) varsa
+  // "şu an odada" sayılır. Presence hiç yoksa (örn. kural yayınlanmadıysa
+  // veya herkes misafirse) mevcut dürüst fallback'e düşülür: oda sahibi +
+  // sen + bu odada mesaj yazmış kullanıcılar. Misafir presence yazamadığı
+  // için presence listesinde görünmez — UI bunu not metninde söyler.
   const participants = useMemo(() => {
-    const map = new Map<string, { uid: string; name: string; isHost: boolean }>();
-    map.set(room.hostId, { uid: room.hostId, name: room.hostName || t('watch_party_chat_room_host'), isHost: true });
-    map.set(currentUser.uid, { uid: currentUser.uid, name: currentUser.displayName || t('watch_party_you'), isHost: currentUser.uid === room.hostId });
+    type Participant = { uid: string; name: string; isHost: boolean; present: boolean };
+    const fresh = presence.filter((p) => p.at > 0 && nowTick - p.at < PRESENCE_FRESH_MS);
+    if (fresh.length > 0) {
+      return [...fresh]
+        .sort((a, b) => {
+          if (a.uid === room.hostId) return -1;
+          if (b.uid === room.hostId) return 1;
+          return a.name.localeCompare(b.name);
+        })
+        .map((p): Participant => ({
+          uid: p.uid,
+          name: p.name,
+          isHost: p.uid === room.hostId,
+          present: true,
+        }));
+    }
+    const map = new Map<string, Participant>();
+    map.set(room.hostId, { uid: room.hostId, name: room.hostName || t('watch_party_chat_room_host'), isHost: true, present: false });
+    map.set(currentUser.uid, { uid: currentUser.uid, name: currentUser.displayName || t('watch_party_you'), isHost: currentUser.uid === room.hostId, present: false });
     for (const m of messages) {
-      if (!map.has(m.uid)) map.set(m.uid, { uid: m.uid, name: m.userName, isHost: m.uid === room.hostId });
+      if (!map.has(m.uid)) map.set(m.uid, { uid: m.uid, name: m.userName, isHost: m.uid === room.hostId, present: false });
     }
     return Array.from(map.values());
-  }, [room.hostId, room.hostName, currentUser.uid, currentUser.displayName, messages, t]);
+  }, [presence, nowTick, room.hostId, room.hostName, currentUser.uid, currentUser.displayName, messages, t]);
+
+  const hasPresence = participants.some((part) => part.present);
 
   useEffect(() => {
     const reduceMotion =
@@ -314,14 +342,14 @@ export const WatchPartyChat: React.FC<WatchPartyChatProps> = ({
         /* Participants Tab */
         <div role="tabpanel" id="wp-panel-participants" aria-labelledby="wp-tab-participants" className="flex-1 p-3 bg-neutral-50 overflow-y-auto space-y-2">
           <div className="text-xs font-black uppercase text-neutral-500">
-            {t('wp_chat_participants_known_title', { count: participants.length })}
+            {t(hasPresence ? 'fin_wp_presence_title' : 'wp_chat_participants_known_title', { count: participants.length })}
           </div>
           <p className="text-[11px] font-bold text-neutral-500">
-            {t('wp_chat_participants_note')}
+            {t(hasPresence ? 'fin_wp_presence_note' : 'wp_chat_participants_note')}
           </p>
 
-          {/* Bilinen katılımcılar: oda sahibi (listede ilk) + sen + bu odada yazanlar.
-              Host ayrıca listelenir; ayrı kartta yinelenmez. */}
+          {/* Presence varsa: taze kalp atışı olanlar (host listede ilk).
+              Yoksa fallback: oda sahibi + sen + bu odada yazanlar. */}
           {participants.map((part) => {
             const isMe = part.uid === currentUser.uid;
             return (
@@ -333,6 +361,9 @@ export const WatchPartyChat: React.FC<WatchPartyChatProps> = ({
                 )}
               >
                 <div className="flex items-center gap-2">
+                  {part.present && (
+                    <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-emerald-500 border border-black" />
+                  )}
                   <div className="w-7 h-7 rounded-full bg-neutral-200 border border-black flex items-center justify-center font-bold text-xs">
                     {(part.name || '?').charAt(0).toUpperCase()}
                   </div>

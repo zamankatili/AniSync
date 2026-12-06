@@ -25,6 +25,3 @@ export function apiUrl(path: string): string {
 
 /** Uygulamanın native kabukta çalışıp çalışmadığını bildirir. */
 export const isNativeApp = (): boolean => Capacitor.isNativePlatform();
-
-/** Native platform adı ('android' | 'ios' | 'web'). */
-export const nativePlatform = (): string => Capacitor.getPlatform();

@@ -15,7 +15,7 @@ import {
   Volume2, VolumeX, Eye, Flame, ArrowRight, X
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 
 // Gentle shared chime (see lib/gentleAudio.ts). The old hand-rolled triangle
 // sweep at 0.1 gain felt like an alarm; this respects the global SFX setting.

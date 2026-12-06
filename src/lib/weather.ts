@@ -234,14 +234,6 @@ export const weatherFreshnessOf = (
   return 'none';
 };
 
-/** Kullanılabilir (fresh/stale) snapshot; değilse null (fail-closed düşüş). */
-export const resolveUsableSnapshot = (
-  snapshot: WeatherSnapshot | null | undefined,
-  fetchedAtMs: number | null | undefined,
-  nowMs: number,
-): WeatherSnapshot | null =>
-  weatherFreshnessOf(snapshot, fetchedAtMs, nowMs) === 'none' ? null : (snapshot as WeatherSnapshot);
-
 /* ------------------------------------------------------------------ */
 /* Şehir arama (Open-Meteo Geocoding)                                  */
 /* ------------------------------------------------------------------ */

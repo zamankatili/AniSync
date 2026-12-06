@@ -5,7 +5,7 @@ import {
   FileUp, Download, Check, Copy,
   Sparkles, CheckCircle2, Loader2, X
 } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { cn } from '../lib/utils';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 import { prepareImportFromText, type PreparedImport } from '../lib/enrichImport';

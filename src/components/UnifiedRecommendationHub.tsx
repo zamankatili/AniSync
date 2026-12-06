@@ -3,7 +3,7 @@ import {
   Sparkles, BrainCircuit, Shuffle, Layers, Star, Bookmark, Check, 
   ChevronRight, Zap, RefreshCw, Loader2, ArrowRight
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { RecommendedForYouCarousel } from './RecommendedForYouCarousel';
 import { AIRecommendationsSection } from './AIRecommendationsSection';
 import { useAnimeData } from '../hooks/useAnimeData';

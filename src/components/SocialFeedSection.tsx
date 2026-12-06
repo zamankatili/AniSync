@@ -36,7 +36,7 @@ import {
   X,
   Compass
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { useNavigate } from 'react-router-dom';
 
 export const SocialFeedSection: React.FC = () => {

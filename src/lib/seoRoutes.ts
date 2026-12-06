@@ -61,9 +61,3 @@ export const NOINDEX_EXACT = [
 ] as const;
 
 export const NOINDEX_PREFIXES = ['/profile/', '/watch-party/'] as const;
-
-/** Eski/çoğaltılmış adresler — uygulamada kanonik rotaya yönlendirilir. */
-export const LEGACY_REDIRECTS: Record<string, string> = {
-  '/anisyncdle': '/dle',
-  '/polls': '/challenge',
-};
