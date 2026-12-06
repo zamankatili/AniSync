@@ -8,6 +8,7 @@ import {
   createAccentClock,
   jitteredGapMs,
   msUntilAccent,
+  resumeAccentClock,
 } from './schedule';
 import type { AmbientAccent } from './season';
 
@@ -95,6 +96,70 @@ describe('advanceAccentClock', () => {
 
     expect(next.accent).toBe('crickets');
     expect(next.nextAt).toBe(firedAt + accentGapMs('crickets'));
+  });
+});
+
+/**
+ * D3-1 (Seçenek B): saat gizlenmede ileri atılmaz; dönüşte telafi çalışır.
+ * Sekme uykusu senaryoları burada saf fonksiyon düzeyinde sabitlenir —
+ * hook entegrasyonu `useSeasonalAmbience.test.tsx`'tedir.
+ */
+describe('resumeAccentClock (sekme uykusu telafisi)', () => {
+  it('süresi dolmamış saat aynen sürer, çalma yoktur', () => {
+    const first = createAccentClock('birds', 0, half); // due at +15 dk
+    const resumed = resumeAccentClock(first, 'birds', 5 * 60_000, half);
+    expect(resumed.dueAccent).toBe(false);
+    expect(resumed.clock).toEqual(first);
+  });
+
+  it('süresi dolmuş saat tek vurguya işaret eder ve geleceğe sıçrar', () => {
+    const base = accentGapMs('birds');
+    const first = createAccentClock('birds', 0, half); // due at +15 dk
+    const backAt = first.nextAt + base * 3 + 5_000; // ~48 dk gizli kalındı
+    const resumed = resumeAccentClock(first, 'birds', backAt, half);
+
+    expect(resumed.dueAccent).toBe(true);
+    expect(resumed.clock.nextAt).toBeGreaterThan(backAt);
+    expect(resumed.clock.nextAt - backAt).toBeLessThanOrEqual(base);
+  });
+
+  it('tam due anında dönüş tek vurgu sayılır', () => {
+    const first = createAccentClock('wind', 1_000, half);
+    const resumed = resumeAccentClock(first, 'wind', first.nextAt, half);
+    expect(resumed.dueAccent).toBe(true);
+    expect(resumed.clock.nextAt).toBe(first.nextAt + accentGapMs('wind'));
+  });
+
+  it('ardışık dönüşler ikinci kez çaldırmaz (en çok 1 vurgu)', () => {
+    const first = createAccentClock('crickets', 0, half);
+    const backAt = first.nextAt + 10 * 60_000;
+    const firstResume = resumeAccentClock(first, 'crickets', backAt, half);
+    const secondResume = resumeAccentClock(firstResume.clock, 'crickets', backAt + 60_000, half);
+
+    expect(firstResume.dueAccent).toBe(true);
+    expect(secondResume.dueAccent).toBe(false);
+    expect(secondResume.clock).toEqual(firstResume.clock);
+  });
+
+  it('gizlilikte vurgu değişmişse tam aralık başlar, telafi çalmaz', () => {
+    const first = createAccentClock('birds', 0, half);
+    const backAt = first.nextAt + 60 * 60_000;
+    const resumed = resumeAccentClock(first, 'crickets', backAt, half);
+
+    expect(resumed.dueAccent).toBe(false);
+    expect(resumed.clock.accent).toBe('crickets');
+    expect(resumed.clock.nextAt).toBe(backAt + accentGapMs('crickets'));
+  });
+
+  it('uzun uykuda bile toplam ileri sıçrama tek adımlık ızgarayı korur', () => {
+    const first = createAccentClock('birds', 0, half);
+    const backAt = first.nextAt + accentGapMs('birds') * 40; // ~10 saat gizli
+    const resumed = resumeAccentClock(first, 'birds', backAt, half);
+
+    expect(resumed.dueAccent).toBe(true);
+    expect(resumed.clock.nextAt).toBeGreaterThan(backAt);
+    expect(msUntilAccent(resumed.clock, backAt)).toBeLessThanOrEqual(accentGapMs('birds'));
+    expect(msUntilAccent(resumed.clock, backAt)).toBeGreaterThan(0);
   });
 });
 

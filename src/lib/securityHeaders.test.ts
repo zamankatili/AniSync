@@ -45,9 +45,12 @@ describe('security headers (vercel.json)', () => {
 
   it('denies powerful device permissions the app never uses', () => {
     const policy = header('Permissions-Policy') ?? '';
-    for (const feature of ['camera', 'microphone', 'geolocation', 'payment', 'usb']) {
+    for (const feature of ['camera', 'microphone', 'payment', 'usb']) {
       expect(policy, `Permissions-Policy must disable ${feature}`).toContain(`${feature}=()`);
     }
+    // Geolocation yalnızca kendi kökenimize açık: hava durumu panelindeki
+    // açık "Konumumu kullan" düğmesi dışında konum istenmez (Bölüm 09).
+    expect(policy).toContain('geolocation=(self)');
   });
 
   it('keeps Google sign-in popups working (COOP) and YouTube embeds loading (no COEP)', () => {

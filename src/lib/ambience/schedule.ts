@@ -90,6 +90,40 @@ export const advanceAccentClock = (
   return { accent, nextAt };
 };
 
+export interface AccentResumeResult {
+  /** Telafi sonrası saat. `dueAccent` ise ilerletilmiş, değilse aynen. */
+  clock: AccentClock;
+  /** Kaçırılmış tek bir vurgu şimdi çalmalı mı (toplu patlama yok). */
+  dueAccent: boolean;
+}
+
+/**
+ * Sekme uykusu/gizliliğinden dönüş telafisi (Bölüm 03 E.1, Seçenek B — D3-1).
+ *
+ * Saat gizlenmede **ileri atılmaz**; hook onu korur ve dönüşte burayı
+ * çağırır:
+ * - Vurgu değişmişse yeni vurgu için tam aralık başlar, çalma yoktur
+ *   (vurgu değişimi = sıfırlama, 09 §9.3.2-3).
+ * - `now < nextAt` ise kalan süreye aynen devam edilir, çalma yoktur.
+ * - `now >= nextAt` ise kaçırılanlar toplu patlatılmaz: **tam bir** vurgu
+ *   çalınır ve saat `advanceAccentClock` ile geleceğe sıçratılır
+ *   (`now < nextAt ≤ now + taban` sonucu korunur).
+ */
+export const resumeAccentClock = (
+  previous: AccentClock,
+  accent: AmbientAccent,
+  now: number,
+  random: () => number = Math.random,
+): AccentResumeResult => {
+  if (previous.accent !== accent) {
+    return { clock: createAccentClock(accent, now, random), dueAccent: false };
+  }
+  if (now < previous.nextAt) {
+    return { clock: previous, dueAccent: false };
+  }
+  return { clock: advanceAccentClock(previous, accent, now, random), dueAccent: true };
+};
+
 /** `setTimeout` için güvenli bekleme: negatif/sıfır değer üretmez. */
 export const msUntilAccent = (clock: AccentClock, now: number): number =>
   Math.max(0, clock.nextAt - now);
