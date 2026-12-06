@@ -26,6 +26,9 @@ servisi bilinçli olarak yok. Dolayısıyla bu detaylandırma iki amaçlı:
 | 4 | [04-store-and-control-ui.md](./04-store-and-control-ui.md) | Tercih deposu (fail-closed) + kontrol paneli UX + i18n: 38 anahtarın tamamının kullanım envanteri (21 literal + 17 dinamik genişleme) |
 | 5 | [05-privacy-and-paused-routes.md](./05-privacy-and-paused-routes.md) | Gizlilik/dürüstlük sözleşmeleri, duraklatılan rotalar, görünürlük, erişilebilirlik, kenar durumları |
 | 6 | [06-tests-qa-and-next-steps.md](./06-tests-qa-and-next-steps.md) | Test/QA haritası (31 test doğrulandı), boşluklar, **gerçek hava durumu fazı seçenek analizi ve önerisi** |
+| 7 | [07-audio-effects.md](./07-audio-effects.md) | **Hava sesi efektleri:** yağmur/rüzgâr/deniz dalgası yatakları, cırcır/kuş/martı vurguları, sentez tarifleri, karışım kuralları |
+| 8 | [08-visual-effects.md](./08-visual-effects.md) | **Dinamik görsel efektler:** kar/yağmur/yaprak/ateş böceği modelleri, sis katmanı, esinti (`GustState`) arayüzü, uyarlanır kalite |
+| 9 | [09-effect-orchestration.md](./09-effect-orchestration.md) | **Orkestrasyon:** koşul matrisi (kural zinciri), `WeatherSnapshot` arayüzü, blend sınırı, tek-saat kuralı, fazlı yol haritası |
 
 Her bölüm aynı yapıda: (a) mevcut durum (kod referanslarıyla), (b) sözleşmeler/sabitler,
 (c) kenar durumları, (d) riskler, (e) genişletme adayları, (f) kabul kriterleri.
@@ -55,6 +58,34 @@ Bölüm belgelerindeki `D…` numaralarıyla:
 Bunların hiçbiri çalışmayı bozmuyor; düzeltmeler uygulama fazında küçük belge/kod
 düzeltmeleri olarak ele alınabilir.
 
+## Efekt spekleri (07–09) — ek istek: hava sesleri + dinamik görseller
+
+Kullanıcının eklediği istek (yağmur/rüzgâr sesleri, yaz gecesi cırcırları, sabah
+kuşları, deniz dalgası ve martı sesleri; kar yağışı, rüzgârda savrulan yapraklar,
+ateş böceği gibi dinamik görseller) üç bölümde detaylandırıldı. Öne çıkan kararlar:
+
+- **Yatak sesleri kendiliğinden başlamaz (B7):** Yağmur ve deniz dalgası gibi
+  sürekli yataklar üç kapıyı birden ister — genel ses açık (fail-closed),
+  yatağa özel ayrı opt-in (varsayılan kapalı) ve kullanıcı aktivasyonu +
+  görünür sekme + duraklatılmayan rota. Hava/mevsim/sahil yalnızca *hangi
+  sahnenin hazır olacağını* seçer. Önce yataksız Kademe 1 vurgular
+  (`rainfront`, `waveswell`, geliştirilmiş kuş/cırcır), sonra ayrı ürün
+  kararıyla Kademe 2 yatak (dikişsiz prosedürel döngü, tek yatak + tek vurgu,
+  ducking, `BED_CEILING=0,03`).
+- **Martı prototip kapılı (B7):** Sentezle inandırıcılığı yüksek riskli;
+  ilk sürümde yok, yakından/alçak geçmeyen uzak çağrılarla kulak testinden
+  geçmeden yayınlanmaz. Gök gürültüsü bilinçli olarak kapsam dışı.
+- **Tek tuval, tek birincil efekt (B8):** Yağmur çizgileri, savrulan yaprak,
+  ateş böceği ve kar modelleri parametreleriyle speklendi; birleşik tavan
+  110 entity / 160 birim. Bunun ön koşulu **D2-1 düzeltmesi** (kısılamanın
+  çarpım sonrasına alınması; gerçek aralık 14–110 değil 6–121). Sis canvas
+  dışı CSS degrade olarak bütçe dışıdır.
+- **Blend sınırı ve tek saat (B9):** Hava girdisi yalnız parçacık/vurgu/
+  yoğunluğu ezer; mevsim etiketi ve palet takvime aittir. 15/27/45 saati tek
+  zamanlayıcı kalır; hava güncellemesi anında ses üretmez. Önerilen sıra:
+  Faz 0 uyuşmazlık/test altyapısı → Faz 1 saf `orchestrate()` + `WeatherSnapshot`
+  → Faz 2 görsel önce → Faz 3 ses genişlemesi → Faz 4 deniz bağlamı/geolocation (ayrı kapılar).
+
 ## Sonraki adım önerisi (Bölüm 6 özeti — uygulama onayı bekler)
 
 Gerçek hava durumu fazı için önerilen yol:
@@ -79,6 +110,9 @@ Gerçek hava durumu fazı için önerilen yol:
    dekoratif mevsim motoru olduğu gibi mi kalacak?
 3. Bölüm 3'teki "örnek çal" önizleme düğmesi ve Bölüm 4'teki "etkin durum satırı"
    gibi küçük UX iyileştirmeleri isteniyor mu?
+4. Efekt genişlemesi (07–09): yatak seslerine ayrı opt-in (varsayılan kapalı)
+   kabul ediliyor mu; "deniz kenarı" tercihi manuel bağlam olarak isteniyor mu;
+   martı sesi prototip kapılı ilk sürüm dışı kalsın mı?
 
 *Bu klasördeki belgeler spektir; kod değişikliği yapılmadı. Uygulama, yukarıdaki
 kararlar verildikten sonra bölümler sırasıyla ele alınarak yapılacaktır.*
