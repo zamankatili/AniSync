@@ -158,10 +158,13 @@ service cloud.firestore {
     // ÖNEMLİ: hiçbir kullanıcı kendi `role`/`banUntil`/`banReason` alanını yazamaz.
     // Admin, ban (banUntil/banReason) alanlarını değiştirebilir; `role` sadece admin-only admin.
     match /users/{uid} {
-      // FAZLI YAYIN (ara sürüm): aynalar istemci güncellemesiyle dolarken
-      // okuma geçici olarak açık; istemci yayına çıktıktan sonra salt-okunur
-      // daraltma (sahip+admin) ayrı kuralla uygulanır. Bkz. docs/system-analysis/02.
-      allow read: if true;
+      // G-01: özel doküman yalnız sahip + admin/moderatör tarafından okunur.
+      // Herkese açık yüzeyler `usersPublic/{uid}` aynasını kullanır (istemci
+      // aynaları giriş/profil senkronunda doldurur; aynası olmayan eski
+      // hesaplarda public yüzeyler dürüst hata durumuna düşer).
+      // Liste sorgusu: admin için serbest; sıradan imzalı kullanıcı için
+      // sorgu bütünüyle reddedilir (kural alan-bazlı filtre yapamaz).
+      allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
       // Oluşturma: rol/ban alanları yok sayılır (yetki yükseltme koruması)
       allow create: if isSignedIn() && request.auth.uid == uid
         && !request.resource.data.keys().hasAny(['role', 'banUntil', 'banReason']);
