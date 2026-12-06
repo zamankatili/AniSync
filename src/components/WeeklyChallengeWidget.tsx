@@ -19,6 +19,9 @@ import {
   localizeDayDescription,
   localizeDayCategory,
   localizeDifficulty,
+  getLocalizedQuestionText,
+  getLocalizedExplanationText,
+  getLocalizedOptionText,
 } from '../lib/weeklyChallengeLocalization';
 
 interface WeeklyChallengeWidgetProps {
@@ -285,7 +288,7 @@ export const WeeklyChallengeWidget: React.FC<WeeklyChallengeWidgetProps> = ({
 
           {/* Question Text */}
           <h3 className="text-base md:text-lg font-black text-white uppercase tracking-tight leading-snug mb-4">
-            {currentQ.question}
+            {getLocalizedQuestionText(currentQ)}
           </h3>
 
           {/* Options List */}
@@ -293,7 +296,7 @@ export const WeeklyChallengeWidget: React.FC<WeeklyChallengeWidgetProps> = ({
             {(() => {
               const userChosenId = currentAnswer?.selectedOptionId || selectedOptId;
 
-              return currentQ.options.map((opt) => {
+              return currentQ.options.map((opt, optIndex) => {
                 const isSelected = userChosenId === opt.id;
 
                 // Color logic
@@ -342,7 +345,7 @@ export const WeeklyChallengeWidget: React.FC<WeeklyChallengeWidgetProps> = ({
                           {isCurrentAnswered && isSelected && !opt.isCorrect && !currentQ.isOpinionPoll && <span className="text-red-500 font-bold">✕</span>}
                         </div>
                         <span className={cn("text-sm md:text-base font-bold uppercase tracking-wide", textStyle)}>
-                          {opt.text}
+                          {getLocalizedOptionText(currentQ.id, optIndex, opt.text)}
                         </span>
                       </div>
                     </div>
@@ -364,7 +367,7 @@ export const WeeklyChallengeWidget: React.FC<WeeklyChallengeWidgetProps> = ({
                 <span>{t('challenge_info_note')}</span>
               </div>
               <p className="text-neutral-200 leading-relaxed font-medium">
-                {currentQ.explanation}
+                {getLocalizedExplanationText(currentQ)}
               </p>
             </motion.div>
           )}

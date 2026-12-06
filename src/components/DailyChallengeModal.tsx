@@ -14,6 +14,9 @@ import { useAppTranslation } from '../hooks/useAppTranslation';
 import {
   localizeDayName,
   localizeDayTheme,
+  getLocalizedQuestionText,
+  getLocalizedExplanationText,
+  getLocalizedOptionText,
 } from '../lib/weeklyChallengeLocalization';
 
 interface DailyChallengeModalProps {
@@ -189,14 +192,14 @@ export const DailyChallengeModal: React.FC<DailyChallengeModalProps> = ({ isOpen
 
               {/* Question Statement */}
               <h3 className="text-base sm:text-lg font-black text-black uppercase leading-snug tracking-tight">
-                {currentQuestion.question}
+                {getLocalizedQuestionText(currentQuestion)}
               </h3>
 
               {/* Options List */}
               <div className="space-y-2.5 pt-1">
                 {(() => {
                   const effectiveChosen = currentAnswer?.selectedOptionId || selectedOptionId;
-                  return currentQuestion.options.map((option) => {
+                  return currentQuestion.options.map((option, optionIndex) => {
                     const isSelected = effectiveChosen === option.id;
 
                     let optionStyle = "bg-neutral-50 hover:bg-neutral-100 text-black border-black";
@@ -231,7 +234,7 @@ export const DailyChallengeModal: React.FC<DailyChallengeModalProps> = ({ isOpen
                           <span className="w-5 h-5 rounded-none border border-black bg-white text-black flex items-center justify-center text-[10px] font-mono shrink-0 font-bold">
                             {option.id.charAt(0).toUpperCase()}
                           </span>
-                          <span>{option.text}</span>
+                          <span>{getLocalizedOptionText(currentQuestion.id, optionIndex, option.text)}</span>
                         </div>
 
                         <div className="flex items-center gap-2 relative z-10 shrink-0 font-mono text-xs">
@@ -251,7 +254,7 @@ export const DailyChallengeModal: React.FC<DailyChallengeModalProps> = ({ isOpen
                   <span className="font-black text-black uppercase block mb-0.5">
                     {t('challenge_explanation_label')}
                   </span>
-                  {currentQuestion.explanation}
+                  {getLocalizedExplanationText(currentQuestion)}
                 </div>
               )}
             </div>

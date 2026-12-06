@@ -1,9 +1,10 @@
 /**
- * Haftalık meydan okuma gün meta verilerinin çok dilli karşılıkları.
- * Soru içerikleri (weeklyChallengeBank) şimdilik Türkçe kalır; burada yalnızca
- * gün adları, temalar, rozetler ve açıklamalar çevrilir.
+ * Haftalık meydan okuma gün meta verilerinin ve soru içeriklerinin
+ * çok dilli karşılıkları. Soru gövdeleri weeklyChallengeTranslations
+ * overlay'inden gelir; çeviri yoksa Türkçe kaynak metne düşülür.
  */
 import i18n from '../i18n';
+import { WEEKLY_QUESTION_TRANSLATIONS_EN } from '../data/weeklyChallengeTranslations';
 
 interface LocalizedText {
   tr: string;
@@ -199,4 +200,95 @@ export const localizeDifficulty = (value: string | undefined, fallback = 'Normal
   if (!key) return value;
   const translated = i18n.t(key);
   return typeof translated === 'string' ? translated : value;
+};
+
+// ---- Soru içerikleri (weeklyChallengeTranslations overlay) ----
+
+const QUESTION_TRANSLATIONS: Record<string, Record<string, { question: string; explanation?: string; options: string[] }>> = {
+  en: WEEKLY_QUESTION_TRANSLATIONS_EN,
+};
+
+export interface LocalizedQuestionLike {
+  id: string;
+  question: string;
+  explanation?: string;
+}
+
+const questionTranslation = (questionId: string) => QUESTION_TRANSLATIONS[baseLang()]?.[questionId];
+
+export const getLocalizedQuestionText = (question: LocalizedQuestionLike): string =>
+  questionTranslation(question.id)?.question || question.question;
+
+export const getLocalizedExplanationText = (question: LocalizedQuestionLike): string | undefined =>
+  questionTranslation(question.id)?.explanation || question.explanation;
+
+export const getLocalizedOptionText = (questionId: string, optionIndex: number, fallback: string): string =>
+  questionTranslation(questionId)?.options[optionIndex] || fallback;
+
+// ---- Kategori / tema etiketleri (bankadaki Türkçe değerlerden eşlenir) ----
+
+const CATEGORY_EN: Record<string, string> = {
+  'Shounen Bilgisi': 'Shounen Trivia',
+  'Shounen Oylaması': 'Shounen Poll',
+  'Seinen Bilgisi': 'Seinen Trivia',
+  'Seinen Oylaması': 'Seinen Poll',
+  'Romantizm Bilgisi': 'Romance Trivia',
+  'Romantizm Oylaması': 'Romance Poll',
+  'Isekai Bilgisi': 'Isekai Trivia',
+  'Isekai Oylaması': 'Isekai Poll',
+  'Fantezi Bilgisi': 'Fantasy Trivia',
+  'Müzik Bilgisi': 'Music Trivia',
+  'Stüdyo Oylaması': 'Studio Poll',
+  'Müzik Oylaması': 'Music Poll',
+  'Sanat Bilgisi': 'Art Trivia',
+  'Seslendirmen Oylaması': 'Voice Actor Poll',
+  'Felsefe Bilgisi': 'Philosophy Trivia',
+  'Felsefe Oylaması': 'Philosophy Poll',
+  'Lore Bilgisi': 'Lore Trivia',
+  'Haftalık Final': 'Weekly Final',
+  'Efsaneler Kulübü': 'Legends Club',
+};
+
+const THEME_EN: Record<string, string> = {
+  'Güç Sistemleri': 'Power Systems',
+  'Efsanevi Dövüş': 'Legendary Fights',
+  'Felsefi Antagonist': 'Philosophical Antagonist',
+  'Hype Anları': 'Hype Moments',
+  'Zeka Düellosu': 'Battle of Wits',
+  'Varoluşsal Çöküş': 'Existential Collapse',
+  'Anti-Kahramanlar': 'Anti-Heroes',
+  'Duygusal Etki': 'Emotional Impact',
+  'İdeal Çift': 'Ideal Couple',
+  'İyileştirici Anime (Iyashikei)': 'Healing Anime (Iyashikei)',
+  'Dünya İnşası (World-Building)': 'World-Building',
+  'Komedi & Parodi': 'Comedy & Parody',
+  'İkonik Hamle': 'Iconic Moves',
+  'Animasyon Kalitesi': 'Animation Quality',
+  'Besteciler': 'Composers',
+  'Açılış Şarkısı (OP)': 'Opening Song (OP)',
+  'Seiyuu Gücü': 'Seiyuu Power',
+  'Ahlaki İkilem': 'Moral Dilemma',
+  'Fate Serisi': 'Fate Series',
+  'Ölümsüzlük mü, Fani Yaşam mı?': 'Immortality or Mortal Life?',
+  'Keçi (G.O.A.T)': 'The G.O.A.T.',
+  'Gelecek Beklentisi': 'Upcoming Releases',
+  'Kült Başyapıt': 'Cult Masterpiece',
+  'Sadakat ve Yoldaşlık': 'Loyalty & Companionship',
+  'En İyi Anime Yılı': 'Best Anime Year',
+  'Bleach Kılıç Ustası': 'Bleach Swordsman',
+  'Tensura İttifakı': 'Tensura Alliance',
+  'Bocchi Müzik Grubu': "Bocchi's Music Group",
+  'Evangelion Teolojisi': 'Evangelion Theology',
+  'Gerçeklik mi, Hayal mi?': 'Reality or Dream?',
+  'Anime Kültürü Son Söz': 'Final Word on Anime Culture',
+};
+
+export const getLocalizedCategory = (category: string | undefined): string => {
+  if (!category) return '';
+  return baseLang() === 'en' ? CATEGORY_EN[category] || category : category;
+};
+
+export const getLocalizedTheme = (theme: string | undefined): string => {
+  if (!theme) return '';
+  return baseLang() === 'en' ? THEME_EN[theme] || theme : theme;
 };

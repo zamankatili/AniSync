@@ -22,6 +22,11 @@ import {
   localizeDifficulty,
   localizeWeeklyBadgeTitle,
   localizeWeeklyBadgeDescription,
+  getLocalizedQuestionText,
+  getLocalizedExplanationText,
+  getLocalizedOptionText,
+  getLocalizedCategory,
+  getLocalizedTheme,
 } from '../lib/weeklyChallengeLocalization';
 
 export const WeeklyChallengePage: React.FC = () => {
@@ -364,7 +369,7 @@ export const WeeklyChallengePage: React.FC = () => {
                       {t('weekly_page_question_label', { n: qIndex + 1 })}
                     </span>
                     <span className="text-neutral-400 font-bold text-xs uppercase tracking-wider">
-                      {q.category} • {q.theme}
+                      {getLocalizedCategory(q.category)} • {getLocalizedTheme(q.theme)}
                     </span>
                     {q.isOpinionPoll ? (
                       <span className="bg-purple-900/60 text-purple-200 border border-purple-400 px-2 py-0.5 text-[10px] font-black uppercase">
@@ -395,12 +400,12 @@ export const WeeklyChallengePage: React.FC = () => {
 
                 {/* Question Statement */}
                 <h3 className="text-base md:text-lg font-black text-white uppercase tracking-tight leading-snug mb-5">
-                  {q.question}
+                  {getLocalizedQuestionText(q)}
                 </h3>
 
                 {/* Options */}
                 <div className="space-y-3 mb-4">
-                  {q.options.map((opt) => {
+                  {q.options.map((opt, optIndex) => {
                     const isSelected = userAnswer?.selectedOptionId === opt.id;
 
                     let borderClass = "border-white/20 hover:border-white bg-neutral-950";
@@ -447,7 +452,7 @@ export const WeeklyChallengePage: React.FC = () => {
                               {isAnswered && isSelected && !opt.isCorrect && !q.isOpinionPoll && <span className="text-red-500 font-bold">✕</span>}
                             </div>
                             <span className={cn("text-sm md:text-base font-bold uppercase tracking-wide", textClass)}>
-                              {opt.text}
+                              {getLocalizedOptionText(q.id, optIndex, opt.text)}
                             </span>
                           </div>
 
@@ -469,7 +474,7 @@ export const WeeklyChallengePage: React.FC = () => {
                       <span>{t('challenge_info_note')}</span>
                     </div>
                     <p className="text-neutral-200 leading-relaxed font-medium">
-                      {q.explanation}
+                      {getLocalizedExplanationText(q)}
                     </p>
                   </motion.div>
                 )}
