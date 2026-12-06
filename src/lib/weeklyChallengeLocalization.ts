@@ -5,6 +5,7 @@
  */
 import i18n from '../i18n';
 import { WEEKLY_QUESTION_TRANSLATIONS_EN } from '../data/weeklyChallengeTranslations';
+import { WEEKLY_QUESTION_TRANSLATIONS_JA } from '../data/weeklyChallengeTranslationsJa';
 
 interface LocalizedText {
   tr: string;
@@ -206,6 +207,7 @@ export const localizeDifficulty = (value: string | undefined, fallback = 'Normal
 
 const QUESTION_TRANSLATIONS: Record<string, Record<string, { question: string; explanation?: string; options: string[] }>> = {
   en: WEEKLY_QUESTION_TRANSLATIONS_EN,
+  ja: WEEKLY_QUESTION_TRANSLATIONS_JA,
 };
 
 export interface LocalizedQuestionLike {
@@ -227,68 +229,126 @@ export const getLocalizedOptionText = (questionId: string, optionIndex: number, 
 
 // ---- Kategori / tema etiketleri (bankadaki Türkçe değerlerden eşlenir) ----
 
-const CATEGORY_EN: Record<string, string> = {
-  'Shounen Bilgisi': 'Shounen Trivia',
-  'Shounen Oylaması': 'Shounen Poll',
-  'Seinen Bilgisi': 'Seinen Trivia',
-  'Seinen Oylaması': 'Seinen Poll',
-  'Romantizm Bilgisi': 'Romance Trivia',
-  'Romantizm Oylaması': 'Romance Poll',
-  'Isekai Bilgisi': 'Isekai Trivia',
-  'Isekai Oylaması': 'Isekai Poll',
-  'Fantezi Bilgisi': 'Fantasy Trivia',
-  'Müzik Bilgisi': 'Music Trivia',
-  'Stüdyo Oylaması': 'Studio Poll',
-  'Müzik Oylaması': 'Music Poll',
-  'Sanat Bilgisi': 'Art Trivia',
-  'Seslendirmen Oylaması': 'Voice Actor Poll',
-  'Felsefe Bilgisi': 'Philosophy Trivia',
-  'Felsefe Oylaması': 'Philosophy Poll',
-  'Lore Bilgisi': 'Lore Trivia',
-  'Haftalık Final': 'Weekly Final',
-  'Efsaneler Kulübü': 'Legends Club',
+const CATEGORY_I18N: Record<string, Record<string, string>> = {
+  en: {
+    'Shounen Bilgisi': 'Shounen Trivia',
+    'Shounen Oylaması': 'Shounen Poll',
+    'Seinen Bilgisi': 'Seinen Trivia',
+    'Seinen Oylaması': 'Seinen Poll',
+    'Romantizm Bilgisi': 'Romance Trivia',
+    'Romantizm Oylaması': 'Romance Poll',
+    'Isekai Bilgisi': 'Isekai Trivia',
+    'Isekai Oylaması': 'Isekai Poll',
+    'Fantezi Bilgisi': 'Fantasy Trivia',
+    'Müzik Bilgisi': 'Music Trivia',
+    'Stüdyo Oylaması': 'Studio Poll',
+    'Müzik Oylaması': 'Music Poll',
+    'Sanat Bilgisi': 'Art Trivia',
+    'Seslendirmen Oylaması': 'Voice Actor Poll',
+    'Felsefe Bilgisi': 'Philosophy Trivia',
+    'Felsefe Oylaması': 'Philosophy Poll',
+    'Lore Bilgisi': 'Lore Trivia',
+    'Haftalık Final': 'Weekly Final',
+    'Efsaneler Kulübü': 'Legends Club',
+  },
+  ja: {
+    'Shounen Bilgisi': '少年マンガ知識',
+    'Shounen Oylaması': '少年マンガ投票',
+    'Seinen Bilgisi': '青年マンガ知識',
+    'Seinen Oylaması': '青年マンガ投票',
+    'Romantizm Bilgisi': 'ロマンス知識',
+    'Romantizm Oylaması': 'ロマンス投票',
+    'Isekai Bilgisi': '異世界知識',
+    'Isekai Oylaması': '異世界投票',
+    'Fantezi Bilgisi': 'ファンタジー知識',
+    'Müzik Bilgisi': '音楽知識',
+    'Stüdyo Oylaması': 'スタジオ投票',
+    'Müzik Oylaması': '音楽投票',
+    'Sanat Bilgisi': 'アート知識',
+    'Seslendirmen Oylaması': '声優投票',
+    'Felsefe Bilgisi': '哲学知識',
+    'Felsefe Oylaması': '哲学投票',
+    'Lore Bilgisi': '設定知識',
+    'Haftalık Final': '週間ファイナル',
+    'Efsaneler Kulübü': '伝説のクラブ',
+  },
 };
 
-const THEME_EN: Record<string, string> = {
-  'Güç Sistemleri': 'Power Systems',
-  'Efsanevi Dövüş': 'Legendary Fights',
-  'Felsefi Antagonist': 'Philosophical Antagonist',
-  'Hype Anları': 'Hype Moments',
-  'Zeka Düellosu': 'Battle of Wits',
-  'Varoluşsal Çöküş': 'Existential Collapse',
-  'Anti-Kahramanlar': 'Anti-Heroes',
-  'Duygusal Etki': 'Emotional Impact',
-  'İdeal Çift': 'Ideal Couple',
-  'İyileştirici Anime (Iyashikei)': 'Healing Anime (Iyashikei)',
-  'Dünya İnşası (World-Building)': 'World-Building',
-  'Komedi & Parodi': 'Comedy & Parody',
-  'İkonik Hamle': 'Iconic Moves',
-  'Animasyon Kalitesi': 'Animation Quality',
-  'Besteciler': 'Composers',
-  'Açılış Şarkısı (OP)': 'Opening Song (OP)',
-  'Seiyuu Gücü': 'Seiyuu Power',
-  'Ahlaki İkilem': 'Moral Dilemma',
-  'Fate Serisi': 'Fate Series',
-  'Ölümsüzlük mü, Fani Yaşam mı?': 'Immortality or Mortal Life?',
-  'Keçi (G.O.A.T)': 'The G.O.A.T.',
-  'Gelecek Beklentisi': 'Upcoming Releases',
-  'Kült Başyapıt': 'Cult Masterpiece',
-  'Sadakat ve Yoldaşlık': 'Loyalty & Companionship',
-  'En İyi Anime Yılı': 'Best Anime Year',
-  'Bleach Kılıç Ustası': 'Bleach Swordsman',
-  'Tensura İttifakı': 'Tensura Alliance',
-  'Bocchi Müzik Grubu': "Bocchi's Music Group",
-  'Evangelion Teolojisi': 'Evangelion Theology',
-  'Gerçeklik mi, Hayal mi?': 'Reality or Dream?',
-  'Anime Kültürü Son Söz': 'Final Word on Anime Culture',
+const THEME_I18N: Record<string, Record<string, string>> = {
+  en: {
+    'Güç Sistemleri': 'Power Systems',
+    'Efsanevi Dövüş': 'Legendary Fights',
+    'Felsefi Antagonist': 'Philosophical Antagonist',
+    'Hype Anları': 'Hype Moments',
+    'Zeka Düellosu': 'Battle of Wits',
+    'Varoluşsal Çöküş': 'Existential Collapse',
+    'Anti-Kahramanlar': 'Anti-Heroes',
+    'Duygusal Etki': 'Emotional Impact',
+    'İdeal Çift': 'Ideal Couple',
+    'İyileştirici Anime (Iyashikei)': 'Healing Anime (Iyashikei)',
+    'Dünya İnşası (World-Building)': 'World-Building',
+    'Komedi & Parodi': 'Comedy & Parody',
+    'İkonik Hamle': 'Iconic Moves',
+    'Animasyon Kalitesi': 'Animation Quality',
+    'Besteciler': 'Composers',
+    'Açılış Şarkısı (OP)': 'Opening Song (OP)',
+    'Seiyuu Gücü': 'Seiyuu Power',
+    'Ahlaki İkilem': 'Moral Dilemma',
+    'Fate Serisi': 'Fate Series',
+    'Ölümsüzlük mü, Fani Yaşam mı?': 'Immortality or Mortal Life?',
+    'Keçi (G.O.A.T)': 'The G.O.A.T.',
+    'Gelecek Beklentisi': 'Upcoming Releases',
+    'Kült Başyapıt': 'Cult Masterpiece',
+    'Sadakat ve Yoldaşlık': 'Loyalty & Companionship',
+    'En İyi Anime Yılı': 'Best Anime Year',
+    'Bleach Kılıç Ustası': 'Bleach Swordsman',
+    'Tensura İttifakı': 'Tensura Alliance',
+    'Bocchi Müzik Grubu': "Bocchi's Music Group",
+    'Evangelion Teolojisi': 'Evangelion Theology',
+    'Gerçeklik mi, Hayal mi?': 'Reality or Dream?',
+    'Anime Kültürü Son Söz': 'Final Word on Anime Culture',
+  },
+  ja: {
+    'Güç Sistemleri': 'パワーシステム',
+    'Efsanevi Dövüş': '伝説の戦い',
+    'Felsefi Antagonist': '哲学的悪役',
+    'Hype Anları': 'ハイプな瞬間',
+    'Zeka Düellosu': '知能バトル',
+    'Varoluşsal Çöküş': '実存的崩壊',
+    'Anti-Kahramanlar': 'アンチヒーロー',
+    'Duygusal Etki': '感動度',
+    'İdeal Çift': '理想のカップル',
+    'İyileştirici Anime (Iyashikei)': '癒し系アニメ',
+    'Dünya İnşası (World-Building)': '世界観構築',
+    'Komedi & Parodi': 'コメディ＆パロディ',
+    'İkonik Hamle': '象徴的な技',
+    'Animasyon Kalitesi': 'アニメーション品質',
+    'Besteciler': '作曲家',
+    'Açılış Şarkısı (OP)': 'オープニング（OP）',
+    'Seiyuu Gücü': '声優の力',
+    'Ahlaki İkilem': '道徳的ジレンマ',
+    'Fate Serisi': 'Fateシリーズ',
+    'Ölümsüzlük mü, Fani Yaşam mı?': '不死か、儚い生か？',
+    'Keçi (G.O.A.T)': 'GOAT',
+    'Gelecek Beklentisi': '今後の期待作',
+    'Kült Başyapıt': 'カルト的名作',
+    'Sadakat ve Yoldaşlık': '忠誠と仲間意識',
+    'En İyi Anime Yılı': '最高のアニメ年',
+    'Bleach Kılıç Ustası': 'BLEACHの剣士',
+    'Tensura İttifakı': '転スラ同盟',
+    'Bocchi Müzik Grubu': 'ぼっちの音楽グループ',
+    'Evangelion Teolojisi': 'エヴァンゲリオンの神学',
+    'Gerçeklik mi, Hayal mi?': '現実か、夢か？',
+    'Anime Kültürü Son Söz': 'アニメ文化への最後の言葉',
+  },
 };
 
 export const getLocalizedCategory = (category: string | undefined): string => {
   if (!category) return '';
-  return baseLang() === 'en' ? CATEGORY_EN[category] || category : category;
+  return CATEGORY_I18N[baseLang()]?.[category] || category;
 };
 
 export const getLocalizedTheme = (theme: string | undefined): string => {
   if (!theme) return '';
-  return baseLang() === 'en' ? THEME_EN[theme] || theme : theme;
+  return THEME_I18N[baseLang()]?.[theme] || theme;
 };
