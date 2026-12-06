@@ -2069,6 +2069,8 @@ export default {
       "ret_summary_challenge_xp": "XP défi : {{xp}}",
       "ret_guest_note": "Vous naviguez en invité ; la progression de ces quêtes reste sur cet appareil.",
       "ret_quest_aria": "{{title}} : {{status}}",
+      "ret_collapse": "Réduire",
+      "ret_expand": "Développer",
       "disc_similar_error": "IMPOSSIBLE DE CHARGER LES RECOMMANDATIONS — ANILIST EST INJOIGNABLE. VÉRIFIE TA CONNEXION ET RÉESSAIE.",
       "disc_similar_retry": "RÉESSAYER",
       "disc_similar_search_empty": "AUCUN RÉSULTAT — ESSAIE UNE AUTRE ORTHOGRAPHE.",

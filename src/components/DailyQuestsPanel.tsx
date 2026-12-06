@@ -2,11 +2,11 @@ import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { doc, getDoc } from 'firebase/firestore';
 import {
-  CheckCircle2, ChevronRight, Circle, Flame, Gamepad2, Music, Sparkles, Swords,
+  CheckCircle2, ChevronDown, ChevronRight, ChevronUp, Circle, Flame, Gamepad2, Music, Sparkles, Swords,
   type LucideIcon,
 } from 'lucide-react';
 import { db } from '../firebase';
-import { useAppStore } from '../context/AppStore';
+import { useActivePoll, useCurrentUser } from '../hooks/useAppStoreSelectors';
 import { useWeeklyChallengeStore } from '../store/useWeeklyChallengeStore';
 import { useQuizStore } from '../store/useQuizStore';
 import { useXpStore, selectActiveSnapshot } from '../store/useXpStore';
@@ -21,6 +21,8 @@ import { useAppTranslation } from '../hooks/useAppTranslation';
  * Panel yeni durum tutmaz; yalnızca mevcut kayıtları okur:
  * - Anket oyu: Firestore `polls/{id}/votes/{uid}` (kayıtlı) veya misafirde
  *   `anisync_daily_poll_{id}` yerel kaydı (DailyModalManager deseni).
+ * - Panel küçültülebilir (yer kaplamasın diye): başlık + ilerleme çubuğu her
+ *   durumda görünür, görev listesi tercihe bağlı gizlenir (cihazda kalıcı).
  * - Meydan okuma: `useWeeklyChallengeStore.getDayProgress(bugünün günü)`.
  * - Günün Şarkısı: `useQuizStore.dailyCompleted` (müzik quiz günlük modu).
  * - ANISYNCDLE: `anisyncdle_today_v3_{TR gün}` yerel günlük oyun kaydı.
@@ -173,6 +175,30 @@ function getTodayIndex(): number {
   return jsDay === 0 ? 6 : jsDay - 1;
 }
 
+/** Panel küçültme tercihi (bu cihazda kalıcı; varsayılan açık). */
+export const DAILY_QUESTS_COLLAPSED_KEY = 'anisync_daily_quests_collapsed';
+
+export function readDailyQuestsCollapsed(
+  storage: Pick<Storage, 'getItem'> = localStorage,
+): boolean {
+  try {
+    return storage.getItem(DAILY_QUESTS_COLLAPSED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function writeDailyQuestsCollapsed(
+  collapsed: boolean,
+  storage: Pick<Storage, 'setItem'> = localStorage,
+): void {
+  try {
+    storage.setItem(DAILY_QUESTS_COLLAPSED_KEY, collapsed ? '1' : '0');
+  } catch {
+    // Depolama kapalıysa tercih oturumluk kalır.
+  }
+}
+
 const QUEST_META: Record<DailyQuestId, { titleKey: string; descKey: string; icon: LucideIcon }> = {
   poll: { titleKey: 'ret_poll_title', descKey: 'ret_poll_desc', icon: Flame },
   challenge: { titleKey: 'ret_challenge_title', descKey: 'ret_challenge_desc', icon: Swords },
@@ -193,7 +219,17 @@ export const DailyQuestsPanel = ({ onOpenPoll, onOpenChallenge, refreshKey = 0 }
   const { t } = useAppTranslation();
   const navigate = useNavigate();
   const headingId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
-  const { activePoll, currentUser } = useAppStore();
+  const bodyId = `${headingId}-body`;
+  const [collapsed, setCollapsed] = useState<boolean>(() => readDailyQuestsCollapsed());
+  const toggleCollapsed = () => {
+    setCollapsed((prev) => {
+      const next = !prev;
+      writeDailyQuestsCollapsed(next);
+      return next;
+    });
+  };
+  const currentUser = useCurrentUser();
+  const activePoll = useActivePoll();
   const uid = currentUser?.uid ?? null;
   const pollId = (activePoll as { id?: string } | null)?.id ?? null;
 
@@ -331,6 +367,20 @@ export const DailyQuestsPanel = ({ onOpenPoll, onOpenChallenge, refreshKey = 0 }
         <span className="text-[11px] font-black uppercase tracking-widest text-amber-400 shrink-0">
           {progressText}
         </span>
+        <button
+          type="button"
+          onClick={toggleCollapsed}
+          aria-expanded={!collapsed}
+          aria-controls={bodyId}
+          aria-label={collapsed ? t('ret_expand') : t('ret_collapse')}
+          className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center border-2 border-white/40 text-white transition-colors hover:border-amber-400 cursor-pointer"
+        >
+          {collapsed ? (
+            <ChevronDown size={18} strokeWidth={3} aria-hidden="true" />
+          ) : (
+            <ChevronUp size={18} strokeWidth={3} aria-hidden="true" />
+          )}
+        </button>
       </div>
 
       <div
@@ -344,6 +394,7 @@ export const DailyQuestsPanel = ({ onOpenPoll, onOpenChallenge, refreshKey = 0 }
         <div className="h-full bg-amber-400 transition-all duration-300" style={{ width: `${percent}%` }} />
       </div>
 
+      <div id={bodyId} hidden={collapsed}>
       <ul className="space-y-2">
         {quests.map((quest) => {
           const meta = QUEST_META[quest.id];
@@ -456,6 +507,7 @@ export const DailyQuestsPanel = ({ onOpenPoll, onOpenChallenge, refreshKey = 0 }
           {t('ret_guest_note')}
         </p>
       )}
+      </div>
     </section>
   );
 };

@@ -2069,6 +2069,8 @@ export default {
       "ret_summary_challenge_xp": "Challenge XP: {{xp}}",
       "ret_guest_note": "You're browsing as a guest; progress on these quests is kept on this device.",
       "ret_quest_aria": "{{title}}: {{status}}",
+      "ret_collapse": "Collapse",
+      "ret_expand": "Expand",
       "disc_similar_error": "COULD NOT LOAD RECOMMENDATIONS — ANILIST WAS UNREACHABLE. CHECK YOUR CONNECTION AND TRY AGAIN.",
       "disc_similar_retry": "TRY AGAIN",
       "disc_similar_search_empty": "NO RESULTS FOUND — TRY A DIFFERENT SPELLING.",

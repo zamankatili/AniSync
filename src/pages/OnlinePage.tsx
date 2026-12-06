@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowLeft, Clock, ShieldCheck, Users } from 'lucide-react';
 import { OnlineMemberGrid } from '../components/OnlineMemberGrid';
 import { SiteVisitCounter } from '../components/SiteVisitCounter';
-import { useAppStore } from '../context/AppStore';
+import { useCurrentUser } from '../hooks/useAppStoreSelectors';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 import { useActiveTodayCount, useOnlineMembers } from '../hooks/usePresence';
 import { PRESENCE_QUERY_LIMIT, PRESENCE_WINDOW_MS } from '../lib/presence';
@@ -14,9 +14,11 @@ interface PresenceStatProps {
   value: string | number;
   icon: React.ReactNode;
   tone: 'emerald' | 'amber';
+  /** Değer alınamadığında dürüst not (örn. çevrimdışı). */
+  note?: string;
 }
 
-const PresenceStat: React.FC<PresenceStatProps> = ({ label, value, icon, tone }) => (
+const PresenceStat: React.FC<PresenceStatProps> = ({ label, value, icon, tone, note }) => (
   <div className="border-4 border-white bg-black p-4 text-white neo-shadow-white">
     <div className="flex items-center justify-between gap-2">
       <span className="text-[10px] font-black uppercase tracking-widest text-neutral-400">{label}</span>
@@ -33,6 +35,11 @@ const PresenceStat: React.FC<PresenceStatProps> = ({ label, value, icon, tone })
     >
       {value}
     </p>
+    {note && (
+      <p className="mt-1.5 text-[9px] font-black uppercase tracking-widest text-rose-300">
+        {note}
+      </p>
+    )}
   </div>
 );
 
@@ -42,8 +49,8 @@ const PresenceStat: React.FC<PresenceStatProps> = ({ label, value, icon, tone })
  */
 export const OnlinePage = () => {
   const { t } = useAppTranslation();
-  const { currentUser } = useAppStore();
-  const { members, loading, error } = useOnlineMembers();
+  const currentUser = useCurrentUser();
+  const { members, loading, error, refresh } = useOnlineMembers();
   const { count: todayCount, loading: todayLoading, error: todayError } = useActiveTodayCount();
   const windowMinutes = Math.round(PRESENCE_WINDOW_MS / 60_000);
   const onlineLabel = `${members.length}${members.length >= PRESENCE_QUERY_LIMIT ? '+' : ''}`;
@@ -72,12 +79,14 @@ export const OnlinePage = () => {
         <PresenceStat
           label={t('online_now_title')}
           value={loading ? '…' : error ? '—' : onlineLabel}
+          note={error ? t('online_now_unavailable') : undefined}
           icon={<Users size={18} strokeWidth={2.5} />}
           tone="emerald"
         />
         <PresenceStat
           label={t('online_page_today_label')}
           value={todayLoading ? '…' : todayError ? '—' : todayCount}
+          note={todayError ? t('online_now_unavailable') : undefined}
           icon={<Clock size={18} strokeWidth={2.5} />}
           tone="amber"
         />
@@ -99,9 +108,18 @@ export const OnlinePage = () => {
 
         <div className="mt-4">
           {error ? (
-            <p role="status" className="text-xs font-bold text-neutral-400">
-              {t('online_now_unavailable')}
-            </p>
+            <div role="alert" className="flex flex-wrap items-center gap-3">
+              <p className="text-xs font-bold text-neutral-300">
+                {t('online_now_unavailable')}
+              </p>
+              <button
+                type="button"
+                onClick={refresh}
+                className="inline-flex min-h-[44px] items-center border-2 border-white px-3 text-[10px] font-black uppercase tracking-widest text-white transition-colors hover:bg-white hover:text-black cursor-pointer"
+              >
+                {t('retry')}
+              </button>
+            </div>
           ) : loading ? (
             <p role="status" className="text-xs font-bold text-neutral-400">
               {t('online_now_loading')}

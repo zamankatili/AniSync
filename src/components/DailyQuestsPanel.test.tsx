@@ -12,6 +12,13 @@ vi.mock('../context/AppStore', () => ({
   useAppStore: () => ({ activePoll: null, currentUser: null }),
 }));
 
+vi.mock('../hooks/useAppStoreSelectors', () => ({
+  useCurrentUser: () => null,
+  useActivePoll: () => null,
+  useUserProfile: () => ({ name: '' }),
+  useWatchlist: () => [],
+}));
+
 vi.mock('../hooks/useAppTranslation', () => ({
   useAppTranslation: () => ({
     t: (key: string) => key,
@@ -20,9 +27,12 @@ vi.mock('../hooks/useAppTranslation', () => ({
 }));
 
 import {
+  DAILY_QUESTS_COLLAPSED_KEY,
   deriveDailyQuests,
   parseDleDailyState,
   parseGuestPollVote,
+  readDailyQuestsCollapsed,
+  writeDailyQuestsCollapsed,
   xpRuleBaseXp,
   type DailyQuestsInput,
 } from './DailyQuestsPanel';
@@ -176,5 +186,42 @@ describe('xpRuleBaseXp', () => {
 
   it('tabloda olmayan aksiyon için null döner (ödül gösterilmez)', () => {
     expect(xpRuleBaseXp('panel_olmayan_aksiyon')).toBeNull();
+  });
+});
+
+describe('küçültme tercihi', () => {
+  const fakeStorage = (initial: Record<string, string> = {}) => {
+    const map = new Map(Object.entries(initial));
+    return {
+      map,
+      getItem: (key: string) => map.get(key) ?? null,
+      setItem: (key: string, value: string) => void map.set(key, value),
+    };
+  };
+
+  it('varsayılan açık (küçültülmemiş)', () => {
+    expect(readDailyQuestsCollapsed(fakeStorage())).toBe(false);
+    expect(readDailyQuestsCollapsed(fakeStorage({ [DAILY_QUESTS_COLLAPSED_KEY]: '0' }))).toBe(false);
+  });
+
+  it('yazılan tercih okunur', () => {
+    const storage = fakeStorage();
+    writeDailyQuestsCollapsed(true, storage);
+    expect(readDailyQuestsCollapsed(storage)).toBe(true);
+    writeDailyQuestsCollapsed(false, storage);
+    expect(readDailyQuestsCollapsed(storage)).toBe(false);
+  });
+
+  it('depolama hata verirse varsayılanlara düşer', () => {
+    const broken = {
+      getItem: () => {
+        throw new Error('blocked');
+      },
+      setItem: () => {
+        throw new Error('blocked');
+      },
+    };
+    expect(readDailyQuestsCollapsed(broken)).toBe(false);
+    expect(() => writeDailyQuestsCollapsed(true, broken)).not.toThrow();
   });
 });

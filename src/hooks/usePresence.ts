@@ -85,11 +85,13 @@ export function useOnlineMembers(): {
   members: OnlineMember[];
   loading: boolean;
   error: string | null;
+  refresh: () => void;
 } {
   const [rawMembers, setRawMembers] = useState<OnlineMember[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
+  const [retryNonce, setRetryNonce] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -132,10 +134,14 @@ export function useOnlineMembers(): {
       unsubscribe();
       window.clearInterval(tick);
     };
-  }, []);
+  }, [retryNonce]);
 
   const members = useMemo(() => filterOnlineMembers(rawMembers, now), [rawMembers, now]);
-  return { members, loading, error };
+  const refresh = () => {
+    setLoading(true);
+    setRetryNonce((n) => n + 1);
+  };
+  return { members, loading, error, refresh };
 }
 
 /** Aynı sayfada birden çok kart aynı sayacı isterse tek sorgu paylaşılır. */

@@ -2069,6 +2069,8 @@ export default {
       "ret_summary_challenge_xp": "Meydan okuma XP'si: {{xp}}",
       "ret_guest_note": "Misafir olarak gözüküyorsun; bu görevlerin ilerlemesi bu cihazda saklanır.",
       "ret_quest_aria": "{{title}}: {{status}}",
+      "ret_collapse": "Küçült",
+      "ret_expand": "Genişlet",
       "disc_similar_error": "ÖNERİLER ALINAMADI — ANILIST'E ULAŞILAMADI. BAĞLANTINI KONTROL EDİP TEKRAR DENE.",
       "disc_similar_retry": "TEKRAR DENE",
       "disc_similar_search_empty": "SONUÇ BULUNAMADI — FARKLI BİR YAZIM DENE.",

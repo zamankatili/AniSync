@@ -2069,6 +2069,8 @@ export default {
       "ret_summary_challenge_xp": "チャレンジXP：{{xp}}",
       "ret_guest_note": "ゲスト表示中。これらのクエストの進捗はこのデバイスに保存されます。",
       "ret_quest_aria": "{{title}}：{{status}}",
+      "ret_collapse": "折りたたむ",
+      "ret_expand": "展開する",
       "disc_similar_error": "おすすめを読み込めませんでした — AniListに接続できませんでした。接続を確認して再試行してください。",
       "disc_similar_retry": "再試行",
       "disc_similar_search_empty": "結果が見つかりませんでした — 別の表記で試してください。",
