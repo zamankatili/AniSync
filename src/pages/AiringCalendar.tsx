@@ -17,6 +17,7 @@ import { Anime, DayOfWeek } from '../types';
 
 import { fetchScheduleWeek } from '../lib/airingService';
 import { getAnimeSeason } from '../lib/season';
+import { localizeGenre, genreAliasesFor } from '../lib/genreNames';
 
 export const AiringCalendar: React.FC = () => {
   const { t } = useAppTranslation();
@@ -118,7 +119,11 @@ export const AiringCalendar: React.FC = () => {
       if (searchQuery.trim()) {
         const query = searchQuery.toLowerCase();
         const matchesTitle = anime.title.toLowerCase().includes(query) || (anime.title_english || '').toLowerCase().includes(query);
-        const matchesGenre = anime.genres.some(g => g.toLowerCase().includes(query));
+        const matchesGenre = anime.genres.some(g =>
+          g.toLowerCase().includes(query) ||
+          localizeGenre(g).toLowerCase().includes(query) ||
+          genreAliasesFor(g).some(alias => alias.toLowerCase().includes(query))
+        );
         const matchesStudio = anime.studio.toLowerCase().includes(query);
         return matchesTitle || matchesGenre || matchesStudio;
       }
@@ -476,6 +481,12 @@ export const AiringCalendar: React.FC = () => {
                             {anime.synopsis}
                           </p>
 
+                          {anime.genres.length > 0 && (
+                            <p className="text-[10px] font-black uppercase tracking-wide text-neutral-400 mt-2 line-clamp-1">
+                              {anime.genres.slice(0, 4).map(g => localizeGenre(g)).join(' • ')}
+                            </p>
+                          )}
+
                           <div className="flex flex-wrap gap-1 mt-2">
                             {anime.streamingOn.map(platform => (
                               <span 
@@ -647,6 +658,11 @@ export const AiringCalendar: React.FC = () => {
                               <h3 lang="en" className="font-black text-xs text-white uppercase line-clamp-2 leading-tight group-hover:text-amber-400 transition-colors">
                                 {anime.title_english || anime.title}
                               </h3>
+                              {anime.genres.length > 0 && (
+                                <p className="text-[9px] font-bold text-neutral-400 uppercase truncate mt-0.5">
+                                  {anime.genres.slice(0, 3).map(g => localizeGenre(g)).join(' • ')}
+                                </p>
+                              )}
                             </div>
 
                             <div className="pt-2 flex items-center justify-between">
