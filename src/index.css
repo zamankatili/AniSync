@@ -147,6 +147,65 @@ html[data-time-theme="light"], body[data-time-theme="light"] {
   animation: none !important;
 }
 
+/* Anime Radyosu RGB aydınlatması: dönen conic-gradient çerçeve + parıltı.
+   Animasyon yalnızca çalma durumunda (.radio-rgb-live) çalışır; duraklatınca
+   degrade statik kalır. @property desteklenmeyen tarayıcılarda degrade
+   sabit açıyla görünür (animasyon atlanır). */
+@property --radio-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes radioRgbSpin {
+  to {
+    --radio-angle: 360deg;
+  }
+}
+
+.radio-rgb-frame {
+  position: relative;
+}
+
+.radio-rgb-frame::before,
+.radio-rgb-frame::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  background: conic-gradient(
+    from var(--radio-angle),
+    #ff004c, #ff8a00, #ffee00, #00e676, #00cfff, #7a00ff, #ff004c
+  );
+}
+
+.radio-rgb-frame::before {
+  inset: -7px;
+  filter: blur(10px);
+  opacity: 0.45;
+  z-index: -1;
+}
+
+.radio-rgb-frame::after {
+  inset: -3px;
+  z-index: -1;
+}
+
+.radio-rgb-live::before,
+.radio-rgb-live::after {
+  animation: radioRgbSpin 4s linear infinite;
+}
+
+/* Plak ışıltısı: dönen degrade dilimi */
+@keyframes radioVinylSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.radio-vinyl-spin {
+  animation: radioVinylSpin 2.4s linear infinite;
+}
+
 /* Atmospheric Ambient Time Themes */
 html[data-time-theme="dawn"] {
   --theme-accent: #f59e0b;
