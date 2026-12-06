@@ -35,17 +35,25 @@ export const TodayAiringWidget: React.FC = () => {
 
   const [liveTodayAnime, setLiveTodayAnime] = useState<AiringAnime[]>([]);
   const [scheduleStale, setScheduleStale] = useState(true);
+  const [scheduleIsLive, setScheduleIsLive] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
     fetchLiveScheduleForDay(todayKey).then(res => {
       if (isMounted) {
         setScheduleStale(res.stale);
+        setScheduleIsLive(Boolean(res.isLive));
         if (res.list && res.list.length > 0) {
           setLiveTodayAnime(res.list.slice(0, 3));
         }
       }
-    }).catch(() => {});
+    }).catch(() => {
+      // Canlı takvim alınamazsa arşiv gösterilir; rozet "güncel değil" kalır.
+      if (isMounted) {
+        setScheduleStale(true);
+        setScheduleIsLive(false);
+      }
+    });
     return () => { isMounted = false; };
   }, [todayKey]);
 
@@ -53,6 +61,12 @@ export const TodayAiringWidget: React.FC = () => {
     if (liveTodayAnime.length > 0) return liveTodayAnime;
     return AIRING_SCHEDULE.filter(a => a.day === todayKey).slice(0, 3);
   }, [liveTodayAnime, todayKey]);
+
+  // Gösterilen liste gerçekten canlı kaynaktan geldiyse sezon rozeti; arşiv/
+  // önbellekse yalnız "güncel değil" rozeti. İkisi aynı anda gösterilmez ve
+  // rozet, o an ekrandaki listenin kaynağıyla eşleşir (fetch öncesi arşiv
+  // yedeği de "güncel değil" etiketini taşır).
+  const showingLiveSchedule = scheduleIsLive && !scheduleStale && liveTodayAnime.length > 0;
 
   const todayLabel = t(`day_${todayKey}`);
 
@@ -81,10 +95,11 @@ export const TodayAiringWidget: React.FC = () => {
           <h2 className="font-black tracking-widest uppercase text-white text-sm">
             {t('today_airing_title', { day: todayLabel })}
           </h2>
-          <span className="bg-amber-400 text-black text-[9px] font-black px-1.5 py-0.2 border border-black uppercase">
-            {t('season_2026_badge')}
-          </span>
-          {scheduleStale && (
+          {showingLiveSchedule ? (
+            <span className="bg-amber-400 text-black text-[9px] font-black px-1.5 py-0.2 border border-black uppercase">
+              {t('season_2026_badge')}
+            </span>
+          ) : (
             <span className="bg-neutral-800 text-neutral-300 text-[9px] font-black px-1.5 py-0.2 border border-white/30 uppercase">
               {t('data_stale_badge')}
             </span>

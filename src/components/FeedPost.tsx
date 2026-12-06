@@ -129,7 +129,7 @@ export const FeedPost: React.FC<FeedPostProps> = ({ post, index }) => {
                 </span>
               )}
               <span className="text-xs text-neutral-500 font-bold uppercase tracking-wider">
-                • {post.createdAt ? formatRelativeTime(post.createdAt) : t('just_now')}
+                • {post.createdAt ? formatRelativeTime(post.createdAt, i18n.language) : t('just_now')}
               </span>
             </div>
             
@@ -284,7 +284,7 @@ export const FeedPost: React.FC<FeedPostProps> = ({ post, index }) => {
                                 {t('local_only_badge')}
                               </span>
                             )}
-                            <span className="text-[10px] text-neutral-500 font-bold uppercase tracking-wider">• {comment.createdAt ? formatRelativeTime(comment.createdAt) : t('just_now')}</span>
+                            <span className="text-[10px] text-neutral-500 font-bold uppercase tracking-wider">• {comment.createdAt ? formatRelativeTime(comment.createdAt, i18n.language) : t('just_now')}</span>
                           </div>
                           <p className="text-neutral-300 text-xs font-bold uppercase tracking-wide leading-relaxed whitespace-pre-wrap">{comment.content}</p>
                         </div>

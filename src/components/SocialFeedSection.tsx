@@ -42,7 +42,7 @@ import { useNavigate } from 'react-router-dom';
 export const SocialFeedSection: React.FC = () => {
   const { currentUser, userProfile, watchlist } = useAppStore();
   const { addToast } = useToastStore();
-  const { t } = useAppTranslation();
+  const { t, i18n } = useAppTranslation();
   const navigate = useNavigate();
 
   const [posts, setPosts] = useState<SocialFeedPost[]>([]);
@@ -484,7 +484,7 @@ export const SocialFeedSection: React.FC = () => {
                         {post.userName}
                       </h5>
                       <span className="text-[10px] text-neutral-400 font-bold uppercase">
-                        {formatRelativeTime(post.createdAt)}
+                        {formatRelativeTime(post.createdAt, i18n.language)}
                       </span>
                     </div>
                   </div>

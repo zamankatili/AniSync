@@ -25,6 +25,11 @@ export default defineConfig(() => {
             motion: ['framer-motion', 'motion'],
             charts: ['recharts'],
             i18n: ['i18next', 'react-i18next', 'i18next-browser-languagedetector'],
+            // P-01: clsx (cn() üzerinden entry grafında) recharts'ın da bağımlılığı;
+            // açıkça ayrı küçük vendor chunk'ına alınmazsa charts chunk'ına düşüp
+            // entry tarafından modulepreload ediliyor (~123 kB gzip). Burada
+            // sabitlemek clsx'i charts'tan ayırır; charts yalnız grafik rotalarında iner.
+            'vendor-utils': ['clsx'],
           },
         },
       },

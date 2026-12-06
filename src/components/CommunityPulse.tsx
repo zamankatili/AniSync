@@ -7,7 +7,7 @@ import {
   TrendingUp, Award, Clock
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { cn, getSafeImageUrl, formatRelativeTime } from '../lib/utils';
+import { cn, getSafeImageUrl } from '../lib/utils';
 import { FeedPost } from './FeedPost';
 import { ForumPost } from '../types';
 import { useAppTranslation } from '../hooks/useAppTranslation';

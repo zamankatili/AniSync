@@ -150,6 +150,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const forumLiveIdsRef = useRef<Set<string>>(new Set());
   /** Hesap değişiminde cihazdaki zevk profilini bir önceki kişiden taşımamak için. */
   const previousUidRef = useRef<string | null | undefined>(undefined);
+  /** Named-list senkron ref'leri; auth callback'indeki çıkış temizliği de kullanır. */
+  const namedListsRef = useRef<UserNamedList[]>(userNamedLists);
+  const namedListsLastSyncedRef = useRef<string>('');
+  const namedListsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [uid, setUid] = useState<string | null>(null);
@@ -256,6 +260,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       // `undefined` yalnızca ilk callback'i gösterir; ilk açılışta yerel profil
       // korunur, gerçek hesap geçişlerinde ise önceki kişinin verisi silinir.
       const accountChanged = previousUidRef.current !== undefined && previousUidRef.current !== nextUid;
+      // Gerçek çıkış: önceki uid vardı, şimdi null. İlk açılıştaki misafir
+      // null'ı (undefined → null) buna girmez; misafir listeleri korunur.
+      const signedOut = previousUidRef.current != null && nextUid === null;
 
       if (accountChanged) {
         try {
@@ -292,6 +299,23 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           localStorage.removeItem('anisync_profile');
         } catch {
           // localStorage kapalıysa yoksay
+        }
+        if (signedOut) {
+          // Named lists: önceki hesabın listeleri paylaşılan cihazda kalmasın.
+          // Bekleyen senkronu iptal et, izi sıfırla; sonraki giriş listeleri
+          // Firestore hydration'ından geri yükler (aşağıdaki etki).
+          if (namedListsTimerRef.current) {
+            clearTimeout(namedListsTimerRef.current);
+            namedListsTimerRef.current = null;
+          }
+          namedListsLastSyncedRef.current = '';
+          namedListsRef.current = [];
+          setUserNamedLists([]);
+          try {
+            localStorage.removeItem('anisync_user_named_lists');
+          } catch {
+            // localStorage kapalıysa yoksay
+          }
         }
       }
     }, (err) => {
@@ -563,10 +587,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   // (yarışta veri kaybı) ve girişte uzak veri hiç okunmuyordu (push-only).
   // Yeni davranış: girişte uzak listeler bir kez okunur + id bazında birleşir;
   // yazımlar 700 ms debounce edilir ve değişmeyen içerik tekrar yazılmaz.
-  const namedListsRef = useRef<UserNamedList[]>(userNamedLists);
-  const namedListsLastSyncedRef = useRef<string>('');
-  const namedListsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
+  // namedListsRef / namedListsLastSyncedRef / namedListsTimerRef yukarıda
+  // (auth callback'indeki çıkış temizliği de eriştiği için) tanımlı.
   useEffect(() => {
     namedListsRef.current = userNamedLists;
   }, [userNamedLists]);
@@ -610,6 +632,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   }, [currentUser?.uid]);
 
   useEffect(() => {
+    // Çıkış sonrası boşaltılmış ([]) liste geri yazılmaz; aksi halde
+    // removeItem ile silinen kayıt '[]' olarak dirilirdi. Sonraki giriş
+    // listeleri Firestore hydration'ından alır.
+    if (!currentUser && userNamedLists.length === 0) return;
     localStorage.setItem('anisync_user_named_lists', JSON.stringify(userNamedLists));
 
     if (!currentUser || !currentUser.uid) return;

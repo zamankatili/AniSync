@@ -110,30 +110,56 @@ export const toDateSafe = (value: unknown): Date | null => {
   return null;
 };
 
-export const formatRelativeTime = (dateString: string | number | Date) => {
+/**
+ * Kısa göreli zaman damgası ("şimdi", "12d", "3g" …).
+ *
+ * `lib/relativeTime.ts`'deki Intl sürümü uzun biçim üretir ("3 saat önce");
+ * akış kartlarındaki dar damga alanları için kod tablosuyla kısa biçim korunur.
+ * TR ekleri önceki Türkçe-sabit sürümle aynıdır (d/s/g/h/a/y); yalnız
+ * "Az önce" → "şimdi" ve sondaki " önce" atılır. Yeni i18n anahtarı gerekmez.
+ * Bilinmeyen/boş dil TR'ye düşer (varsayılan 'tr'); geçersiz tarih '' döner
+ * (Intl sürümünün davranışıyla aynı).
+ */
+type RelativeTimeUnit = 'minute' | 'hour' | 'day' | 'week' | 'month' | 'year';
+
+const RELATIVE_TIME_SHORT: Record<
+  string,
+  { now: string; units: Record<RelativeTimeUnit, string> }
+> = {
+  tr: { now: 'şimdi', units: { minute: 'd', hour: 's', day: 'g', week: 'h', month: 'a', year: 'y' } },
+  en: { now: 'now', units: { minute: 'm', hour: 'h', day: 'd', week: 'w', month: 'mo', year: 'y' } },
+  ja: { now: '今', units: { minute: '分', hour: '時間', day: '日', week: '週', month: 'ヶ月', year: '年' } },
+  fr: { now: 'maintenant', units: { minute: 'min', hour: 'h', day: 'j', week: 'sem', month: 'mois', year: 'an' } },
+};
+
+export const formatRelativeTime = (dateString: string | number | Date, lang?: string): string => {
   const date = new Date(dateString);
-  const now = new Date();
-  const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);
-  
-  if (diffInSeconds < 60) return 'Az önce';
-  
+  if (Number.isNaN(date.getTime())) return '';
+
+  const key = (lang ?? 'tr').slice(0, 2).toLowerCase();
+  const { now, units } = RELATIVE_TIME_SHORT[key] ?? RELATIVE_TIME_SHORT.tr;
+
+  const diffInSeconds = Math.floor((Date.now() - date.getTime()) / 1000);
+  if (diffInSeconds < 60) return now;
+
   const diffInMinutes = Math.floor(diffInSeconds / 60);
-  if (diffInMinutes < 60) return `${diffInMinutes}d önce`;
-  
+  if (diffInMinutes < 60) return `${diffInMinutes}${units.minute}`;
+
   const diffInHours = Math.floor(diffInMinutes / 60);
-  if (diffInHours < 24) return `${diffInHours}s önce`;
-  
+  if (diffInHours < 24) return `${diffInHours}${units.hour}`;
+
   const diffInDays = Math.floor(diffInHours / 24);
-  if (diffInDays < 7) return `${diffInDays}g önce`;
-  
+  if (diffInDays < 7) return `${diffInDays}${units.day}`;
+
   const diffInWeeks = Math.floor(diffInDays / 7);
-  if (diffInWeeks < 4) return `${diffInWeeks}h önce`;
-  
-  const diffInMonths = Math.floor(diffInDays / 30);
-  if (diffInMonths < 12) return `${diffInMonths}a önce`;
-  
-  const diffInYears = Math.floor(diffInDays / 365);
-  return `${diffInYears}y önce`;
+  if (diffInWeeks < 4) return `${diffInWeeks}${units.week}`;
+
+  // 28-29 gün aralığında floor(gün/30)=0 çıkıyordu; ay en az 1 gösterilir.
+  const diffInMonths = Math.max(1, Math.floor(diffInDays / 30));
+  if (diffInMonths < 12) return `${diffInMonths}${units.month}`;
+
+  const diffInYears = Math.max(1, Math.floor(diffInDays / 365));
+  return `${diffInYears}${units.year}`;
 };
 
 /**

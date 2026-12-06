@@ -217,6 +217,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
 
                     {error && (
                       <div
+                        id="auth-modal-error"
                         role="alert"
                         className="w-full bg-rose-500 text-white font-black uppercase tracking-widest text-xs sm:text-sm p-3 mb-5 border-4 border-black neo-shadow-white text-center"
                       >
@@ -226,6 +227,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
 
                     {message && (
                       <div
+                        id="auth-modal-message"
                         role="status"
                         className="w-full bg-black text-white font-black uppercase tracking-widest text-xs sm:text-sm p-3 mb-5 border-4 border-black neo-shadow-white text-center"
                       >
@@ -321,7 +323,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
 
                         <form onSubmit={handleEmailAuth} className="space-y-4">
                           <div>
-                            <label className="block text-xs font-black text-black mb-2 uppercase tracking-widest">
+                            <label htmlFor="auth-email" className="block text-xs font-black text-black mb-2 uppercase tracking-widest">
                               {t('email_label')}
                             </label>
                             <div className="relative">
@@ -329,10 +331,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
                                 <Mail size={18} strokeWidth={3} />
                               </div>
                               <input
+                                id="auth-email"
                                 type="email"
                                 required
                                 autoComplete="email"
                                 inputMode="email"
+                                aria-describedby={error ? 'auth-modal-error' : message ? 'auth-modal-message' : undefined}
                                 value={email}
                                 onChange={(event) => setEmail(event.target.value)}
                                 className="w-full min-h-[44px] bg-white border-4 border-black pl-10 pr-3 py-3 text-black font-bold uppercase tracking-wide focus:outline-none focus:border-rose-500 transition-colors placeholder:text-black/30"
@@ -344,7 +348,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
                           {!isResetMode && (
                             <div>
                               <div className="flex justify-between mb-2 gap-2">
-                                <label className="block text-xs font-black text-black uppercase tracking-widest">
+                                <label htmlFor="auth-password" className="block text-xs font-black text-black uppercase tracking-widest">
                                   {t('password_label')}
                                 </label>
                                 {isLogin && (
@@ -362,10 +366,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
                                   <Lock size={18} strokeWidth={3} />
                                 </div>
                                 <input
+                                  id="auth-password"
                                   type="password"
                                   required
                                   minLength={6}
                                   autoComplete={isLogin ? 'current-password' : 'new-password'}
+                                  aria-describedby={error ? 'auth-modal-error' : undefined}
                                   value={password}
                                   onChange={(event) => setPassword(event.target.value)}
                                   className="w-full min-h-[44px] bg-white border-4 border-black pl-10 pr-3 py-3 text-black font-bold uppercase tracking-wide focus:outline-none focus:border-rose-500 transition-colors placeholder:text-black/30"
@@ -402,11 +408,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
                           )}
 
                           {!isLogin && !isResetMode && (
-                            <label className="flex items-start gap-2 cursor-pointer select-none">
+                            <label htmlFor="auth-terms-consent" className="flex items-start gap-2 cursor-pointer select-none">
                               <input
+                                id="auth-terms-consent"
                                 type="checkbox"
                                 checked={acceptedTerms}
                                 onChange={(event) => setAcceptedTerms(event.target.checked)}
+                                aria-describedby={error ? 'auth-modal-error' : undefined}
                                 className="mt-0.5 h-4 w-4 shrink-0 accent-black"
                               />
                               <span className="text-[10px] text-black/70 font-bold uppercase tracking-wide leading-relaxed">

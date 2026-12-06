@@ -109,8 +109,8 @@ export const SEED_POLLS = [
       { id: "saiki", label: "The Disastrous Life of Saiki K.", image: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx21804-Pq4hI1Hk12qD.jpg" }
     ]
   },
-  // We can scale to 50 later by running a generator loop or fetching. For the prototype, these 10 are strong seeds.
-  // Then we repeat variations to reach 20 polls minimum.
+  // Küratörlü seed havuzu; gerçek uzunluk bu listedeki benzersiz soru sayısından
+  // türetilir (sabit bir toplam iddiası yok).
   {
     question: "Hangi",
     highlight: "Spor Animesi",
@@ -300,15 +300,36 @@ export const SEED_POLLS = [
   }
 ];
 
-export const generateMorePolls = (count: number) => {
-  // Return all unique polls up to count
-  if (count <= SEED_POLLS.length) {
-    return SEED_POLLS.slice(0, count);
-  }
-  const result = [...SEED_POLLS];
-  while (result.length < count) {
-    const item = SEED_POLLS[result.length % SEED_POLLS.length];
-    result.push({ ...item, id: `${item.highlight}-${result.length}` } as any);
+type SeedPoll = (typeof SEED_POLLS)[number];
+type PollQuestionParts = Pick<SeedPoll, 'question' | 'highlight' | 'questionEnd'>;
+
+/**
+ * Soru metni anahtarı: aynı soru farklı id/boşluklarla yinelenirse eşleşir.
+ * Dedupe bu anahtara göre yapılır; böylece aynı soru iki kez seed'lenmez.
+ */
+export const pollQuestionKey = (poll: PollQuestionParts): string =>
+  [poll.question, poll.highlight, poll.questionEnd]
+    .map((part) => part.trim().replace(/\s+/g, ' ').toLocaleLowerCase('tr'))
+    .join(' ');
+
+/** Soru metnine göre ilk kaydı koruyarak tekilleştirir (liste sırası bozulmaz). */
+export const dedupePollsByQuestion = <T extends PollQuestionParts>(polls: readonly T[]): T[] => {
+  const seen = new Set<string>();
+  const result: T[] = [];
+  for (const poll of polls) {
+    const key = pollQuestionKey(poll);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(poll);
   }
   return result;
+};
+
+/**
+ * Benzersiz seed havuzundan en fazla `count` anket döner.
+ * İstenen sayı havuzdan fazlaysa sorular tekrar üretilmez; havuzun tamamı döner.
+ */
+export const generateMorePolls = (count: number): SeedPoll[] => {
+  const limit = Number.isFinite(count) ? Math.max(0, Math.floor(count)) : 0;
+  return dedupePollsByQuestion(SEED_POLLS).slice(0, limit);
 };

@@ -8,7 +8,7 @@ import { useAppTranslation } from '../hooks/useAppTranslation';
 import { isBootstrapAdminEmail } from '../lib/adminConfig';
 import type { RoomRequest } from '../lib/rooms';
 import { ROOM_VOTE_THRESHOLD, approveRoomRequest, rejectRoomRequest, voteForRoomRequest } from '../lib/rooms';
-import { cn, formatRelativeTime } from '../lib/utils';
+import { cn } from '../lib/utils';
 
 /**
  * Bekleyen oda istekleri kuyruğu.

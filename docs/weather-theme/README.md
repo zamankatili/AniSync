@@ -1,5 +1,8 @@
 # Hava durumuna göre tema — detaylı plan bölümleri
 
+> **Durum güncellemesi:** Uygulama `e554f82` ile tamamlandı; bu klasördeki spekler
+> tarihsel referans olarak korunmaktadır.
+
 *Durum: **plan detaylandırma tamamlandı; uygulama bilinçli olarak beklemede.**
 Kaynak plan: [`docs/seasonal-ambience.md`](../seasonal-ambience.md) (mevsimsel ambiyans,
 17 Kasım 2026'da `59fcbcc` ile uygulanıp yayınlandı). Bu klasör, o planın bölümlerinin

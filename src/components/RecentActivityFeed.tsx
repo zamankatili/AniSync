@@ -37,7 +37,7 @@ export const RecentActivityFeed: React.FC<RecentActivityFeedProps> = ({
   const navigate = useNavigate();
   const { watchlist, addToWatchlist } = useAppStore();
   const { addToast } = useToastStore();
-  const { t } = useAppTranslation();
+  const { t, i18n } = useAppTranslation();
 
   const [activities, setActivities] = useState<RecentActivity[]>([]);
   const [loading, setLoading] = useState(true);
@@ -361,7 +361,7 @@ export const RecentActivityFeed: React.FC<RecentActivityFeedProps> = ({
                           className="w-4 h-4 rounded-full border border-white/50 bg-white" loading="lazy" decoding="async" />
                         <span className="text-[10px] font-black text-neutral-300 truncate uppercase">{act.userName}</span>
                         <span className="text-[9px] text-neutral-500 font-bold ml-auto shrink-0 uppercase">
-                          {formatRelativeTime(act.createdAt)}
+                          {formatRelativeTime(act.createdAt, i18n.language)}
                         </span>
                       </div>
                       <h3 className="font-black text-white text-xs truncate uppercase tracking-tight group-hover:text-amber-400 transition-colors">
@@ -629,7 +629,7 @@ export const RecentActivityFeed: React.FC<RecentActivityFeedProps> = ({
 
                     <div className="flex items-center gap-2 shrink-0">
                       <span className="text-[10px] font-black text-neutral-400 uppercase tracking-widest bg-neutral-900 border border-white/20 px-2.5 py-1">
-                        {formatRelativeTime(activity.createdAt)}
+                        {formatRelativeTime(activity.createdAt, i18n.language)}
                       </span>
                     </div>
                   </div>

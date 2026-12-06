@@ -21,7 +21,7 @@ interface AnimeComment {
 }
 
 export const AnimeComments = ({ animeId }: { animeId: number }) => {
-  const { t } = useAppTranslation();
+  const { t, i18n } = useAppTranslation();
   const { currentUser, userProfile } = useAppStore();
   const { addToast } = useToastStore();
   const [comments, setComments] = useState<AnimeComment[]>([]);
@@ -172,7 +172,7 @@ export const AnimeComments = ({ animeId }: { animeId: number }) => {
                     <div>
                       <span className="font-black text-black uppercase tracking-wider">{comment.userName}</span>
                       <span className="ml-2 text-[10px] font-bold text-neutral-500 uppercase">
-                        {toDateSafe(comment.createdAt) ? formatRelativeTime(toDateSafe(comment.createdAt) as Date) : t('just_now')}
+                        {toDateSafe(comment.createdAt) ? formatRelativeTime(toDateSafe(comment.createdAt) as Date, i18n.language) : t('just_now')}
                       </span>
                     </div>
                     <div className="flex items-center gap-3">
