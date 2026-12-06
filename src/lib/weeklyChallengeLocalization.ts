@@ -6,6 +6,7 @@
 import i18n from '../i18n';
 import { WEEKLY_QUESTION_TRANSLATIONS_EN } from '../data/weeklyChallengeTranslations';
 import { WEEKLY_QUESTION_TRANSLATIONS_JA } from '../data/weeklyChallengeTranslationsJa';
+import { WEEKLY_QUESTION_TRANSLATIONS_FR } from '../data/weeklyChallengeTranslationsFr';
 
 interface LocalizedText {
   tr: string;
@@ -208,6 +209,7 @@ export const localizeDifficulty = (value: string | undefined, fallback = 'Normal
 const QUESTION_TRANSLATIONS: Record<string, Record<string, { question: string; explanation?: string; options: string[] }>> = {
   en: WEEKLY_QUESTION_TRANSLATIONS_EN,
   ja: WEEKLY_QUESTION_TRANSLATIONS_JA,
+  fr: WEEKLY_QUESTION_TRANSLATIONS_FR,
 };
 
 export interface LocalizedQuestionLike {
@@ -271,6 +273,27 @@ const CATEGORY_I18N: Record<string, Record<string, string>> = {
     'Lore Bilgisi': '設定知識',
     'Haftalık Final': '週間ファイナル',
     'Efsaneler Kulübü': '伝説のクラブ',
+  },
+  fr: {
+    'Shounen Bilgisi': 'Culture Shounen',
+    'Shounen Oylaması': 'Sondage Shounen',
+    'Seinen Bilgisi': 'Culture Seinen',
+    'Seinen Oylaması': 'Sondage Seinen',
+    'Romantizm Bilgisi': 'Culture Romance',
+    'Romantizm Oylaması': 'Sondage Romance',
+    'Isekai Bilgisi': 'Culture Isekai',
+    'Isekai Oylaması': 'Sondage Isekai',
+    'Fantezi Bilgisi': 'Culture Fantasy',
+    'Müzik Bilgisi': 'Culture Musique',
+    'Stüdyo Oylaması': 'Sondage Studios',
+    'Müzik Oylaması': 'Sondage Musique',
+    'Sanat Bilgisi': 'Culture Arts',
+    'Seslendirmen Oylaması': 'Sondage Doublage',
+    'Felsefe Bilgisi': 'Culture Philosophie',
+    'Felsefe Oylaması': 'Sondage Philosophie',
+    'Lore Bilgisi': 'Culture Lore',
+    'Haftalık Final': 'Finale Hebdomadaire',
+    'Efsaneler Kulübü': 'Club des Légendes',
   },
 };
 
@@ -340,6 +363,39 @@ const THEME_I18N: Record<string, Record<string, string>> = {
     'Evangelion Teolojisi': 'エヴァンゲリオンの神学',
     'Gerçeklik mi, Hayal mi?': '現実か、夢か？',
     'Anime Kültürü Son Söz': 'アニメ文化への最後の言葉',
+  },
+  fr: {
+    'Güç Sistemleri': 'Systèmes de Pouvoir',
+    'Efsanevi Dövüş': 'Combats Légendaires',
+    'Felsefi Antagonist': 'Antagoniste Philosophique',
+    'Hype Anları': 'Moments Hype',
+    'Zeka Düellosu': 'Duel d\'Intelligence',
+    'Varoluşsal Çöküş': 'Effondrement Existentiel',
+    'Anti-Kahramanlar': 'Anti-Héros',
+    'Duygusal Etki': 'Impact Émotionnel',
+    'İdeal Çift': 'Couple Idéal',
+    'İyileştirici Anime (Iyashikei)': 'Anime Apaisant (Iyashikei)',
+    'Dünya İnşası (World-Building)': 'World-Building',
+    'Komedi & Parodi': 'Comédie & Parodie',
+    'İkonik Hamle': 'Mouvements Iconiques',
+    'Animasyon Kalitesi': 'Qualité d\'Animation',
+    'Besteciler': 'Compositeurs',
+    'Açılış Şarkısı (OP)': 'Chanson d\'Ouverture (OP)',
+    'Seiyuu Gücü': 'Pouvoir des Seiyuus',
+    'Ahlaki İkilem': 'Dilemme Moral',
+    'Fate Serisi': 'Série Fate',
+    'Ölümsüzlük mü, Fani Yaşam mı?': 'Immortalité ou Vie Mortelle ?',
+    'Keçi (G.O.A.T)': 'Le G.O.A.T.',
+    'Gelecek Beklentisi': 'Prochaines Sorties',
+    'Kült Başyapıt': 'Classique Culte',
+    'Sadakat ve Yoldaşlık': 'Loyauté & Compagnonnage',
+    'En İyi Anime Yılı': 'Meilleure Année d\'Anime',
+    'Bleach Kılıç Ustası': 'Sabreur de Bleach',
+    'Tensura İttifakı': 'Alliance Tensura',
+    'Bocchi Müzik Grubu': "Groupe de Musique de Bocchi",
+    'Evangelion Teolojisi': 'Théologie d\'Evangelion',
+    'Gerçeklik mi, Hayal mi?': 'Réalité ou Rêve ?',
+    'Anime Kültürü Son Söz': 'Dernier Mot sur la Culture Anime',
   },
 };
 

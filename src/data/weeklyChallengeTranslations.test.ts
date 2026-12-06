@@ -2,11 +2,13 @@ import { describe, it, expect } from 'vitest';
 import { WEEKLY_50_CHALLENGE_BANK } from './weeklyChallengeBank';
 import { WEEKLY_QUESTION_TRANSLATIONS_EN } from './weeklyChallengeTranslations';
 import { WEEKLY_QUESTION_TRANSLATIONS_JA } from './weeklyChallengeTranslationsJa';
+import { WEEKLY_QUESTION_TRANSLATIONS_FR } from './weeklyChallengeTranslationsFr';
 import type { WeeklyQuestionTranslation } from './weeklyChallengeTranslations';
 
 const LANG_MAPS: Record<string, Record<string, WeeklyQuestionTranslation>> = {
   en: WEEKLY_QUESTION_TRANSLATIONS_EN,
   ja: WEEKLY_QUESTION_TRANSLATIONS_JA,
+  fr: WEEKLY_QUESTION_TRANSLATIONS_FR,
 };
 
 describe('weekly challenge per-language translations', () => {
