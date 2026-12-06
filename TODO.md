@@ -1,5 +1,8 @@
 # AniSync — Kalan İşler (tek liste)
-*Son güncelleme: 29 Kasım 2026. Bitenler SYSTEM_REVIEW_2026-11.md'de işaretli.*
+*Son güncelleme: 6 Aralık 2026. Bitenler SYSTEM_REVIEW_2026-11.md'de işaretli.*
+
+## Yarın (7 Aralık)
+- [ ] **Günün Önerileri yalnız yayınlanmış/bitmiş eserler olmalı**: Discover'daki "Günün Önerileri" havuzu yalnızca yayını tamamlanmış (FINISHED) yapımları içermeli; devam eden/henüz çıkmamış yapımlar önerilerde yer almamalı. Kullanıcı notu (6 Aralık gecesi).
 
 ## Bu oturumda tamamlananlar
 - [x] **Ziyaret sayacı + dürüst AI/online cilası (29 Kasım — kod)**: (1) `siteVisits/{autoId}` `at: serverTimestamp()` + isteğe bağlı ülke/bölge kodu tutar; cihaz başına yerel günde bir kayıt (`localStorage`), gün/hafta/ay/yıl/toplam için `getCountFromServer` aggregation, 30 sn bellek önbelleği + tek yazım/tek sorgu kilidi. Firestore okunamazsa aynı gün kayıtlarından **"bu cihaz"** etiketli yedek; kaynaklar asla karıştırılmaz. Footer'da kompakt şerit, `/online`'da detaylı kart; 5 periyot × 4 dil, gizlilik notu açık. (2) Kurallar: herkese okuma, yalnız `at == request.time` ile anonim create, update/delete yok — **Console'dan yayınlanmalı**; yayına kadar yedek çalışır. (3) AI kartı: sahte yüzde yok, `%` benzeri metin yok; Gemini kapalıyken başlık/rozet/açıklama 4 dilde "küratörlü/editör" der, sabit gerekçeler `AI_FALLBACK_REASONS`'dan yerelleşir, `defaultValue` Türkçeleri kaldırıldı. (4) `/online`: üye satırında yerelleştirilmiş "son görülme" süresi, kendi satırı amber çerçeve + "Sen" rozeti. `siteVisits.test.ts` 6 yeni test; doğrulama: tsc, eslint, vitest, verify:api, build.
