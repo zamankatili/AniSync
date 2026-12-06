@@ -98,7 +98,7 @@ describe('life sim worlds — veri bütünlüğü', () => {
       expect(lore.factions.length).toBeGreaterThan(0);
       expect(lore.locations.length).toBeGreaterThan(0);
 
-      for (const lang of ['ja', 'fr'] as const) {
+      for (const lang of ['en', 'ja', 'fr'] as const) {
         const localized = getWorldLore(world.id, lang);
         expect(localized?.summary.trim().length, `${world.id} lore summary [${lang}]`).toBeGreaterThan(0);
         expect(WORLD_LORE[world.id][lang], `${world.id} lore ${lang} block`).toBeTruthy();

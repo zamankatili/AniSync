@@ -40,6 +40,46 @@ export const cyberpunkLore: WorldLore = {
   ],
   themes: ['Teknoloji', 'Kimlik', 'Distopya', 'İnsanlık', 'Kontrol', 'Özgürlük', 'Siberpsikoz'],
   sourceSeries: ['Cyberpunk 2077', 'Ghost in the Shell', 'Psycho-Pass', 'Akira', 'Cowboy Bebop', 'Serial Experiments Lain'],
+  en: {
+    summary: 'A future world ruled by technology, cybercrime, artificial intelligence and dystopian societies. The line between human and machine is blurred. Cyberpsychosis, megacorporations, street samurai.',
+    history: 'The cyberpunk world is set in a dystopian future where megacorporations have replaced governments. Night City (Cyberpunk 2077) \u2014 street gangs and corporate wars. In Psycho-Pass, the Sibyl System measures the crime coefficient. In Ghost in the Shell, the cyberbrain and the concept of the ghost. In Akira, neo-Tokyo and psychic powers.',
+    powerSystem: {
+      name: 'Cyberware / Netrunning / Psionic',
+      description: 'Cyberware (cyber implants): boosts to strength, speed and reflexes. Netrunning: navigating the net, hacking. Psionics: Akira-style telekinesis. The risk of cyberpsychosis: too many implants = loss of sanity.',
+      ranks: ['Street Kid', 'Edgerunner', 'Netrunner', 'Cyberpsycho', 'Legend (Johnny Silverhand)']
+    },
+    factions: [
+      { name: 'Arasaka', description: 'The Japanese megacorporation in Cyberpunk. Weapons and security.', alignment: 'evil' },
+      { name: 'Militech', description: 'The American megacorporation. Military technology.', alignment: 'evil' },
+      { name: 'Street Gangs (Maelstrom, Tyger Claws, Valentinos)', description: 'Night City\'s street gangs.', alignment: 'neutral' },
+      { name: 'Netwatch', description: 'The network security organization. Hunts netrunners.', alignment: 'neutral' },
+      { name: 'Psycho-Pass Sibyl System', description: 'The AI system that measures the crime coefficient. It controls society.', alignment: 'neutral' },
+      { name: 'Section 9', description: 'The anti-terror unit in Ghost in the Shell.', alignment: 'good' }
+    ],
+    locations: [
+      { name: 'Night City', description: 'The city of Cyberpunk 2077. Watson, Westbrook, Heywood, Santo Domingo, Pacifica.', dangerLevel: 'extreme' },
+      { name: 'Neo-Tokyo', description: 'Akira\'s dystopian Tokyo. Psychic powers.', dangerLevel: 'high' },
+      { name: 'Tokyo (Psycho-Pass)', description: 'The city controlled by the Sibyl System.', dangerLevel: 'medium' },
+      { name: 'Niihama (Ghost in the Shell)', description: 'The world of the cyberbrain and the ghost.', dangerLevel: 'medium' }
+    ],
+    notableCharacters: [
+      { name: 'V', role: 'Mercenary, Relic implant', powerLevel: 85 },
+      { name: 'Johnny Silverhand', role: 'Rockerboy, terrorist', powerLevel: 70 },
+      { name: 'Motoko Kusanagi', role: 'Major, cyberbrain', powerLevel: 90 },
+      { name: 'Akane Tsunemori', role: 'Inspector, Sibyl System', powerLevel: 60 },
+      { name: 'Kaneda', role: 'Biker gang leader', powerLevel: 65 },
+      { name: 'Tetsuo', role: 'Psychic powers', powerLevel: 95 }
+    ],
+    keyEvents: [
+      'The Arasaka Tower attack',
+      'The cyberpsychosis outbreak',
+      'Netwatch operations',
+      'Akira\'s awakening',
+      'The exposure of the Sibyl System'
+    ],
+    themes: ['Technology', 'Identity', 'Dystopia', 'Humanity', 'Control', 'Freedom', 'Cyberpsychosis'],
+    sourceSeries: ['Cyberpunk 2077', 'Ghost in the Shell', 'Psycho-Pass', 'Akira', 'Cowboy Bebop', 'Serial Experiments Lain']
+  },
   ja: {
     summary: 'テクノロジー、サイバー犯罪、人工知能、そしてディストピア社会が支配する未来の世界。人と機械の境界が曖昧。サイバーサイコシス、メガコーポ、ストリートサムライ。',
     history: 'サイバーパンクの世界は、メガコーポが政府に代わったディストピア的な未来に舞台を置く。ナイトシティ（サイバーパンク2077）はストリートギャングと企業戦争。『PSYCHO-PASS』ではシビュラシステムが犯罪係数を測定する。『攻殻機動隊』では電脳とゴーストの概念。『AKIRA』ではネオ東京とサイキック能力。',

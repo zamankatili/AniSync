@@ -39,6 +39,45 @@ export const seinenLore: WorldLore = {
   ],
   themes: ['Adalet', 'Güç', 'İnsan Doğası', 'Ahlak', 'Kimlik', 'Şiddet', 'Barış', 'Varoluş'],
   sourceSeries: ['Death Note', 'Monster', 'Psycho-Pass', 'Tokyo Ghoul', 'Vinland Saga', 'Berserk', 'Parasyte'],
+  en: {
+    summary: 'A mature world in which intellect, psychology and deep themes come to the fore. Crime, justice, human nature and questions of existence. Dark, thought-provoking stories.',
+    history: 'The seinen genre speaks to a mature audience. Death Note (justice and power), Monster (a serial killer and morality), Psycho-Pass (crime and society), Tokyo Ghoul (identity and monsters), Vinland Saga (violence and peace) and Berserk (dark fantasy) are the genre\'s cornerstones.',
+    powerSystem: {
+      name: 'Intellect / Manipulation / Physical',
+      description: 'There is no power system (except Death Note: the Shinigami eyes and the Notebook). Conflicts are resolved through intellect, strategy, psychological warfare and manipulation. Physical strength is secondary.',
+      ranks: ['Ordinary', 'Clever', 'Genius', 'Strategist', 'Mastermind']
+    },
+    factions: [
+      { name: 'L (The Detective)', description: 'The mysterious detective in Death Note. Loves sweets.', alignment: 'good' },
+      { name: 'Kira (Light Yagami)', description: 'The justice warrior / serial killer who uses the Death Note.', alignment: 'evil' },
+      { name: 'Johan Liebert', description: 'The serial killer in Monster. Charismatic and terrifying.', alignment: 'evil' },
+      { name: 'Ken Kaneki', description: 'A half-ghoul in Tokyo Ghoul. Identity crisis.', alignment: 'neutral' },
+      { name: 'Thorfinn', description: 'The Viking warrior \u2192 pacifist in Vinland Saga.', alignment: 'good' }
+    ],
+    locations: [
+      { name: 'Tokyo (Death Note)', description: 'Light and L\'s cat-and-mouse game.', dangerLevel: 'medium' },
+      { name: 'D\u00fcsseldorf (Monster)', description: 'Tenma\'s path as he tracks Johan.', dangerLevel: 'high' },
+      { name: 'Tokyo (Tokyo Ghoul)', description: 'The city where ghouls live. The Anteiku caf\u00e9.', dangerLevel: 'high' },
+      { name: 'Scandinavia (Vinland Saga)', description: 'The Viking wars and Thorfinn\'s journey.', dangerLevel: 'high' }
+    ],
+    notableCharacters: [
+      { name: 'Light Yagami', role: 'Kira, Death Note user', powerLevel: 70 },
+      { name: 'L', role: 'The world\'s greatest detective', powerLevel: 65 },
+      { name: 'Johan Liebert', role: 'Serial killer, "the monster"', powerLevel: 60 },
+      { name: 'Ken Kaneki', role: 'Half-ghoul, identity crisis', powerLevel: 85 },
+      { name: 'Thorfinn', role: 'Viking warrior \u2192 pacifist', powerLevel: 75 },
+      { name: 'Guts', role: 'Berserker (dark fantasy overlap)', powerLevel: 95 }
+    ],
+    keyEvents: [
+      'The discovery of the Death Note',
+      'L vs Kira',
+      'Johan\'s escape',
+      'The Aogiri Tree incident in Tokyo Ghoul',
+      'Thorfinn\'s transformation in Vinland Saga'
+    ],
+    themes: ['Justice', 'Power', 'Human Nature', 'Morality', 'Identity', 'Violence', 'Peace', 'Existence'],
+    sourceSeries: ['Death Note', 'Monster', 'Psycho-Pass', 'Tokyo Ghoul', 'Vinland Saga', 'Berserk', 'Parasyte']
+  },
   ja: {
     summary: '知性、心理、そして深いテーマが前面に出る成熟した世界。犯罪、正義、人間の本性、そして存在の問い。暗く、思考を促す物語。',
     history: '青年漫画のジャンルは、成熟した読者に向けて描かれる。『DEATH NOTE』（正義と力）、『MONSTER』（連続殺人鬼と道徳）、『PSYCHO-PASS』（犯罪と社会）、『東京喰種』（アイデンティティと怪物）、『ヴィンランド・サガ』（暴力と平和）、『ベルセルク』（ダークファンタジー）が根幹。',

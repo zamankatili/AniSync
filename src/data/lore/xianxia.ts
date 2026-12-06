@@ -61,6 +61,59 @@ export const xianxiaLore: WorldLore = {
     'Battle Through the Heavens',
     'The Daily Life of the Immortal King'
   ],
+  en: {
+    summary:
+      'A cultivation world where you gather qi to refine body and soul and rise higher. Sects, ancient families and wandering cultivators compete for the same resources; a long life is possible, but every realm breakthrough exacts a price. Realm names vary from work to work; the scheme here is the genre\'s vocabulary, not a single true canon.',
+    history:
+      'Xianxia is a fantasy genre nourished by Taoist alchemy and Chinese mythology; unlike wuxia\'s martial tales that stay within human limits, it lays claim to immortality and godlike scale. After the 2010s, Chinese web novels and their donghua adaptations globalized the genre: A Record of a Mortal\'s Journey to Immortality, Soul Land, Battle Through the Heavens, The Daily Life of the Immortal King. AniSync shows only animation / comics metadata; it hosts no novel text.',
+    powerSystem: {
+      name: 'Qi / Cultivation / Spiritual Realms',
+      description:
+        'Cultivation (xiulian) means gathering qi, guiding it from the meridians to the dantian and refining the body. A common skeleton: qi refining \u2192 foundation establishment \u2192 core formation \u2192 nascent soul \u2192 soul formation \u2192 immortal ascension. This sequence is not canon; authors split, merge or skip stages. "Qi deviation" (\u8d70\u706b\u5165\u9b54) is the price of wrong practice.',
+      ranks: [
+        'Qi Gathering (Qi Refining)',
+        'Foundation Establishment',
+        'Core Formation / Golden Core',
+        'Nascent Soul',
+        'Soul Formation',
+        'Immortal Ascension'
+      ]
+    },
+    factions: [
+      { name: 'Sects', description: 'Doctrine communities living at mountain gates, competing for resources and reputation. An inner / outer disciple distinction is common.', alignment: 'neutral' },
+      { name: 'Ancient Families', description: 'Noble houses that pass power down by blood; marriage and alliance politics decide matters.', alignment: 'neutral' },
+      { name: 'Wandering Cultivators', description: 'Solitary practitioners outside sects who live by their own rules. Free, but unprotected.', alignment: 'neutral' },
+      { name: 'Alchemist Guild', description: 'The artisan power that produces pills, elixirs and weapons; decisive in the market, not in war.', alignment: 'good' }
+    ],
+    locations: [
+      { name: 'Seven Mysteries Sect (\u4e03\u7384\u95e8)', description: 'A mountain sect: gathering medicinal herbs, the outer / inner disciple split, ordinary people and cultivators living side by side.', dangerLevel: 'medium' },
+      { name: 'Shrek Academy (\u53f2\u83b1\u514b\u5b66\u9662)', description: 'A soul-master academy that takes only the strongest talents; the training is merciless.', dangerLevel: 'high' },
+      { name: 'Jiama Empire (\u52a0\u7388\u5e1d\u56fd)', description: 'The Alchemist Guild, auctions and clan conflicts at the desert borders.', dangerLevel: 'high' },
+      { name: 'Star Luo Empire (\u661f\u7f57\u5e1d\u56fd)', description: 'A military empire: soul-master units and constant border warfare.', dangerLevel: 'extreme' }
+    ],
+    notableCharacters: [
+      { name: 'Han Li (\u97d3\u7acb)', role: 'A Record of a Mortal\'s Journey to Immortality \u2014 a cultivator who starts ordinary and rises with patience', powerLevel: 85 },
+      { name: 'Tang San (\u5510\u4e09)', role: 'Soul Land \u2014 soul master, one of the academy\'s strongest talents', powerLevel: 90 },
+      { name: 'Xiao Yan (\u856d\u708e)', role: 'Battle Through the Heavens \u2014 alchemist and fighter, returning from a fall', powerLevel: 88 },
+      { name: 'Wang Ling (\u738b\u4ee4)', role: 'The Daily Life of the Immortal King \u2014 an overwhelmingly strong student trying to look ordinary', powerLevel: 95 },
+      { name: 'Yao Chen / Yao Lao', role: 'Battle Through the Heavens \u2014 mentor spirit, the source of alchemy knowledge', powerLevel: 80 }
+    ],
+    keyEvents: [
+      'Sensing qi and the first realm',
+      'Sect selection trials',
+      'The first true realm breakthrough',
+      'The risk of qi deviation (\u8d70\u706b\u5165\u9b54)',
+      'Auctions and resource fights',
+      'The immortality threshold'
+    ],
+    themes: ['Patience', 'Ambition and Its Price', 'Master and Disciple', 'Class and Resource Inequality', 'The Loneliness of a Long Life', 'Discipline', 'The Morality of Power'],
+    sourceSeries: [
+      'A Record of a Mortal\'s Journey to Immortality',
+      'Soul Land',
+      'Battle Through the Heavens',
+      'The Daily Life of the Immortal King'
+    ]
+  },
   ja: {
     summary:
       '気を集めて肉体と魂を鍛え、高みを目指す修行の世界。宗門、古き一族、そして流浪の修行者が同じ資源を奪い合う。長命は可能だが、段階を上がるたびに代償が伴う。段階の呼称は作品ごとに異なり、ここに示す体系はジャンルの語彙であって唯一の正典ではない。',

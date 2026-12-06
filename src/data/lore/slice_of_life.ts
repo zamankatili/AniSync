@@ -37,6 +37,43 @@ export const sliceOfLifeLore: WorldLore = {
   ],
   themes: ['Dostluk', 'Büyüme', 'Huzur', 'Müzik', 'Doğa', 'Aile', 'Günlük Yaşam'],
   sourceSeries: ['K-On!', 'Yuru Camp', 'Bocchi the Rock!', 'Non Non Biyori', 'Usagi Drop', 'Blend S', 'Komi-san', 'Nichijou'],
+  en: {
+    summary: 'A peaceful world that celebrates the beauty of everyday life. Focused on camping, music, school and friendship. Low conflict, high life expectancy. Slow-paced, character-driven stories.',
+    history: 'This world is inspired by everyday life in modern Japanese society. School clubs (K-On!, Yuru Camp), caf\u00e9 culture (Blend S), music bands (Bocchi the Rock!), rural life (Non Non Biyori) and family bonds (Usagi Drop) stand at its center. It is the universe of the healing (iyashikei) genre.',
+    powerSystem: {
+      name: 'None (Realistic World)',
+      description: 'There is no power system. Characters live as ordinary people: school, work, hobbies, friendships. Progress is measured by social skills and personal growth.',
+      ranks: ['Child', 'Student', 'Adult', 'Elder']
+    },
+    factions: [
+      { name: 'School Clubs', description: 'Music, art, camping and sports clubs. The foundation of social bonds.', alignment: 'good' },
+      { name: 'Family', description: 'Nuclear and extended families. The support system.', alignment: 'good' },
+      { name: 'Neighbors', description: 'Neighborhood and community relationships.', alignment: 'good' },
+      { name: 'Workplace', description: 'Career life and colleagues.', alignment: 'neutral' }
+    ],
+    locations: [
+      { name: 'School', description: 'High school / university. Club rooms, classrooms, the cafeteria.', dangerLevel: 'low' },
+      { name: 'Campsite', description: 'Yuru Camp\u2013style nature camps. Around Mount Fuji.', dangerLevel: 'low' },
+      { name: 'Caf\u00e9', description: 'Blend S\u2013style themed caf\u00e9s. Customer interaction.', dangerLevel: 'low' },
+      { name: 'Small Town', description: 'Non Non Biyori\u2013style rural life. Calm and peaceful.', dangerLevel: 'low' },
+      { name: 'Music Studio', description: 'Bocchi the Rock!\u2013style live-music venues.', dangerLevel: 'low' }
+    ],
+    notableCharacters: [
+      { name: 'Hitori Gotoh (Bocchi)', role: 'Socially anxious guitarist', powerLevel: 5 },
+      { name: 'Rin Shima', role: 'Solo camper', powerLevel: 8 },
+      { name: 'Yui Hirasawa', role: 'K-On! guitarist', powerLevel: 6 },
+      { name: 'Hotaru Ichijou', role: 'A child who moved from the countryside to the city', powerLevel: 4 }
+    ],
+    keyEvents: [
+      'School festival preparations',
+      'A camping trip (Mount Fuji)',
+      'Forming a music band',
+      'The graduation ceremony',
+      'The summer festival (matsuri)'
+    ],
+    themes: ['Friendship', 'Growth', 'Peace', 'Music', 'Nature', 'Family', 'Everyday Life'],
+    sourceSeries: ['K-On!', 'Yuru Camp', 'Bocchi the Rock!', 'Non Non Biyori', 'Usagi Drop', 'Blend S', 'Komi-san', 'Nichijou']
+  },
   ja: {
     summary: '穏やかで平和な、日常の美しさを讃える世界。キャンプ、音楽、学校、友情が中心。対立は少なく、平均寿命は高い。ゆっくりとした、キャラクター重視の物語。',
     history: 'この世界は、現代日本社会の日常からインスピレーションを得ている。学校の部活（けいおん！、ゆるキャン△）、カフェ文化（ブレンド・S）、音楽バンド（ぼっち・ざ・ろっく！）、田舎暮らし（のんのんびより）、そして家族の絆（うさぎドロップ）が中心。癒し系（いやし系）ジャンルの世界。',

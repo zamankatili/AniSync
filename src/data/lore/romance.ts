@@ -41,6 +41,47 @@ export const romanceLore: WorldLore = {
   ],
   themes: ['Aşk', 'Kayıp', 'Büyüme', 'Aile', 'Müzik', 'İletişim', 'Duygusal Olgunlaşma', 'Geçmişin Gölgesi'],
   sourceSeries: ['Your Lie in April', 'Clannad', 'Toradora', 'Fruits Basket', 'Kaguya-sama', 'Horimiya', 'Violet Evergarden'],
+  en: {
+    summary: 'A world where emotional bonds, love, loss and human relationships are explored in depth. A mix of romantic comedy, drama and slice of life. Character development and emotional maturation stand at the center.',
+    history: 'The romance anime genre centers human relationships and emotional growth. Your Lie in April (music and love), Clannad (family and loss), Toradora (tsundere and love), Fruits Basket (a curse and family), Kaguya-sama (games of wit and love) and Horimiya (hidden identities) are the genre\'s cornerstones.',
+    powerSystem: {
+      name: 'None (Emotional / Human)',
+      description: 'There is no power system. Progress is measured by emotional maturity, communication skills and relationships. Archetypes such as "tsundere", "kuudere" and "dandere".',
+      ranks: ['Child', 'Teenager', 'Young Adult', 'Adult', 'Elder']
+    },
+    factions: [
+      { name: 'School (High School)', description: 'The most common setting of romance stories. Classmates, clubs.', alignment: 'neutral' },
+      { name: 'Family', description: 'Family bonds, parent-child relationships. The center of Clannad.', alignment: 'good' },
+      { name: 'Friend Group', description: 'The social circle and support system.', alignment: 'good' },
+      { name: 'Love Rival', description: 'The rival in the love triangle. A source of drama.', alignment: 'neutral' }
+    ],
+    locations: [
+      { name: 'High School', description: 'Classroom, club room, rooftop. The setting of romantic moments.', dangerLevel: 'low' },
+      { name: 'Music Room', description: 'Piano and music rooms in the style of Your Lie in April.', dangerLevel: 'low' },
+      { name: 'Festival Grounds', description: 'The school festival, the summer festival (matsuri). Romantic moments.', dangerLevel: 'low' },
+      { name: 'The Walk Home', description: 'The walk from school to home. Where confessions are made.', dangerLevel: 'low' }
+    ],
+    notableCharacters: [
+      { name: 'Kousei Arima', role: 'Piano genius, trauma', powerLevel: 15 },
+      { name: 'Kaori Miyazono', role: 'Violin virtuoso, free spirit', powerLevel: 20 },
+      { name: 'Tomoya Okazaki', role: 'Clannad protagonist, family father', powerLevel: 25 },
+      { name: 'Nagisa Furukawa', role: 'Tomoya\'s wife, actress', powerLevel: 15 },
+      { name: 'Taiga Aisaka', role: 'Tsundere, Palmtop Tiger', powerLevel: 30 },
+      { name: 'Ryuji Takasu', role: 'Taiga\'s partner', powerLevel: 25 },
+      { name: 'Kaguya Shinomiya', role: 'Games of wit, love', powerLevel: 40 },
+      { name: 'Miyuki Shirogane', role: 'Student council president', powerLevel: 45 }
+    ],
+    keyEvents: [
+      'The first meeting',
+      'The love confession (kokuhaku)',
+      'The school festival',
+      'Graduation',
+      'Loss and grief (Clannad)',
+      'A music performance (Your Lie in April)'
+    ],
+    themes: ['Love', 'Loss', 'Growth', 'Family', 'Music', 'Communication', 'Emotional Maturity', 'The Shadow of the Past'],
+    sourceSeries: ['Your Lie in April', 'Clannad', 'Toradora', 'Fruits Basket', 'Kaguya-sama', 'Horimiya', 'Violet Evergarden']
+  },
   ja: {
     summary: '感情的な絆、愛、喪失、そして人間関係を深く描く世界。ロマンチック・コメディ、ドラマ、日常の混合。キャラクターの成長と感情の成熟が中心。',
     history: '恋愛アニメのジャンルは、人間関係と感情の成長を中心に据える。『四月は君の嘘』（音楽と愛）、『CLANNAD』（家族と喪失）、『とらドラ!』（ツンデレと愛）、『フルーツバスケット』（呪いと家族）、『かぐや様』（頭脳ゲームと愛）、『Horimiya』（隠されたアイデンティティ）がジャンルの根幹。',

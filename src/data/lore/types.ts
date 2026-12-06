@@ -1,7 +1,7 @@
 // Anime/Manga evren LOR (lore) veri tipleri
 // Her seri/evren için ayrı dosyada saklanır (karışmaması için).
-// `ja`/`fr` opsiyonel dildir; tanımlanan alan sırasıyla { ja: {...} } / { fr: {...} } olarak yazılır.
-// Eşleşmeyen alanlar varsayılan (TR/EN) içerikle döner.
+// `en`/`ja`/`fr` opsiyonel dildir; tanımlanan alan sırasıyla { en: {...} } / { ja: {...} } / { fr: {...} } olarak yazılır.
+// Eşleşmeyen alanlar varsayılan (baz TR) içerikle döner.
 
 export interface LoreFaction {
   name: string;
@@ -37,9 +37,10 @@ export interface WorldLore {
   themes: string[]; // Temalar
   sourceSeries: string[]; // Kaynak seriler
   /**
-   * Opsiyonel JA/FR çevirileri. Yalnızca çevrilen alanlar doldurulur;
-   * boş kalanlar varsayılan metne (TR) düşeceği için tam çeviri gerekmez.
+   * Opsiyonel EN/JA/FR çevirileri. Yalnızca çevrilen alanlar doldurulur;
+   * boş kalanlar varsayılan metne (baz TR) düşeceği için tam çeviri gerekmez.
    */
+  en?: WorldLoreLocale;
   ja?: WorldLoreLocale;
   fr?: WorldLoreLocale;
 }

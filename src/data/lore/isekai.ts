@@ -42,6 +42,48 @@ export const isekaiLore: WorldLore = {
   ],
   themes: ['Yeniden Başlangıç', 'Güçlenme', 'Macera', 'Kader', 'Seçim', 'İkinci Şans'],
   sourceSeries: ['Re:Zero', 'Konosuba', 'Overlord', 'That Time I Got Reincarnated as a Slime', 'Sword Art Online', 'Mushoku Tensei', 'No Game No Life'],
+  en: {
+    summary: 'Reincarnation or teleportation from the modern world into another world. Power systems, adventures and the uncertainty of fate. Game mechanics (levels, skills, inventory) bleed into real life.',
+    history: 'The isekai genre was born from the idea of "another world". Re:Zero (return by death), Konosuba (comedy isekai), Overlord (trapped in an MMO world), That Time I Got Reincarnated as a Slime (slime reincarnation), Sword Art Online (a VRMMO trap) and Mushoku Tensei (reincarnation + magic) are the genre\'s cornerstones.',
+    powerSystem: {
+      name: 'Level / Skill / Magic / Job Class',
+      description: 'Game mechanics: leveling up, skill trees, choosing a job class, inventory, stat points. Magic (elemental, holy, dark), sword techniques, summoning. Reincarnation bonuses (memories of a previous life).',
+      ranks: ['Level 1 (Beginner)', 'Level 10-30 (Intermediate)', 'Level 50-70 (Expert)', 'Level 90+ (Legend)', 'Demon Lord / Hero']
+    },
+    factions: [
+      { name: 'Adventurer\'s Guild', description: 'The adventurers\' guild. Quest and rank system (F-E-D-C-B-A-S).', alignment: 'neutral' },
+      { name: 'Demon Lord Army', description: 'The Demon Lord\'s army. Bosses and generals.', alignment: 'evil' },
+      { name: 'Hero Party', description: 'Heroes and companions. To defeat the Demon Lord.', alignment: 'good' },
+      { name: 'Merchant Guild', description: 'The merchants\' guild. Economy and trade.', alignment: 'neutral' },
+      { name: 'Magic Academy', description: 'The magic school. Research and education.', alignment: 'good' },
+      { name: 'Church / Holy Order', description: 'Sacred order. Healing and holy magic.', alignment: 'good' }
+    ],
+    locations: [
+      { name: 'Starting Village', description: 'The adventure\'s starting point. A safe area.', dangerLevel: 'low' },
+      { name: 'Royal Capital', description: 'Political center. Palace, guild, market.', dangerLevel: 'medium' },
+      { name: 'Dungeon', description: 'Monsters and treasures. A place to level up.', dangerLevel: 'high' },
+      { name: 'Demon Lord\'s Castle', description: 'The final boss area. Extremely dangerous.', dangerLevel: 'extreme' },
+      { name: 'Elf Forest', description: 'The elven kingdom. Magic and nature.', dangerLevel: 'medium' }
+    ],
+    notableCharacters: [
+      { name: 'Subaru Natsuki', role: 'Return by Death ability', powerLevel: 40 },
+      { name: 'Kazuma Satou', role: 'Unlucky adventurer, Chun chunmaru', powerLevel: 55 },
+      { name: 'Rimuru Tempest', role: 'Slime reincarnation, Demon Lord', powerLevel: 95 },
+      { name: 'Ainz Ooal Gown', role: 'Overlord, undead magic user', powerLevel: 98 },
+      { name: 'Rudeus Greyrat', role: 'Mushoku Tensei protagonist, magic genius', powerLevel: 80 },
+      { name: 'Kirito', role: 'Sword Art Online, Dual Wield', powerLevel: 85 }
+    ],
+    keyEvents: [
+      'Reincarnation / teleportation',
+      'First quest (tutorial)',
+      'Job class selection',
+      'Guild registration',
+      'Encounter with the Demon Lord',
+      'Saving (or destroying) the world'
+    ],
+    themes: ['A New Beginning', 'Growing Stronger', 'Adventure', 'Fate', 'Choice', 'A Second Chance'],
+    sourceSeries: ['Re:Zero', 'Konosuba', 'Overlord', 'That Time I Got Reincarnated as a Slime', 'Sword Art Online', 'Mushoku Tensei', 'No Game No Life']
+  },
   ja: {
     summary: '現代世界から異世界への転生や転移。パワーシステム、冒険、そして運命の不確かさ。ゲームの仕組み（レベル、スキル、インベントリ）が現実と交わる。',
     history: '異世界ジャンルは「異世界」という概念から生まれた。『リゼロ』（死に戻り）、『このすば』（コメディ異世界）、『オーバーロード』（MMORPGの世界に閉じ込められる）、『転生したらスライムだった件』（スライムに転生）、『ソードアート・オンライン』（VRMMOの罠）、『無職転生』（転生＋魔法）がジャンルの根幹。',

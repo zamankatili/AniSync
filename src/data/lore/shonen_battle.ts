@@ -46,6 +46,52 @@ export const shonenBattleLore: WorldLore = {
   ],
   themes: ['Güçlenme', 'Dostluk', 'Azim', 'Savaş', 'Kayıp', 'Özgürlük', 'İhanet'],
   sourceSeries: ['Naruto', 'One Piece', 'Bleach', 'Jujutsu Kaisen', 'Demon Slayer', 'Attack on Titan', 'Hunter x Hunter', 'My Hero Academia'],
+  en: {
+    summary: 'A world of ninjas, swordsmen and demon hunters, focused on constant conflict and growing stronger. Characters grow stronger through power systems (Chakra, Haki, Nen, Cursed Energy); every day brings a battle, every day a challenge.',
+    history: 'This world was shaped by the discovery of power systems. The ninja villages (Konoha, Suna, Kiri, Iwa, Kumo) historically warred with one another. In the Pirate Age (One Piece), the Grand Line was discovered. Soul Reapers (Bleach) purified souls. Sorcerers (Jujutsu Kaisen) fought cursed spirits. Demon Slayers (Demon Slayer) battled demons in the Taisho era.',
+    powerSystem: {
+      name: 'Chakra / Haki / Nen / Cursed Energy',
+      description: 'Each series has its own power system: Chakra in Naruto (physical + spiritual energy), Haki in One Piece (observation / armament / conqueror\'s), Nen in Hunter x Hunter (aura control), Cursed Energy in Jujutsu Kaisen, Breathing techniques in Demon Slayer.',
+      ranks: ['Apprentice', 'Genin/Mid', 'Chunin/Upper', 'Jonin/Elite', 'Kage/Yonko', 'Hashira/S-Class']
+    },
+    factions: [
+      { name: 'Konoha (Hidden Leaf)', description: 'Naruto universe\'s village. Led by the Hokage. Ninja academy, genin/chunin/jonin system.', alignment: 'good' },
+      { name: 'Akatsuki', description: 'The criminal organization in Naruto. Aims to collect the Tailed Beasts.', alignment: 'evil' },
+      { name: 'Marines', description: 'The World Government\'s military force in One Piece. Justice and discipline.', alignment: 'neutral' },
+      { name: 'Pirates', description: 'Groups chasing freedom and adventure in One Piece. Yonko, Warlords, Supernovas.', alignment: 'neutral' },
+      { name: 'Soul Society', description: 'The world of souls in Bleach. The 13 Court Guard Squads (Gotei 13).', alignment: 'good' },
+      { name: 'Arrancar / Espada', description: 'The empowered form of Hollows in Bleach. Aizen\'s army.', alignment: 'evil' },
+      { name: 'Jujutsu High', description: 'The sorcerers\' school in Jujutsu Kaisen. Gojo, Nanami, Maki, etc.', alignment: 'good' },
+      { name: 'Cursed Spirits', description: 'Cursed spirits in Jujutsu Kaisen. Born from humans\' negative emotions.', alignment: 'evil' },
+      { name: 'Demon Slayer Corps', description: 'The demon hunter organization in Demon Slayer. Led by the Hashira (Pillars).', alignment: 'good' },
+      { name: 'Twelve Kizuki', description: 'Muzan\'s twelve strongest demons in Demon Slayer.', alignment: 'evil' }
+    ],
+    locations: [
+      { name: 'Konoha (Hidden Leaf Village)', description: 'Naruto\'s village. The Hokage Monument, the Ninja Academy.', dangerLevel: 'medium' },
+      { name: 'The Pirates\' Crossing', description: 'The passage from East Blue to the Grand Line in One Piece. Baratie, Arlong Park.', dangerLevel: 'high' },
+      { name: 'Soul Society', description: 'The world of souls in Bleach. Seireitei (the Pure Soul district).', dangerLevel: 'high' },
+      { name: 'Marley (Land of the Titans)', description: 'The enemy nation in Attack on Titan. Holds the Titan powers.', dangerLevel: 'extreme' },
+      { name: 'Jujutsu High', description: 'The training ground for sorcerers in Jujutsu Kaisen. Tokyo metropolitan area.', dangerLevel: 'medium' }
+    ],
+    notableCharacters: [
+      { name: 'Naruto Uzumaki', role: 'Hokage candidate, Jinchuriki', powerLevel: 95 },
+      { name: 'Monkey D. Luffy', role: 'Candidate for Pirate King, Gomu Gomu no Mi', powerLevel: 90 },
+      { name: 'Ichigo Kurosaki', role: 'Soul Reaper, Hollow powers', powerLevel: 88 },
+      { name: 'Satoru Gojo', role: 'The strongest sorcerer, Six Eyes', powerLevel: 99 },
+      { name: 'Tanjiro Kamado', role: 'Demon slayer, Sun Breathing', powerLevel: 85 },
+      { name: 'Eren Yeager', role: 'Attack Titan, freedom fighter', powerLevel: 92 }
+    ],
+    keyEvents: [
+      'The Ninja Wars (Naruto)',
+      'The Battle of Marineford (One Piece)',
+      'The Soul Society Invasion (Bleach)',
+      'The Shibuya Incident (Jujutsu Kaisen)',
+      'The Infinity Train (Demon Slayer)',
+      'The Paradis Island Operation (Attack on Titan)'
+    ],
+    themes: ['Growing Stronger', 'Friendship', 'Perseverance', 'War', 'Loss', 'Freedom', 'Betrayal'],
+    sourceSeries: ['Naruto', 'One Piece', 'Bleach', 'Jujutsu Kaisen', 'Demon Slayer', 'Attack on Titan', 'Hunter x Hunter', 'My Hero Academia']
+  },
   ja: {
     summary: '忍者、剣士、悪魔狩りが暮らす、絶え間ない戦いと修行を求める世界。パワーシステム（チャクラ、覇気、念、呪力）でキャラクターは強くなり、毎日が戦い、毎日が挑戦。',
     history: 'この世界は、パワーシステムの発見で形作られた。忍の里（木ノ葉、砂、霧、岩、雲）は歴史的に互いに戦ってきた。海賊時代（ワンピース）にグランドラインが発見された。死神（ブリーチ）が魂を浄化した。呪術師（呪術廻戦）が呪霊と戦った。鬼殺隊（鬼滅の刃）が大正時代に鬼と戦った。',

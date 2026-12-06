@@ -39,6 +39,45 @@ export const sportsLore: WorldLore = {
   ],
   themes: ['Azim', 'Takım Çalışması', 'Rekabet', 'Büyüme', 'Dostluk', 'Kaybetmek ve Öğrenmek', 'Tutku'],
   sourceSeries: ['Haikyuu!!', 'Kuroko no Basket', 'Blue Lock', 'Slam Dunk', 'Yuri on Ice', 'Free!', 'Ace of Diamond'],
+  en: {
+    summary: 'A sports world where team spirit, perseverance and competition come first. Volleyball, basketball, football and other sports. Training, matches, tournaments and team dynamics. No superpowers; just grit and talent.',
+    history: 'The sports anime genre centers perseverance and teamwork. Haikyuu!! (volleyball), Kuroko no Basket (basketball), Blue Lock (football), Slam Dunk (basketball), Yuri on Ice (figure skating) and Free! (swimming) are the genre\'s cornerstones. The "spokon" (sports + konjou / grit) subgenre.',
+    powerSystem: {
+      name: 'Physical Talent / Technique / Tactics',
+      description: 'There is no power system. Progress is measured by physical training, technical refinement and tactical intelligence. The "Zone" (a state of flow), the "flow state", is the peak of athletic performance.',
+      ranks: ['Beginner', 'Intermediate', 'High School Team', 'Regional', 'National', 'Professional']
+    },
+    factions: [
+      { name: 'School Team', description: 'A high school sports team. Training and matches.', alignment: 'good' },
+      { name: 'Rival Schools', description: 'Rivals in regional and national tournaments.', alignment: 'neutral' },
+      { name: 'National Team', description: 'Representing the country. The highest level.', alignment: 'good' },
+      { name: 'Professional Club', description: 'Professional sports clubs.', alignment: 'neutral' }
+    ],
+    locations: [
+      { name: 'Gymnasium', description: 'The training venue. Conditioning and technique.', dangerLevel: 'low' },
+      { name: 'Match Court', description: 'Official matches. Tournament atmosphere.', dangerLevel: 'low' },
+      { name: 'Training Camp', description: 'The summer camp. Intensive training.', dangerLevel: 'low' },
+      { name: 'Tournament Arena', description: 'Major tournaments. National / international.', dangerLevel: 'low' }
+    ],
+    notableCharacters: [
+      { name: 'Shoyo Hinata', role: 'Haikyuu!! \u2014 middle blocker, jumper', powerLevel: 75 },
+      { name: 'Tobio Kageyama', role: 'Haikyuu!! \u2014 setter, genius', powerLevel: 85 },
+      { name: 'Tetsuya Kuroko', role: 'Kuroko no Basket \u2014 Misdirection', powerLevel: 70 },
+      { name: 'Seijuro Akashi', role: 'Kuroko no Basket \u2014 Emperor Eye', powerLevel: 90 },
+      { name: 'Yoichi Isagi', role: 'Blue Lock \u2014 egoist striker', powerLevel: 80 },
+      { name: 'Hanamichi Sakuragi', role: 'Slam Dunk \u2014 rookie, potential', powerLevel: 60 }
+    ],
+    keyEvents: [
+      'Joining the team',
+      'The first match',
+      'The regional tournament',
+      'The national tournament',
+      'Facing the rival',
+      'Graduation / the career decision'
+    ],
+    themes: ['Perseverance', 'Teamwork', 'Competition', 'Growth', 'Friendship', 'Losing and Learning', 'Passion'],
+    sourceSeries: ['Haikyuu!!', 'Kuroko no Basket', 'Blue Lock', 'Slam Dunk', 'Yuri on Ice', 'Free!', 'Ace of Diamond']
+  },
   ja: {
     summary: 'チームスピリット、根性、そして競争が主役のスポーツワールド。バレーボール、バスケットボール、サッカー、そしてその他のスポーツ。練習、試合、トーナメント、チームダイナミクス。超能力は存在せず、ただ根性と才能だけ。',
     history: 'スポーツアニメのジャンルは、根性とチームワークを中心に据える。『ハイキュー!!』（バレーボール）、『黒子のバスケ』（バスケットボール）、『ブルーロック』（サッカー）、『スラムダンク』（バスケットボール）、『ユーリ!!! on ICE』（フィギュアスケート）、『Free!』（水泳）がジャンルの根幹。『スポ根』（スポーツ＋根性）サブジャンル。',

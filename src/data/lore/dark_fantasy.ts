@@ -41,6 +41,47 @@ export const darkFantasyLore: WorldLore = {
   ],
   themes: ['İhanet', 'Hayatta Kalma', 'Kayıp', 'Karanlık', 'Özgürlük', 'Kurban', 'Trajedi'],
   sourceSeries: ['Berserk', 'Attack on Titan', 'Re:Zero', 'Made in Abyss', 'Overlord', 'Goblin Slayer'],
+  en: {
+    summary: 'A dark world ruled by chaos, death, betrayal and the struggle to survive. There is no safety; every day brings a loss, every day a betrayal. Its power systems (the Brand in Berserk, Titans in AoT, returns in Re:Zero) are merciless.',
+    history: 'This world reflects humanity\'s dark side. Medieval Europe (Berserk) with its witch hunts and knight wars. The Titans (Attack on Titan) trapped humanity inside walls. Rebirth (Re:Zero) and Overlord put dark powers at their center. Made in Abyss deals with the fear of the depths.',
+    powerSystem: {
+      name: 'Brand / Titan / Curse / Abyss',
+      description: 'In Berserk, the Brand of Sacrifice draws evil spirits. In AoT, Titan powers (the Nine Titans) are hereditary. In Re:Zero, Return by Death. In Made in Abyss, the Abyss\'s curse (the deeper you go, the more you transform).',
+      ranks: ['Ordinary', 'Branded', 'Titan Shifter', 'Abyss Delver', 'Demon Lord']
+    },
+    factions: [
+      { name: 'Band of the Hawk', description: 'Griffith\'s mercenary band in Berserk. It met its end in betrayal.', alignment: 'neutral' },
+      { name: 'Survey Corps', description: 'The regiment that explores beyond the walls in AoT. High death rate.', alignment: 'good' },
+      { name: 'Military Police', description: 'Internal security in AoT. Corrupted.', alignment: 'neutral' },
+      { name: 'Titans', description: 'Man-eating giants in AoT. Mysterious origin.', alignment: 'evil' },
+      { name: 'Witch Cult', description: 'The witches\' followers in Re:Zero. Chaos and death.', alignment: 'evil' },
+      { name: 'Abyss Delvers', description: 'Explorers of the depths in Made in Abyss.', alignment: 'neutral' }
+    ],
+    locations: [
+      { name: 'Kingdom of Midland', description: 'Berserk\'s medieval Europe. War and betrayal.', dangerLevel: 'high' },
+      { name: 'Paradis Island (The Walls)', description: 'Humanity\'s last refuge in AoT. The Maria/Rose/Sina walls.', dangerLevel: 'extreme' },
+      { name: 'Marley', description: 'The enemy nation in AoT. It holds the Titan powers.', dangerLevel: 'extreme' },
+      { name: 'The Abyss', description: 'The endless depths in Made in Abyss. Every layer is more dangerous.', dangerLevel: 'extreme' },
+      { name: 'Kingdom of Lugunica', description: 'Re:Zero\'s kingdom. Political intrigue and the Witch Cult.', dangerLevel: 'high' }
+    ],
+    notableCharacters: [
+      { name: 'Guts (The Black Swordsman)', role: 'Berserker, bearer of the Brand of Sacrifice', powerLevel: 95 },
+      { name: 'Griffith (Femto)', role: 'Member of the God Hand, the betrayer', powerLevel: 99 },
+      { name: 'Eren Yeager', role: 'Attack Titan, freedom fighter', powerLevel: 92 },
+      { name: 'Levi Ackerman', role: 'Humanity\'s strongest soldier', powerLevel: 90 },
+      { name: 'Subaru Natsuki', role: 'Return by Death ability', powerLevel: 40 },
+      { name: 'Riko', role: 'Abyss Delver, Reg\'s friend', powerLevel: 30 }
+    ],
+    keyEvents: [
+      'The Eclipse (Berserk) \u2014 Griffith\'s betrayal',
+      'The Battle of Shiganshina (AoT)',
+      'The Rumbling (AoT) \u2014 the destruction of the world',
+      'Witch Cult attacks (Re:Zero)',
+      'The descent into the Abyss (Made in Abyss)'
+    ],
+    themes: ['Betrayal', 'Survival', 'Loss', 'Darkness', 'Freedom', 'Sacrifice', 'Tragedy'],
+    sourceSeries: ['Berserk', 'Attack on Titan', 'Re:Zero', 'Made in Abyss', 'Overlord', 'Goblin Slayer']
+  },
   ja: {
     summary: '混沌、死、裏切り、そして生存の闘いが支配する闇の世界。安全はどこにもない。毎日が喪失で、毎日が裏切り。パワーシステム（ベルセルクの烙印、進撃の巨人の巨人、リゼロの死に戻り）は容赦ない。',
     history: 'この世界は、人類の暗い面を映している。中世ヨーロッパ（ベルセルク）は魔女狩りと騎士の戦い。巨人（進撃の巨人）は人類を壁の中に閉じ込めた。異世界転生（リゼロ、オーバーロード）は闇の力を中心に据える。メイドインアビスは深淵の恐怖を描く。',

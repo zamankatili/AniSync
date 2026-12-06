@@ -26,8 +26,11 @@ export const WORLD_LORE: Record<string, WorldLore> = {
 export function getWorldLore(worldId: string, lang?: 'tr' | 'en' | 'ja' | 'fr'): WorldLore | undefined {
   const base = WORLD_LORE[worldId];
   if (!base) return undefined;
-  // TR/EN veya dil belirtilmemişse tam içerik döner.
-  // JA/FR için: tanımlı alanlar üst üste düşer, boşlar varsayılan metinle sağlanır.
+  // Dil belirtilmemişse tam (baz) içerik döner.
+  // EN/JA/FR için: tanımlı alanlar üst üste düşer, boşlar varsayılan metinle sağlanır.
+  if (lang === 'en' && base.en) {
+    return { ...base, ...base.en, powerSystem: { ...base.powerSystem, ...(base.en.powerSystem ?? {}) } } as WorldLore;
+  }
   if (lang === 'ja' && base.ja) {
     return { ...base, ...base.ja, powerSystem: { ...base.powerSystem, ...(base.ja.powerSystem ?? {}) } } as WorldLore;
   }
