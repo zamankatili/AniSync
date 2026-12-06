@@ -21,6 +21,7 @@ import {
   localizeLevelFlavor,
 } from '../lib/badgeLocalization';
 import { useXpStore, selectActiveSnapshot } from '../store/useXpStore';
+import { PROGRESS_EVENTS, trackEvent } from '../lib/analytics';
 import { useDialogA11y } from '../hooks/useDialogA11y';
 import { useModalStore } from '../store/useModalStore';
 
@@ -85,6 +86,42 @@ export const OtakuRankBadges: React.FC<OtakuRankBadgesProps> = ({
   });
 
   const unlockedCount = badgeProgressList.filter(b => b.isUnlocked).length;
+
+  // Rozet kazanımı ölçümü: rozetler türetilmiş olduğu için "yeni kazanılan" ancak
+  // önceki açık kümesiyle karşılaştırılarak anlaşılır. İlk açılışta mevcut küme
+  // sessizce tohumlanır (zaten kazanılmış rozetler yeni kazanım sayılmaz);
+  // sonrasında kümeye yeni giren her rozet için tek olay atılır. Yalnız kendi
+  // profilinde çalışır. `anisync_level_seen` deseniyle aynı cihaz-anahtarı.
+  const unlockedIdsKey = badgeProgressList
+    .filter(b => b.isUnlocked)
+    .map(b => b.badge.id)
+    .join(',');
+  useEffect(() => {
+    if (!isOwnProfile) return;
+    try {
+      const raw = localStorage.getItem('anisync_badges_seen');
+      const currentIds = unlockedIdsKey ? unlockedIdsKey.split(',') : [];
+      if (raw === null) {
+        localStorage.setItem('anisync_badges_seen', JSON.stringify(currentIds));
+        return;
+      }
+      const seenIds = new Set<string>(JSON.parse(raw) as string[]);
+      const fresh = badgeProgressList.filter(b => b.isUnlocked && !seenIds.has(b.badge.id));
+      fresh.forEach((bp) => {
+        trackEvent(PROGRESS_EVENTS.BADGE_UNLOCKED, {
+          result: bp.badge.id,
+          mode: bp.badge.category,
+        });
+      });
+      if (fresh.length > 0) {
+        localStorage.setItem('anisync_badges_seen', JSON.stringify(currentIds));
+      }
+    } catch {
+      /* depolama kapalıysa ölçüm atlanır; rozet gösterimi etkilenmez */
+    }
+    // unlockedIdsKey değişimi tek tetik; badgeProgressList türetilmiş veridir.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOwnProfile, unlockedIdsKey]);
 
   const filteredBadges = badgeProgressList.filter(b => {
     const matchesCat = activeCategory === 'all' || b.badge.category === activeCategory;

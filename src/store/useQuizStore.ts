@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 import { QuizSong, QUIZ_SONGS, getDailyQuizSong, DAILY_UNLOCK_STAGES, generateArcadePlaylist } from '../data/musicQuizData';
+import { diffDayKeys, getLocalDayKey, isValidDayKey } from '../lib/dayKey';
+import { useXpStore } from './useXpStore';
 
 export type ChallengeTarget = 25 | 50 | 100 | 'endless';
 
@@ -62,7 +64,7 @@ const loadSavedState = () => {
 
 export const useQuizStore = create<QuizState>((set, get) => {
   const saved = loadSavedState();
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const todayStr = getLocalDayKey();
   const dailySong = getDailyQuizSong(todayStr);
 
   const isTodaySameAsSaved = saved?.dailyLastPlayed === todayStr;
@@ -71,23 +73,40 @@ export const useQuizStore = create<QuizState>((set, get) => {
   const initialDailyCompleted = isTodaySameAsSaved ? (saved.dailyCompleted || false) : false;
   const initialDailyWon = isTodaySameAsSaved ? (saved.dailyWon || false) : false;
   const initialDailyStage = isTodaySameAsSaved ? (saved.dailyCurrentStage || 0) : 0;
-  const initialDailyStreak = saved?.dailyStreak || 0;
+  // Bayat seri yüklemede düzeltilir: son oyundan bu yana 1 günden fazla
+  // geçtiyse seri ya dondurma hakkıyla köprülenir ya da 0'a iner (03 §5.7.1).
+  // Tarihsiz eski kayıtta mevcut davranış korunur.
+  const savedLastPlayed: string | null = isValidDayKey(saved?.dailyLastPlayed)
+    ? saved.dailyLastPlayed
+    : null;
+  const restoredGap = savedLastPlayed ? diffDayKeys(savedLastPlayed, todayStr) : Number.NaN;
+  const restoredFreezeBridged =
+    savedLastPlayed && restoredGap === 2
+      ? useXpStore.getState().bridgeStreakGap({ lastDayKey: savedLastPlayed, todayKey: todayStr })
+          .bridged
+      : false;
+  const initialDailyStreak =
+    savedLastPlayed && restoredGap > 1 && !restoredFreezeBridged
+      ? 0
+      : saved?.dailyStreak || 0;
 
   const initialCompletedChallenges = saved?.completedChallenges || {};
 
-  const initialStats = saved?.stats || {
+  const initialStats = {
     totalPlayed: 0,
     totalWins: 0,
-    currentStreak: 0,
     maxStreak: 0,
     arcadeHighScore: saved?.arcadeHighScore || 0,
+    ...(saved?.stats || {}),
+    // Yükleme düzeltmesi (bayat seri) istatistiğe de yansır; en iyi seri korunur.
+    currentStreak: initialDailyStreak,
   };
 
   const saveToDisk = (partial: any) => {
     try {
       const current = get();
       const payload = {
-        dailyLastPlayed: todayStr,
+        dailyLastPlayed: getLocalDayKey(),
         dailyGuesses: current.dailyGuesses,
         dailyCompleted: current.dailyCompleted,
         dailyWon: current.dailyWon,
@@ -114,7 +133,7 @@ export const useQuizStore = create<QuizState>((set, get) => {
     dailyCompleted: initialDailyCompleted,
     dailyWon: initialDailyWon,
     dailyStreak: initialDailyStreak,
-    dailyLastPlayed: todayStr,
+    dailyLastPlayed: isTodaySameAsSaved ? todayStr : (savedLastPlayed ?? todayStr),
 
     submitDailyGuess: (guess: string) => {
       const state = get();
@@ -135,7 +154,21 @@ export const useQuizStore = create<QuizState>((set, get) => {
       if (isFinished) {
         newStats.totalPlayed += 1;
         if (isWon) {
-          newStreak += 1;
+          // Seri tabanı gün boşluğuna göre: 1+ gün ara varsa köprü (dondurma)
+          // yoksa seri yeniden başlar. Yenilgi dondurma ile kurtarılmaz (aşağıda 0).
+          const todayKey = getLocalDayKey();
+          const gapDays = isValidDayKey(state.dailyLastPlayed)
+            ? diffDayKeys(state.dailyLastPlayed, todayKey)
+            : Number.NaN;
+          let baseStreak = state.dailyStreak;
+          if (gapDays > 1) {
+            const bridge = useXpStore.getState().bridgeStreakGap({
+              lastDayKey: state.dailyLastPlayed,
+              todayKey,
+            });
+            baseStreak = bridge.bridged ? state.dailyStreak : 0;
+          }
+          newStreak = baseStreak + 1;
           newStats.totalWins += 1;
           newStats.currentStreak = newStreak;
           newStats.maxStreak = Math.max(newStats.maxStreak, newStreak);
@@ -151,6 +184,7 @@ export const useQuizStore = create<QuizState>((set, get) => {
         dailyCompleted: isFinished,
         dailyWon: isWon,
         dailyStreak: newStreak,
+        dailyLastPlayed: getLocalDayKey(),
         stats: newStats
       });
 
@@ -189,6 +223,7 @@ export const useQuizStore = create<QuizState>((set, get) => {
         dailyCompleted: isFinished,
         dailyWon: false,
         dailyStreak: newStreak,
+        dailyLastPlayed: getLocalDayKey(),
         stats: newStats
       });
 

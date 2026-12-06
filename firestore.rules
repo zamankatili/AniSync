@@ -124,11 +124,12 @@ service cloud.firestore {
     // Ayna yalnız açık olması amaçlanan alanları taşır: görünen ad,
     // kullanıcı adı (kullanıcının profil formunda kaydettiği değer;
     // giriş senkronu e-posta önekini aynaya ASLA yazmaz), avatar,
-    // bio, favori türler, XP toplamı ve presence gösterimi için kaba
-    // 5 dakikalık aktivite kovası + gün anahtarı. Tam `lastSeen`
+    // bio, favori türler, XP toplamı, sahibin seçtiği öne çıkan rozet kimliği
+    // ve presence gösterimi için kaba 5 dakikalık aktivite kovası + gün
+    // anahtarı. Tam `lastSeen`
     // zaman damgası, e-posta, `role` ve ban alanları aynaya giremez.
     function isValidPublicProfile(data) {
-      return data.keys().hasOnly(['name', 'handle', 'photoURL', 'avatarSeed', 'bio', 'favoriteGenres', 'xpTotal', 'activeBucket', 'activeDay'])
+      return data.keys().hasOnly(['name', 'handle', 'photoURL', 'avatarSeed', 'bio', 'favoriteGenres', 'xpTotal', 'activeBucket', 'activeDay', 'featuredBadgeId'])
         && (!data.keys().hasAny(['name'])
             || (data.name is string && data.name.size() >= 1 && data.name.size() <= 80))
         && (!data.keys().hasAny(['handle'])
@@ -151,7 +152,11 @@ service cloud.firestore {
             || (data.activeBucket is int && data.activeBucket >= 0
                 && data.activeBucket <= request.time.toMillis() / 300000 + 12))
         && (!data.keys().hasAny(['activeDay'])
-            || (data.activeDay is string && data.activeDay.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')));
+            || (data.activeDay is string && data.activeDay.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')))
+        // Öne çıkan rozet kimliği: sahibin seçimi; rozet kimliği kısa sistem
+        // anahtarıdır (≤64). Boş metin "seçim yok" sayılır, okuyucu yok sayar.
+        && (!data.keys().hasAny(['featuredBadgeId'])
+            || (data.featuredBadgeId is string && data.featuredBadgeId.size() <= 64));
     }
 
     // ─── Kullanıcı profili ────────────────────────────────────

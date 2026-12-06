@@ -34,7 +34,7 @@ import { useQuizStore } from '../store/useQuizStore';
 
 export const Profile = () => {
   const { t } = useAppTranslation();
-  const { watchlist: myWatchlist, userProfile: myProfile, currentUser, logout, userNamedLists } = useAppStore();
+  const { watchlist: myWatchlist, userProfile: myProfile, currentUser, logout, userNamedLists, setFeaturedBadgeId: syncFeaturedBadgeId } = useAppStore();
   const { addToast } = useToastStore();
   const navigate = useNavigate();
   const { uid } = useParams();
@@ -50,13 +50,23 @@ export const Profile = () => {
   const isNarrowScreen = useMediaQuery('(max-width: 639px)');
 
   const { arcadeHighScore, dailyStreak } = useQuizStore();
-  const [featuredBadgeId, setFeaturedBadgeId] = useState<string>(() => {
-    return localStorage.getItem('user_featured_badge') || 'first_step';
+  // Öne çıkan rozet: gösterim profil SAHİBİNİN seçimini okur — başkasının
+  // profilinde izleyicinin yerel seçimi asla gösterilmez. Sahibin seçimi
+  // `usersPublic.featuredBadgeId` aynasında durur; seçim yoksa rozet
+  // gösterilmez (uydurma varsayılan yok). Bu durum yalnız kendi profilinde
+  // seçim anında anlık geri bildirim için kullanılır; yazım aynaya ajan 1'in
+  // senkronuyla bağlanır.
+  const [featuredBadgeId, setFeaturedBadgeId] = useState<string | undefined>(undefined);
+  const [seedFeaturedBadgeId] = useState<string | undefined>(() => {
+    return localStorage.getItem('user_featured_badge') || undefined;
   });
+  const [ownPublicFeaturedBadgeId, setOwnPublicFeaturedBadgeId] = useState<string | undefined>(undefined);
 
   const handleSelectFeaturedBadge = (badgeId: string) => {
     setFeaturedBadgeId(badgeId);
     localStorage.setItem('user_featured_badge', badgeId);
+    // Aynı sekmede anlık ayna senkronu (AppStore köprüsü yüklemede de çalışır).
+    syncFeaturedBadgeId(badgeId);
   };
 
   // KVKK/GDPR: kullanıcının tüm yerel + senkron verisini JSON olarak indirme
@@ -143,6 +153,26 @@ export const Profile = () => {
     }
   }, [uid, isOwnProfile]);
 
+  const myUid = currentUser?.uid;
+  useEffect(() => {
+    if (!isOwnProfile || !myUid) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const snap = await getDoc(doc(db, 'usersPublic', myUid));
+        if (cancelled) return;
+        const raw = snap.exists()
+          ? (snap.data() as { featuredBadgeId?: unknown }).featuredBadgeId
+          : undefined;
+        setOwnPublicFeaturedBadgeId(typeof raw === 'string' && BADGES.some(b => b.id === raw) ? raw : undefined);
+      } catch {
+        // Ayna okunamazsa alan uydurulmaz; yerel seçim (varsa) gösterilir.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [isOwnProfile, myUid]);
 
   const completed = watchlist.filter(item => item.status === 'completed');
   const watching = watchlist.filter(item => item.status === 'watching');
@@ -167,7 +197,19 @@ export const Profile = () => {
   }, [watchlist.length, completed.length, ratedItems.length, totalEpisodes, arcadeHighScore, dailyStreak]);
 
   const levelInfo = useMemo(() => getLevelForKarma(userKarma), [userKarma]);
-  const featuredBadge = BADGES.find(b => b.id === featuredBadgeId);
+  // Gösterilecek öne çıkan rozet profil sahibinden okunur: başka profilde
+  // yalnız sahibin `usersPublic.featuredBadgeId` alanı; kendi profilinde
+  // ayna değeri (yoksa bu cihazda yapılan son seçim) geçerlidir. Bilinmeyen
+  // kimlik ya da seçim yoksa rozet gösterilmez.
+  const targetFeaturedBadgeId = !isOwnProfile
+    ? (targetProfile as (Partial<UserProfile> & { featuredBadgeId?: unknown }) | null)?.featuredBadgeId
+    : undefined;
+  const effectiveFeaturedBadgeId =
+    (typeof targetFeaturedBadgeId === 'string' && BADGES.some(b => b.id === targetFeaturedBadgeId)
+      ? targetFeaturedBadgeId
+      : undefined)
+    ?? (isOwnProfile ? (featuredBadgeId ?? ownPublicFeaturedBadgeId ?? seedFeaturedBadgeId) : undefined);
+  const featuredBadge = BADGES.find(b => b.id === effectiveFeaturedBadgeId);
 
   const stats = [
     { labelKey: 'total_anime', value: watchlist.length, icon: Play, color: 'text-black', bg: 'bg-white' },
@@ -384,7 +426,7 @@ export const Profile = () => {
         <OtakuRankBadges
           watchlist={watchlist}
           isOwnProfile={isOwnProfile}
-          featuredBadgeId={featuredBadgeId}
+          featuredBadgeId={effectiveFeaturedBadgeId}
           onSelectFeaturedBadge={handleSelectFeaturedBadge}
         />
       </motion.div>

@@ -4,10 +4,13 @@ import { WatchlistItem, WatchStatus, Anime, ForumPost, UserProfile, UserNamedLis
 import { auth, googleProvider, appleProvider, db } from '../firebase';
 import { useDailyPoll } from '../hooks/useDailyPoll';
 import { onAuthStateChanged, signInWithPopup, signInWithRedirect, signInWithCredential, GoogleAuthProvider, OAuthProvider, getRedirectResult, signOut, User, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification, updateProfile, getAdditionalUserInfo, type AuthProvider } from 'firebase/auth';
-import { collection, doc, setDoc, deleteDoc, onSnapshot, query, orderBy, getDoc, writeBatch, addDoc, serverTimestamp, limit, startAfter, getDocs, type QueryDocumentSnapshot } from 'firebase/firestore';
+import { collection, doc, setDoc, deleteDoc, deleteField, onSnapshot, query, orderBy, getDoc, writeBatch, addDoc, serverTimestamp, limit, startAfter, getDocs, type QueryDocumentSnapshot } from 'firebase/firestore';
 import { resolveAvatar } from '../lib/avatar';
 import { trackConversionOnce } from '../lib/analytics';
 import { useXpStore } from '../store/useXpStore';
+import { useQuizStore } from '../store/useQuizStore';
+import { BADGES, awardUnlockedBadgeRewards, badgeUnlockLedgerKey, evaluateBadges } from '../data/badgeData';
+import { getLocalDayKey } from '../lib/dayKey';
 import { useToastStore } from '../store/useToastStore';
 import { authErrorMessage, isAuthCancellation } from '../lib/authErrors';
 import { getDailyDateKey } from '../lib/dailyDate';
@@ -46,6 +49,10 @@ interface AppState {
   addComment: (postId: string, content: string) => void;
   userProfile: UserProfile;
   updateUserProfile: (updates: Partial<UserProfile>) => void;
+  /** Öne çıkan rozet kimliği (yoksa null); seçim `usersPublic.featuredBadgeId` aynasına yazılır. */
+  featuredBadgeId: string | null;
+  /** Öne çıkan rozeti seçer/kaldırır; yerel kayda ve public aynaya (deleteField ile) işler. */
+  setFeaturedBadgeId: (badgeId: string | null) => void;
   currentUser: User | null;
   authLoading: boolean;
   loginWithGoogle: () => Promise<'popup' | 'redirect'>;
@@ -108,7 +115,7 @@ type AuthContextValue = Pick<AppState, 'currentUser' | 'authLoading' | 'loginWit
 type WatchlistContextValue = Pick<AppState, 'watchlist' | 'addToWatchlist' | 'updateWatchlistItem' | 'incrementEpisode' | 'decrementEpisode' | 'setEpisodeCount' | 'importWatchlistItems' | 'removeFromWatchlist'>;
 type NamedListsContextValue = Pick<AppState, 'userNamedLists' | 'createUserNamedList' | 'updateUserNamedList' | 'deleteUserNamedList' | 'toggleAnimeInNamedList'>;
 type ForumContextValue = Pick<AppState, 'forumPosts' | 'forumHasMore' | 'forumMoreLoading' | 'loadMoreForumPosts' | 'addForumPost' | 'deletePost' | 'toggleLike' | 'addComment'>;
-type ProfileContextValue = Pick<AppState, 'userProfile' | 'updateUserProfile'>;
+type ProfileContextValue = Pick<AppState, 'userProfile' | 'updateUserProfile' | 'featuredBadgeId' | 'setFeaturedBadgeId'>;
 type PollContextValue = Pick<AppState, 'activePoll'>;
 
 /**
@@ -160,6 +167,17 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     return { ...DEFAULT_GUEST_PROFILE };
   });
 
+  // Öne çıkan rozet: yerel kayıt anahtarı mevcut profil UI'sıyla aynıdır
+  // (`user_featured_badge`); bilinmeyen kimlik yok sayılır.
+  const [featuredBadgeId, setFeaturedBadgeIdState] = useState<string | null>(() => {
+    try {
+      const stored = localStorage.getItem('user_featured_badge');
+      return stored && BADGES.some((b) => b.id === stored) ? stored : null;
+    } catch {
+      return null;
+    }
+  });
+
   const [forumPosts, setForumPosts] = useState<ForumPost[]>([]);
   const [forumHasMore, setForumHasMore] = useState(false);
   const [forumMoreLoading, setForumMoreLoading] = useState(false);
@@ -208,12 +226,77 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }, 700);
   }, []);
 
+  /**
+   * Öne çıkan rozet seçimi: yerel kayda yazar ve (oturum varsa) public
+   * aynaya `featuredBadgeId` olarak işler; kaldırma alanı siler.
+   */
+  const setFeaturedBadgeId = useCallback((badgeId: string | null) => {
+    const validId = badgeId && BADGES.some((b) => b.id === badgeId) ? badgeId : null;
+    setFeaturedBadgeIdState(validId);
+    try {
+      if (validId) localStorage.setItem('user_featured_badge', validId);
+      else localStorage.removeItem('user_featured_badge');
+    } catch {
+      /* depolama yoksa seçim oturumluk kalır */
+    }
+    if (!auth.currentUser) return;
+    schedulePublicProfileSync(
+      validId ? { featuredBadgeId: validId } : { featuredBadgeId: deleteField() },
+    );
+  }, [schedulePublicProfileSync]);
+
+  // Rozet ödülü (Kalıcılık Faz 1): açık rozetlerin tanımlı XP'si ana deftere
+  // bir kez yazılır (idempotent defter anahtarı). Sessizdir (liste ekleme gibi).
+  const quizArcadeHighScore = useQuizStore((state) => state.arcadeHighScore);
+  const quizDailyStreak = useQuizStore((state) => state.dailyStreak);
+  const creditXp = useXpStore((state) => state.creditXp);
+  useEffect(() => {
+    const progress = evaluateBadges(watchlist, {
+      played: quizArcadeHighScore > 0 || quizDailyStreak > 0,
+      highScore: quizArcadeHighScore,
+    });
+    awardUnlockedBadgeRewards(progress, (badge) => creditXp({
+      key: badgeUnlockLedgerKey(badge.id),
+      amount: badge.karmaReward,
+      day: getLocalDayKey(),
+      action: 'quiz_finish',
+    }).awarded);
+  }, [watchlist, quizArcadeHighScore, quizDailyStreak, creditXp]);
+
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [uid, setUid] = useState<string | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   
   // Daily Poll (src/hooks/useDailyPoll.ts — koleksiyonu dinler, rotasyona göre seçer)
   const activePoll = useDailyPoll();
+
+  // Öne çıkan rozet aynası köprüsü: mevcut profil UI'ı seçimi yalnız
+  // localStorage'a yazıyor; oturum açılınca/güncellenince değer public
+  // aynaya taşınır. API üzerinden seçimler zaten anında aynalanır
+  // (aynı yük debounce ile tek yazıma iner).
+  useEffect(() => {
+    if (!currentUser) return;
+    if (featuredBadgeId) {
+      schedulePublicProfileSync({ featuredBadgeId });
+    }
+  }, [currentUser?.uid, featuredBadgeId, schedulePublicProfileSync]);
+
+  // Sekmeler arası seçim değişimini de aynaya taşı.
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== 'user_featured_badge') return;
+      const validId = event.newValue && BADGES.some((b) => b.id === event.newValue)
+        ? event.newValue
+        : null;
+      setFeaturedBadgeIdState(validId);
+      if (!auth.currentUser) return;
+      schedulePublicProfileSync(
+        validId ? { featuredBadgeId: validId } : { featuredBadgeId: deleteField() },
+      );
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [schedulePublicProfileSync]);
 
   // Firestore Sync Effect for Forum Posts — yalnız son FORUM_PAGE_SIZE canlı.
   useEffect(() => {
@@ -320,9 +403,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       if (accountChanged) {
         try {
           localStorage.removeItem('anisync_user_taste_dna');
+          // Önceki hesabın öne çıkan rozeti yeni hesaba aynalanmasın.
+          localStorage.removeItem('user_featured_badge');
         } catch {
           // localStorage kapalıysa yoksay
         }
+        setFeaturedBadgeIdState(null);
       }
       previousUidRef.current = nextUid;
 
@@ -1114,8 +1200,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   }), [forumPosts, forumHasMore, forumMoreLoading, loadMoreForumPosts, addForumPost, deletePost, toggleLike, addComment]);
 
   const profileValue = useMemo<ProfileContextValue>(() => ({
-    userProfile, updateUserProfile,
-  }), [userProfile, updateUserProfile]);
+    userProfile, updateUserProfile, featuredBadgeId, setFeaturedBadgeId,
+  }), [userProfile, updateUserProfile, featuredBadgeId, setFeaturedBadgeId]);
 
   const pollValue = useMemo<PollContextValue>(() => ({ activePoll }), [activePoll]);
 

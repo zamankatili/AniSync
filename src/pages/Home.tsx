@@ -16,6 +16,7 @@ import { DailyChallengeModal } from '../components/DailyChallengeModal';
 import { TasteProfileSurveyModal } from '../components/TasteProfileSurveyModal';
 import { OtakuLevelBadge } from '../components/OtakuLevelBadge';
 import { DailyPromptCard } from '../components/DailyPromptCard';
+import { DailyQuestsPanel } from '../components/DailyQuestsPanel';
 import { DailyPickModal } from '../components/DailyPickModal';
 import { UnifiedRecommendationHub } from '../components/UnifiedRecommendationHub';
 import { TasteMatchSection } from '../components/TasteMatchSection';
@@ -77,8 +78,18 @@ export const Home = () => {
     e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
   };
 
-  const { getOverallProgress, streakDays, totalChallengeXp } = useWeeklyChallengeStore();
+  const { getOverallProgress, streakDays, totalChallengeXp, selectDay } = useWeeklyChallengeStore();
   const challengeProgress = getOverallProgress();
+
+  /** Günün Görevleri paneli: anket modalı kapanınca oy durumunu tazeler. */
+  const [panelRefreshKey, setPanelRefreshKey] = useState(0);
+
+  /** Panelden meydan okuma: DailyModalManager deseniyle bugünün günü seçilerek açılır. */
+  const openTodayChallenge = () => {
+    const jsDay = new Date().getDay();
+    selectDay(jsDay === 0 ? 6 : jsDay - 1);
+    setIsChallengeModalOpen(true);
+  };
 
   const postInputRef = React.useRef<HTMLTextAreaElement>(null);
   const howItWorksOpen = useHowItWorksStore((s) => s.isOpen);
@@ -304,6 +315,15 @@ export const Home = () => {
         </div>
 
         {!isLargeScreen && <OnlineNow variant="compact" className="mb-6" />}
+
+        {/* Günün Görevleri paneli (03 §5.5) — ana sütunda, tüm ekranlarda görünür */}
+        <div className="mb-6">
+          <DailyQuestsPanel
+            onOpenPoll={() => setIsPollModalOpen(true)}
+            onOpenChallenge={openTodayChallenge}
+            refreshKey={panelRefreshKey}
+          />
+        </div>
 
         <div
           role="tabpanel"
@@ -637,9 +657,12 @@ export const Home = () => {
 
       </div>
     
-      <DailyPollModal 
-        isOpen={isPollModalOpen} 
-        onClose={() => setIsPollModalOpen(false)} 
+      <DailyPollModal
+        isOpen={isPollModalOpen}
+        onClose={() => {
+          setIsPollModalOpen(false);
+          setPanelRefreshKey((k) => k + 1);
+        }}
       />
 
       <DailyChallengeModal 

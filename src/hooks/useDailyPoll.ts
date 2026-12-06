@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { collection, limit, onSnapshot, orderBy, query } from 'firebase/firestore';
 import { db } from '../firebase';
+import { diffDayKeys, getLocalDayKey } from '../lib/dayKey';
 
 /**
  * Günün Anketi — Firestore `polls` koleksiyonunu dinler ve
@@ -26,7 +27,8 @@ export const useDailyPoll = () => {
 
           // GÜNLÜK rotasyon: aynı gün içinde anket DEĞİŞMEZ (önceki dakika-bazlı
           // rotasyon "Her dakika başka anket" hatasına yol açıyordu)
-          const daysSinceEpoch = Math.floor(Date.now() / (1000 * 60 * 60 * 24));
+          // Yerel gün indeksi: rotasyon yerel gece yarısında döner (UTC değil).
+          const daysSinceEpoch = diffDayKeys('1970-01-01', getLocalDayKey());
           const current =
             pollsList.find((p) => p.pollIndex === daysSinceEpoch % pollsList.length) ??
             pollsList[0];

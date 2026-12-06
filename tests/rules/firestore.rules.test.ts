@@ -177,6 +177,38 @@ describe('usersPublic/{uid} — halka açık ayna (G-01)', () => {
     await assertFails(setDoc(doc(db, 'usersPublic', 'alice'), { ...validMirror, activeDay: '06/12/2026' }));
   });
 
+  it('featuredBadgeId: sahip yazılı rozet kimliğini (≤64) kabul eder', async () => {
+    const db = aliceCtx().firestore();
+    await assertSucceeds(
+      setDoc(doc(db, 'usersPublic', 'alice'), { ...validMirror, featuredBadgeId: 'first_step' })
+    );
+    await assertSucceeds(
+      setDoc(doc(db, 'usersPublic', 'alice'), { featuredBadgeId: 'x'.repeat(64) }, { merge: true })
+    );
+    await assertSucceeds(
+      setDoc(doc(db, 'usersPublic', 'alice'), { featuredBadgeId: '' }, { merge: true })
+    );
+  });
+
+  it('featuredBadgeId: 65+ karakter ve şema dışı değer reddedilir; başkası yazamaz', async () => {
+    const db = aliceCtx().firestore();
+    await assertFails(
+      setDoc(doc(db, 'usersPublic', 'alice'), { ...validMirror, featuredBadgeId: 'x'.repeat(65) })
+    );
+    await assertFails(
+      setDoc(doc(db, 'usersPublic', 'alice'), { ...validMirror, featuredBadgeId: 42 })
+    );
+    await assertFails(
+      setDoc(doc(db, 'usersPublic', 'alice'), { ...validMirror, featuredBadgeId: ['first_step'] })
+    );
+    await assertFails(
+      setDoc(doc(db, 'usersPublic', 'alice'), { ...validMirror, featuredBadgeId: 'first_step', email: 'a@b.c' })
+    );
+    await assertFails(
+      setDoc(doc(bobCtx().firestore(), 'usersPublic', 'alice'), { ...validMirror, featuredBadgeId: 'first_step' })
+    );
+  });
+
   it('silme yalnız admin-only; sahip kendi aynasını silemez', async () => {
     await seed('usersPublic/alice', validMirror);
     await assertFails(deleteDoc(doc(aliceCtx().firestore(), 'usersPublic', 'alice')));

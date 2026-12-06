@@ -49,6 +49,30 @@ export const TASTE_LOOP_EVENTS = {
   TASTE_FEEDBACK: 'taste_feedback',
 } as const;
 
+/**
+ * İlerleme ekonomisi olay şeması (docs/product/02 §12 önerisi; parametre
+ * disiplini docs/product/03 §5/Ek A ile aynı: yalnız allowlist parametreleri,
+ * kişisel veri yok). Olaylar `trackEvent` üzerinden gider — rıza yoksa veya
+ * GA4 kimliği tanımsızsa hiçbir şey gönderilmez.
+ *
+ * Parametre kullanımı:
+ *  - `xp_awarded`: `source`=XP aksiyonu (`daily_login`, `game_finish`, …),
+ *    `count`=verilen XP, `difficulty` varsa oyun zorluğu.
+ *  - `level_up`: `count`=ulaşılan seviye.
+ *  - `streak_day`: `count`=güncel seri günü.
+ *  - `badge_unlocked`: `result`=rozet kimliği, `mode`=rozet kategorisi.
+ *  - `weekly_answered`: `result`=`correct|incorrect|opinion`, `count`=XP.
+ *  - `weekly_day_complete`: `mode`=gün indeksi (0-7), `count`=toplam cevap.
+ */
+export const PROGRESS_EVENTS = {
+  XP_AWARDED: 'xp_awarded',
+  LEVEL_UP: 'level_up',
+  STREAK_DAY: 'streak_day',
+  BADGE_UNLOCKED: 'badge_unlocked',
+  WEEKLY_ANSWERED: 'weekly_answered',
+  WEEKLY_DAY_COMPLETE: 'weekly_day_complete',
+} as const;
+
 declare global {
   interface Window {
     dataLayer?: unknown[];

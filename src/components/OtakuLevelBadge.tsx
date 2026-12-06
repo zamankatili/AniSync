@@ -10,6 +10,7 @@ import { localizeLevelFlavor, localizeLevelTitle } from '../lib/badgeLocalizatio
 import { useXpStore, selectActiveSnapshot } from '../store/useXpStore';
 import { dayXp, DAILY_GOAL_XP } from '../lib/xp';
 import { getDailyDateKey } from '../lib/dailyDate';
+import { PROGRESS_EVENTS, trackEvent } from '../lib/analytics';
 
 /**
  * Ana sayfa "OTAKU RÜTBESİ" kartı — izleme karması + etkinlik XP'sinin
@@ -50,6 +51,7 @@ export const OtakuLevelBadge: React.FC = () => {
       if (currentLevel.level > seenNumber) {
         addToast(t('level_up_toast', { rank: rankName, level: currentLevel.level }), 'success');
         localStorage.setItem('anisync_level_seen', String(currentLevel.level));
+        trackEvent(PROGRESS_EVENTS.LEVEL_UP, { count: currentLevel.level });
       }
     } catch {
       /* yoksay */

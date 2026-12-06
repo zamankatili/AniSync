@@ -6,6 +6,7 @@ import {
   sanitizeAnalyticsPath,
   sanitizeEventName,
   sanitizeEventParams,
+  PROGRESS_EVENTS,
   TASTE_LOOP_EVENTS,
   trackConversionOnce,
   trackEvent,
@@ -47,6 +48,41 @@ describe('analytics', () => {
       expect(sanitizeEventName(name)).toBe(name);
       expect(name).toMatch(/^[a-z][a-z0-9_]{2,39}$/);
     });
+  });
+
+  it('keeps progress event names within the GA4 allowlist', () => {
+    expect(PROGRESS_EVENTS).toEqual({
+      XP_AWARDED: 'xp_awarded',
+      LEVEL_UP: 'level_up',
+      STREAK_DAY: 'streak_day',
+      BADGE_UNLOCKED: 'badge_unlocked',
+      WEEKLY_ANSWERED: 'weekly_answered',
+      WEEKLY_DAY_COMPLETE: 'weekly_day_complete',
+    });
+    Object.values(PROGRESS_EVENTS).forEach((name) => {
+      expect(sanitizeEventName(name)).toBe(name);
+      expect(name).toMatch(/^[a-z][a-z0-9_]{2,39}$/);
+    });
+  });
+
+  it('keeps only allowlisted progress parameters (numbers/categories, no PII)', () => {
+    expect(sanitizeEventParams({
+      source: 'daily_login',
+      count: 10,
+      difficulty: 'hard',
+      email: 'user@example.com',
+      uid: 'abc123',
+      note: 'x'.repeat(41),
+    })).toEqual({ source: 'daily_login', count: 10, difficulty: 'hard' });
+    expect(sanitizeEventParams({ result: 'badge_id_that_is_too_long_for_ga4'.padEnd(41, 'x') }))
+      .toEqual({});
+    expect(sanitizeEventParams({ count: Number.NaN, mode: '3' })).toEqual({ mode: '3' });
+  });
+
+  it('never sends progress events while measurement is disabled', () => {
+    for (const name of Object.values(PROGRESS_EVENTS)) {
+      expect(trackEvent(name, { count: 1 })).toBe(false);
+    }
   });
 
   it('rejects unsafe custom event names', () => {

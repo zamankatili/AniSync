@@ -6,6 +6,9 @@ import {
   ChallengeQuestion, 
   DayMetadata 
 } from '../data/weeklyChallengeBank';
+import { diffDayKeys, getLocalDayKey } from '../lib/dayKey';
+import { useXpStore } from './useXpStore';
+import { PROGRESS_EVENTS, trackEvent } from '../lib/analytics';
 
 export interface UserAnswerRecord {
   questionId: string;
@@ -24,6 +27,63 @@ export interface ChallengeBadge {
   category: string;
 }
 
+/** Geçmiş `totalChallengeXp` havuzunun ana deftere tek seferlik taşındığını işaretler. */
+export const WEEKLY_XP_MIGRATION_FLAG_KEY = 'anisync_weekly_challenge_xp_migrated_v1';
+export const WEEKLY_XP_MIGRATION_LEDGER_KEY = 'weekly_challenge_migration:v1';
+
+export interface WeeklyXpMigrationResult {
+  /** Ana deftere bu çağrıda gerçekten yazılan XP. */
+  amount: number;
+  /** Göç daha önce yapılmış mıydı (localStorage bayrağı). */
+  alreadyMigrated: boolean;
+}
+
+/**
+ * Geçmiş meydan okuma XP'sini ana XP defterine tek seferlik taşır.
+ *
+ * İki katmanlı koruma: localStorage bayrağı çağrıyı bir kez işletir; ana
+ * defterdeki tek anahtar (`weekly_challenge_migration:v1`) bayrak silinse
+ * bile ikinci ödemeyi engeller. Taşıma sonrası `totalChallengeXp` sıfırlanır
+ * (persist şeması aynen korunur); yeni kazançlar hem görüntüleme toplamını
+ * hem ana defteri besler.
+ */
+export function migrateLegacyWeeklyXpOnce(): WeeklyXpMigrationResult {
+  let alreadyMigrated = false;
+  try {
+    alreadyMigrated = !!localStorage.getItem(WEEKLY_XP_MIGRATION_FLAG_KEY);
+  } catch {
+    /* depolama yoksa defter anahtarı koruması yeterli */
+  }
+  if (alreadyMigrated) return { amount: 0, alreadyMigrated: true };
+
+  const state = useWeeklyChallengeStore.getState();
+  const legacyRaw = Math.floor(Number(state.totalChallengeXp));
+  const legacy = Number.isFinite(legacyRaw) && legacyRaw > 0 ? legacyRaw : 0;
+
+  let awarded = 0;
+  if (legacy > 0) {
+    awarded = useXpStore.getState().creditXp({
+      key: WEEKLY_XP_MIGRATION_LEDGER_KEY,
+      amount: legacy,
+      day: getLocalDayKey(),
+      action: 'quiz_finish',
+    }).awarded;
+  }
+
+  try {
+    localStorage.setItem(
+      WEEKLY_XP_MIGRATION_FLAG_KEY,
+      JSON.stringify({ amount: legacy, awarded, at: Date.now() }),
+    );
+  } catch {
+    /* bayrak yazılamazsa defter anahtarı yine de tekrarı engeller */
+  }
+  if (useWeeklyChallengeStore.getState().totalChallengeXp !== 0) {
+    useWeeklyChallengeStore.setState({ totalChallengeXp: 0 });
+  }
+  return { amount: awarded, alreadyMigrated: false };
+}
+
 interface WeeklyChallengeState {
   // Answers mapped by questionId
   answers: Record<string, UserAnswerRecord>;
@@ -35,7 +95,7 @@ interface WeeklyChallengeState {
   streakDays: number;
   lastCompletedDateStr: string | null;
 
-  // Earned total XP from challenge
+  // Earned total XP from challenge (görüntüleme toplamı; kalıcı para birimi değil)
   totalChallengeXp: number;
 
   // Actions
@@ -60,6 +120,9 @@ interface WeeklyChallengeState {
 
   // Badge list
   getBadges: () => ChallengeBadge[];
+
+  /** Geçmiş havuzu ana deftere taşır (tek seferlik; bkz. `migrateLegacyWeeklyXpOnce`). */
+  migrateLegacyChallengeXp: () => WeeklyXpMigrationResult;
 
   // Reset or clear
   resetProgress: () => void;
@@ -88,6 +151,8 @@ export const useWeeklyChallengeStore = create<WeeklyChallengeState>()(
         },
 
         answerQuestion: (questionId: string, optionId: string) => {
+          // Geçmiş havuz bu etkileşimden önce ana deftere taşınmış olur.
+          migrateLegacyWeeklyXpOnce();
           const state = get();
           const isFirstAnswer = !state.answers[questionId];
           const question = WEEKLY_50_CHALLENGE_BANK.find(q => q.id === questionId);
@@ -108,8 +173,7 @@ export const useWeeklyChallengeStore = create<WeeklyChallengeState>()(
           }
 
           const now = new Date();
-          const todayKey = now.toISOString().split('T')[0];
-          const yesterdayKey = new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+          const todayKey = getLocalDayKey(now);
 
           // Record answer
           const updatedAnswers = {
@@ -128,10 +192,28 @@ export const useWeeklyChallengeStore = create<WeeklyChallengeState>()(
 
           const dayQuestions = WEEKLY_50_CHALLENGE_BANK.filter(q => q.dayIndex === question.dayIndex);
           const allDayAnswered = dayQuestions.every(q => updatedAnswers[q.id] !== undefined);
+          // Bu cevap günü ilk kez tamamlıyorsa ölçüm olayı atılır; bonus
+          // koşulundan (günde bir kez) bağımsız, gerçek tamamlanmayı sayar.
+          const dayJustCompleted = allDayAnswered
+            && !dayQuestions.every(q => state.answers[q.id] !== undefined);
 
           if (allDayAnswered && state.lastCompletedDateStr !== todayKey) {
-            // Seri yalnız ardışık günlerde büyür; ara verildiyse 1'den başlar.
-            newStreak = state.lastCompletedDateStr === yesterdayKey ? (state.streakDays || 0) + 1 : 1;
+            // Seri yalnız ardışık günlerde büyür; tek kaçırılan gün dondurma
+            // hakkıyla köprülenebilir (03 §5.7.1); ara daha uzunsa 1'den başlar.
+            const gapDays = state.lastCompletedDateStr
+              ? diffDayKeys(state.lastCompletedDateStr, todayKey)
+              : Number.NaN;
+            if (gapDays === 2) {
+              const bridge = useXpStore.getState().bridgeStreakGap({
+                lastDayKey: state.lastCompletedDateStr,
+                todayKey,
+              });
+              newStreak = bridge.bridged ? (state.streakDays || 0) + 1 : 1;
+            } else if (gapDays === 1) {
+              newStreak = (state.streakDays || 0) + 1;
+            } else {
+              newStreak = 1;
+            }
             newLastCompletedDate = todayKey;
             xpEarned += 50; // Daily set completion bonus
           }
@@ -142,6 +224,29 @@ export const useWeeklyChallengeStore = create<WeeklyChallengeState>()(
             streakDays: newStreak,
             lastCompletedDateStr: newLastCompletedDate
           });
+
+          if (isFirstAnswer) {
+            trackEvent(PROGRESS_EVENTS.WEEKLY_ANSWERED, {
+              result: isCorrect === undefined ? 'opinion' : isCorrect ? 'correct' : 'incorrect',
+              count: xpEarned,
+            });
+          }
+          if (dayJustCompleted) {
+            trackEvent(PROGRESS_EVENTS.WEEKLY_DAY_COMPLETE, {
+              mode: String(question.dayIndex),
+              count: Object.keys(updatedAnswers).length,
+            });
+          }
+
+          // Tek defter: kazanç ana XP defterine de yazılır (idempotent anahtar).
+          if (isFirstAnswer && xpEarned > 0) {
+            useXpStore.getState().creditXp({
+              key: `weekly_challenge:q:${questionId}`,
+              amount: xpEarned,
+              day: todayKey,
+              action: 'quiz_finish',
+            });
+          }
 
           return { isCorrect, xpEarned, isFirstAnswer };
         },
@@ -277,18 +382,31 @@ export const useWeeklyChallengeStore = create<WeeklyChallengeState>()(
           ];
         },
 
+        migrateLegacyChallengeXp: () => migrateLegacyWeeklyXpOnce(),
+
         resetProgress: () => {
           set({
             answers: {},
             totalChallengeXp: 0,
-            streakDays: 1,
+            streakDays: 0,
             lastCompletedDateStr: null
           });
         }
       };
     },
     {
-      name: 'anisync_weekly_challenge_v2'
+      name: 'anisync_weekly_challenge_v2',
+      onRehydrateStorage: () => () => {
+        // Depolama geri yüklenince geçmiş havuzu bir kez ana deftere taşı.
+        // Mikro görev: store kurulumu bitmeden setState çağrılmaz.
+        queueMicrotask(() => {
+          try {
+            migrateLegacyWeeklyXpOnce();
+          } catch {
+            /* açılış akışını göç hatası bozmasın */
+          }
+        });
+      }
     }
   )
 );

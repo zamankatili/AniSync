@@ -8,6 +8,10 @@ export interface Badge {
   color: string;
   bgGradient: string;
   category: 'izleme' | 'sosyal' | 'quiz' | 'ozel';
+  /**
+   * Rozetin ilk açılışında ana XP defterine bir kez verilen XP miktarı
+   * (Kalıcılık Faz 1: etiket gerçek ödüle bağlandı; bkz. `awardUnlockedBadgeRewards`).
+   */
   karmaReward: number;
 }
 
@@ -342,4 +346,41 @@ export function evaluateBadges(
       unlockedAt: isUnlocked ? 'Kazanıldı' : undefined
     };
   });
+}
+
+/**
+ * Rozet ödülünün ana XP defterindeki idempotency anahtarı.
+ * Aynı anahtar ikinci kez ödemez; misafir→hesap birleştirmesinde de
+ * çakışan kayıt tek sayılır (`mergeSnapshots`).
+ */
+export function badgeUnlockLedgerKey(badgeId: string): string {
+  return `badge_unlock:${badgeId}`;
+}
+
+export interface BadgeRewardCredit {
+  badgeId: string;
+  /** Tanımlı ödül (`karmaReward`). */
+  amount: number;
+  /** Deftere gerçekten yazılan XP (tekrarında 0). */
+  awarded: number;
+}
+
+/**
+ * Açık rozetlerin tanımlı ödüllerini `credit` ile ana deftere verir.
+ * Saf olmayan kısım (deftere yazma) çağıranındır; idempotency defter
+ * anahtarından gelir, bu yardımcı aynı listeyle tekrar çağrılsa da
+ * ikinci çağrı 0 öder. Önceden açık rozetler de ilk çağrıda ödenir —
+ * etiketteki "+N XP" vaadi geçmiş kazanımlar için de gerçek olur.
+ */
+export function awardUnlockedBadgeRewards(
+  progress: UserBadgeProgress[],
+  credit: (badge: Badge) => number,
+): BadgeRewardCredit[] {
+  const credits: BadgeRewardCredit[] = [];
+  for (const entry of progress) {
+    if (!entry.isUnlocked) continue;
+    const awarded = credit(entry.badge);
+    credits.push({ badgeId: entry.badge.id, amount: entry.badge.karmaReward, awarded });
+  }
+  return credits;
 }

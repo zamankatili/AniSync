@@ -12,7 +12,7 @@
  */
 
 import { useEffect, useRef } from 'react';
-import { getDailyDateKey } from '../lib/dailyDate';
+import { getLocalDayKey } from '../lib/dayKey';
 import { useAuthState } from '../hooks/useAppStoreSelectors';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 import { useToastStore } from '../store/useToastStore';
@@ -51,7 +51,7 @@ export const XpBridge: React.FC = () => {
   const activeScope = useXpStore((state) => state.activeScope);
   useEffect(() => {
     if (authLoading) return;
-    const attempt = visit(getDailyDateKey());
+    const attempt = visit(getLocalDayKey());
     if (attempt.alreadyVisited) return;
     if (attempt.loginXp > 0) {
       addToast(t('xp_daily_claim_toast', { xp: attempt.loginXp }), 'success');
