@@ -96,7 +96,12 @@ export const SiteVisitCounter: React.FC<SiteVisitCounterProps> = ({ variant = 'c
             ) : (
               <ul className="mt-3 space-y-1.5">
                 {visitCountries.countries.slice(0, 8).map((entry) => {
-                  const max = visitCountries.countries[0]?.count ?? 1;
+                  // Max TÜM kovalar üzerinden (bilinmeyen kova en büyük olabilir;
+                  // aksi hâlde genişlik %100'ü aşıp çubuğu taşırır).
+                  const max = Math.max(
+                    1,
+                    ...visitCountries.countries.map((c) => c.count),
+                  );
                   const name = entry.code
                     ? formatCountryName(entry.code, i18n.language)
                     : t('site_visits_country_unknown');
@@ -106,10 +111,12 @@ export const SiteVisitCounter: React.FC<SiteVisitCounterProps> = ({ variant = 'c
                         {name}
                         {entry.code && <span className="text-neutral-500"> ({entry.code})</span>}
                       </span>
-                      <span className="h-2 min-w-0 flex-1 border border-white/20 bg-neutral-900" aria-hidden="true">
+                      <span className="h-2 min-w-0 flex-1 overflow-hidden border border-white/20 bg-neutral-900" aria-hidden="true">
                         <span
                           className="block h-full bg-amber-400"
-                          style={{ width: `${Math.max(4, Math.round((entry.count / Math.max(1, max)) * 100))}%` }}
+                          style={{
+                            width: `${Math.min(100, Math.max(4, Math.round((entry.count / max) * 100)))}%`,
+                          }}
                         />
                       </span>
                       <span className="shrink-0 font-black text-amber-300">
