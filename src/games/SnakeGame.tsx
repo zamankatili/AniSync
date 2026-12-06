@@ -1,14 +1,15 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Play } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Pause, Play } from 'lucide-react';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 import { useHighScore } from './useHighScore';
+import { snakeLevel, snakeTickMs } from './gameDevB';
 
 const GRID = 16;
 const CELL = 20;
 const SIZE = GRID * CELL;
 
 type Point = { x: number; y: number };
-type Status = 'idle' | 'running' | 'over';
+type Status = 'idle' | 'running' | 'paused' | 'over';
 
 interface SnakeState {
   snake: Point[];
@@ -40,6 +41,38 @@ const getAccent = (): string => {
   return value || '#e11d48';
 };
 
+/** Yılan + yem sahnesini çizer; oyun döngüsü ve duraklatma karesi paylaşır. */
+const drawSnakeScene = (ctx: CanvasRenderingContext2D, state: SnakeState) => {
+  const accent = getAccent();
+
+  ctx.fillStyle = '#050505';
+  ctx.fillRect(0, 0, SIZE, SIZE);
+
+  ctx.fillStyle = 'rgba(255,255,255,0.07)';
+  for (let y = 0; y < GRID; y += 1) {
+    for (let x = 0; x < GRID; x += 1) {
+      ctx.fillRect(x * CELL + CELL / 2, y * CELL + CELL / 2, 1.5, 1.5);
+    }
+  }
+
+  // Yem
+  ctx.fillStyle = '#fbbf24';
+  ctx.fillRect(state.food.x * CELL + 3, state.food.y * CELL + 3, CELL - 6, CELL - 6);
+
+  // Yılan
+  state.snake.forEach((segment, index) => {
+    if (index === 0) {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(segment.x * CELL + 1, segment.y * CELL + 1, CELL - 2, CELL - 2);
+      ctx.fillStyle = '#050505';
+      ctx.fillRect(segment.x * CELL + 6, segment.y * CELL + 6, 3, 3);
+    } else {
+      ctx.fillStyle = index % 2 === 0 ? accent : 'rgba(255,255,255,0.75)';
+      ctx.fillRect(segment.x * CELL + 2, segment.y * CELL + 2, CELL - 4, CELL - 4);
+    }
+  });
+};
+
 export const SnakeGame = () => {
   const { t } = useAppTranslation();
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -54,12 +87,23 @@ export const SnakeGame = () => {
   const [status, setStatus] = useState<Status>('idle');
   const [score, setScore] = useState(0);
   const [best, submitBest] = useHighScore('snake');
+  // Duraklatılmışken / oyun başlamamışken yön kuyruğuna yazmayı engelleyen ayna.
+  const statusRef = useRef<Status>('idle');
+
+  useEffect(() => {
+    statusRef.current = status;
+  }, [status]);
 
   const queueDir = useCallback((x: number, y: number) => {
+    if (statusRef.current !== 'running') return;
     const current = stateRef.current;
     // 180° dönüşü engelle
     if (current.dir.x === -x && current.dir.y === -y) return;
     current.nextDir = { x, y };
+  }, []);
+
+  const togglePause = useCallback(() => {
+    setStatus((prev) => (prev === 'running' ? 'paused' : prev === 'paused' ? 'running' : prev));
   }, []);
 
   const start = useCallback(() => {
@@ -86,6 +130,13 @@ export const SnakeGame = () => {
         return;
       }
       const key = event.key.toLowerCase();
+      if (key === 'escape' || key === 'p') {
+        if (status === 'running' || status === 'paused') {
+          event.preventDefault();
+          togglePause();
+        }
+        return;
+      }
       if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(key)) {
         event.preventDefault();
         if (key === 'arrowup' || key === 'w') queueDir(0, -1);
@@ -98,13 +149,14 @@ export const SnakeGame = () => {
         // Enter/Space natively instead of hijacking the activation.
         if (target instanceof HTMLElement && target.closest('button, a[href]')) return;
         event.preventDefault();
-        start();
+        if (status === 'paused') togglePause();
+        else start();
       }
     };
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [queueDir, start, status]);
+  }, [queueDir, start, status, togglePause]);
 
   // Oyun döngüsü
   useEffect(() => {
@@ -113,38 +165,7 @@ export const SnakeGame = () => {
     const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) return;
 
-    const draw = () => {
-      const state = stateRef.current;
-      const accent = getAccent();
-
-      ctx.fillStyle = '#050505';
-      ctx.fillRect(0, 0, SIZE, SIZE);
-
-      // Izgara noktaları
-      ctx.fillStyle = 'rgba(255,255,255,0.07)';
-      for (let y = 0; y < GRID; y += 1) {
-        for (let x = 0; x < GRID; x += 1) {
-          ctx.fillRect(x * CELL + CELL / 2, y * CELL + CELL / 2, 1.5, 1.5);
-        }
-      }
-
-      // Yem
-      ctx.fillStyle = '#fbbf24';
-      ctx.fillRect(state.food.x * CELL + 3, state.food.y * CELL + 3, CELL - 6, CELL - 6);
-
-      // Yılan
-      state.snake.forEach((segment, index) => {
-        if (index === 0) {
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(segment.x * CELL + 1, segment.y * CELL + 1, CELL - 2, CELL - 2);
-          ctx.fillStyle = '#050505';
-          ctx.fillRect(segment.x * CELL + 6, segment.y * CELL + 6, 3, 3);
-        } else {
-          ctx.fillStyle = index % 2 === 0 ? accent : 'rgba(255,255,255,0.75)';
-          ctx.fillRect(segment.x * CELL + 2, segment.y * CELL + 2, CELL - 4, CELL - 4);
-        }
-      });
-    };
+    const draw = () => drawSnakeScene(ctx, stateRef.current);
 
     let raf = 0;
     let last = performance.now();
@@ -153,7 +174,7 @@ export const SnakeGame = () => {
     const loop = (now: number) => {
       const delta = Math.min(now - last, 100);
       last = now;
-      const tickMs = Math.max(70, 120 - Math.floor(stateRef.current.score / 50) * 10);
+      const tickMs = snakeTickMs(stateRef.current.score);
       accumulator += delta;
 
       if (accumulator >= tickMs) {
@@ -194,11 +215,15 @@ export const SnakeGame = () => {
     return () => cancelAnimationFrame(raf);
   }, [status, submitBest]);
 
-  // Boşta / bitince ilk kareyi de çiz
+  // Boşta / bitince ilk kareyi de çiz; duraklatılınca yılan olduğu gibi kalır
   useEffect(() => {
     if (status === 'running') return;
     const ctx = canvasRef.current?.getContext('2d');
     if (!ctx) return;
+    if (status === 'paused') {
+      drawSnakeScene(ctx, stateRef.current);
+      return;
+    }
     ctx.fillStyle = '#050505';
     ctx.fillRect(0, 0, SIZE, SIZE);
     ctx.fillStyle = 'rgba(255,255,255,0.07)';
@@ -215,6 +240,7 @@ export const SnakeGame = () => {
         <span className="text-neutral-400">
           {t('score')}: <span className="text-white">{score}</span>
         </span>
+        <span className="text-cyan-400">{t('gameDevB_snake_level', { level: snakeLevel(score) })}</span>
         <span className="text-neutral-400">
           {t('high_score')}: <span className="text-amber-400">{best}</span>
         </span>
@@ -232,6 +258,11 @@ export const SnakeGame = () => {
 
         {status !== 'running' && (
           <div className="absolute inset-0 bg-black/80 flex flex-col items-center justify-center gap-3 text-center p-4">
+            {status === 'paused' && (
+              <p role="status" aria-live="polite" className="text-2xl font-black uppercase tracking-tighter text-cyan-400">
+                {t('gameDevB_paused')}
+              </p>
+            )}
             {status === 'over' && (
               <div role="status" aria-live="polite" className="flex flex-col items-center gap-3">
                 <p className="text-2xl font-black uppercase tracking-tighter text-rose-500">{t('game_over')}</p>
@@ -242,14 +273,24 @@ export const SnakeGame = () => {
             )}
             <button
               type="button"
-              onClick={start}
+              onClick={status === 'paused' ? togglePause : start}
               className="inline-flex min-h-[44px] items-center gap-2 px-4 py-2 bg-white text-black border-2 border-white font-black uppercase text-xs tracking-wider hover:bg-rose-600 hover:text-white transition-colors"
             >
-              <Play size={14} /> {status === 'over' ? t('restart') : t('start_game')}
+              <Play size={14} /> {status === 'paused' ? t('gameDevB_resume') : status === 'over' ? t('restart') : t('start_game')}
             </button>
           </div>
         )}
       </div>
+
+      {status === 'running' && (
+        <button
+          type="button"
+          onClick={togglePause}
+          className="inline-flex min-h-[44px] items-center gap-2 px-4 py-2 border-2 border-white/30 text-white font-black uppercase text-xs tracking-wider hover:bg-white hover:text-black transition-colors"
+        >
+          <Pause size={14} /> {t('gameDevB_pause')}
+        </button>
+      )}
 
       {/* Dokunmatik D-pad */}
       <div className="grid grid-cols-3 gap-1.5 w-[160px] md:hidden">

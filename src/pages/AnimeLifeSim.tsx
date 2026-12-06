@@ -29,6 +29,7 @@ import { trackConversionOnce } from '../lib/analytics';
 import { useSoundStore } from '../store/useSoundStore';
 import { db, auth } from '../firebase';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { countLifeDecisions } from '../lib/gameDevC';
 
 type Phase = 'select' | 'playing' | 'memorial';
 
@@ -811,8 +812,9 @@ export const AnimeLifeSim: React.FC = () => {
               </p>
             </div>
             <button
+              type="button"
               onClick={handleRandomBirth}
-              className="shrink-0 px-6 py-3 bg-rose-600 hover:bg-rose-500 text-white font-black uppercase text-sm tracking-widest border-4 border-white neo-shadow-white transition-all cursor-pointer"
+              className="shrink-0 min-h-[44px] px-6 py-3 bg-rose-600 hover:bg-rose-500 text-white font-black uppercase text-sm tracking-widest border-4 border-white neo-shadow-white transition-all cursor-pointer"
             >
               {t('als_random_birth_button')}
             </button>
@@ -826,8 +828,9 @@ export const AnimeLifeSim: React.FC = () => {
                   {t('als_past_lives_title', { count: pastLives.length })}
                 </h2>
                 <button
+                  type="button"
                   onClick={handleClearHistory}
-                  className="px-3 py-1 bg-black hover:bg-neutral-800 text-neutral-400 hover:text-white font-black text-[10px] uppercase border border-white/20 cursor-pointer"
+                  className="min-h-[44px] px-3 py-2 bg-black hover:bg-neutral-800 text-neutral-400 hover:text-white font-black text-[10px] uppercase border border-white/20 cursor-pointer"
                 >
                   {t('als_past_lives_clear')}
                 </button>
@@ -869,9 +872,11 @@ export const AnimeLifeSim: React.FC = () => {
               {ANIME_WORLDS.map((w) => (
                 <button
                   key={w.id}
+                  type="button"
+                  aria-pressed={selectedWorld === w.id}
                   onClick={() => { setSelectedWorld(w.id); setSelectedRegion(null); }}
                   className={cn(
-                    "p-4 border-2 text-left transition-all cursor-pointer",
+                    "min-h-[44px] p-4 border-2 text-left transition-all cursor-pointer",
                     selectedWorld === w.id
                       ? "bg-white text-black border-white shadow-[4px_4px_0px_0px_#e11d48] -translate-y-1"
                       : "bg-black text-white border-white/20 hover:border-white hover:bg-neutral-950"
@@ -950,11 +955,8 @@ export const AnimeLifeSim: React.FC = () => {
                 {regions.map((r) => (
                   <div
                     key={r.id}
-                    tabIndex={0}
-                    onClick={() => setSelectedRegion(r.id)}
-                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedRegion(r.id); } }}
                     className={cn(
-                      "p-3 border-2 text-left transition-all cursor-pointer relative",
+                      "border-2 text-left transition-all relative",
                       selectedRegion === r.id
                         ? "bg-white text-black border-white shadow-[2px_2px_0px_0px_#e11d48]"
                         : "bg-black text-white border-white/20 hover:border-white"
@@ -962,22 +964,29 @@ export const AnimeLifeSim: React.FC = () => {
                   >
                     <button
                       type="button"
-                      onClick={(e) => { e.stopPropagation(); setRegionDetail(r); }}
-                      className="absolute top-2 right-2 flex min-h-[44px] items-center text-[9px] font-black uppercase border border-white/20 text-neutral-400 hover:text-white hover:border-white px-2.5 cursor-pointer"
+                      aria-pressed={selectedRegion === r.id}
+                      onClick={() => setSelectedRegion(r.id)}
+                      className="w-full min-h-[44px] p-3 pr-28 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-inset"
+                    >
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="text-xl">{r.emoji}</span>
+                        <span className="font-black text-xs uppercase tracking-tight">{regionName(r)}</span>
+                      </div>
+                      <p className="text-[10px] text-neutral-400 font-medium leading-snug line-clamp-2">
+                        {regionDesc(r)}
+                      </p>
+                      <div className="mt-1 text-[9px] font-mono text-neutral-500">
+                        {t('als_life_expectancy', { min: r.lifeExpectancy[0], max: r.lifeExpectancy[1] })}
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setRegionDetail(r)}
+                      className="absolute top-2 right-2 flex min-h-[44px] items-center text-[9px] font-black uppercase border border-white/20 text-neutral-400 hover:text-white hover:border-white px-2.5 cursor-pointer bg-inherit"
                       aria-label={t('als_region_details')}
                     >
                       {t('als_region_detail_btn')}
                     </button>
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="text-xl">{r.emoji}</span>
-                      <span className="font-black text-xs uppercase tracking-tight">{regionName(r)}</span>
-                    </div>
-                    <p className="text-[10px] text-neutral-400 font-medium leading-snug line-clamp-2">
-                      {regionDesc(r)}
-                    </p>
-                    <div className="mt-1 text-[9px] font-mono text-neutral-500">
-                      {t('als_life_expectancy', { min: r.lifeExpectancy[0], max: r.lifeExpectancy[1] })}
-                    </div>
                   </div>
                 ))}
               </div>
@@ -993,9 +1002,11 @@ export const AnimeLifeSim: React.FC = () => {
               {(['30min', '1h', '1.5h'] as const).map((dur) => (
                 <button
                   key={dur}
+                  type="button"
+                  aria-pressed={lifeDuration === dur}
                   onClick={() => setLifeDuration(dur)}
                   className={cn(
-                    "px-4 py-2.5 border-2 font-black text-xs uppercase tracking-wider transition-all cursor-pointer",
+                    "min-h-[44px] px-4 py-2.5 border-2 font-black text-xs uppercase tracking-wider transition-all cursor-pointer",
                     lifeDuration === dur
                       ? "bg-amber-400 text-black border-amber-400 shadow-[2px_2px_0px_0px_#fff]"
                       : "bg-black text-neutral-300 border-white/20 hover:border-white"
@@ -1016,9 +1027,11 @@ export const AnimeLifeSim: React.FC = () => {
               {(['today', 'past', 'future'] as const).map((p) => (
                 <button
                   key={p}
+                  type="button"
+                  aria-pressed={period === p}
                   onClick={() => setPeriod(p)}
                   className={cn(
-                    "px-4 py-2.5 border-2 font-black text-xs uppercase tracking-wider transition-all cursor-pointer",
+                    "min-h-[44px] px-4 py-2.5 border-2 font-black text-xs uppercase tracking-wider transition-all cursor-pointer",
                     period === p
                       ? "bg-amber-400 text-black border-amber-400 shadow-[2px_2px_0px_0px_#fff]"
                       : "bg-black text-neutral-300 border-white/20 hover:border-white"
@@ -1039,9 +1052,11 @@ export const AnimeLifeSim: React.FC = () => {
               {LIFE_FOCUSES.map((f) => (
                 <button
                   key={f.id}
+                  type="button"
+                  aria-pressed={focus === f.id}
                   onClick={() => setFocus(f.id)}
                   className={cn(
-                    "p-3 border-2 text-left transition-all cursor-pointer",
+                    "min-h-[44px] p-3 border-2 text-left transition-all cursor-pointer",
                     focus === f.id
                       ? "bg-white text-black border-white shadow-[2px_2px_0px_0px_#e11d48]"
                       : "bg-black text-white border-white/20 hover:border-white"
@@ -1134,6 +1149,8 @@ export const AnimeLifeSim: React.FC = () => {
               {[1, 2, 4, 8, 16].map((s) => (
                 <button
                   key={s}
+                  type="button"
+                  aria-pressed={speed === s}
                   onClick={() => setSpeed(s)}
                   className={cn(
                     "min-h-[44px] px-3 py-1 text-[10px] font-black border cursor-pointer",
@@ -1438,6 +1455,37 @@ export const AnimeLifeSim: React.FC = () => {
             <div aria-live="polite" className="bg-neutral-950 border-2 border-white/20 p-4 md:p-6 font-mono text-xs text-neutral-200 whitespace-pre-wrap leading-relaxed">
               {memorialText}
             </div>
+
+            {/* Yaşam özeti: nihai istatistikler + verilen karar sayısı */}
+            {finalLifeStats && (() => {
+              const decisions = countLifeDecisions(life.events, choicesMade);
+              const finalAssets = computeAssetsAt(life, finalLifeStats);
+              return (
+                <div className="mt-4 bg-neutral-950 border-2 border-white/20 p-4">
+                  <h3 className="text-[10px] font-black uppercase tracking-[0.25em] text-amber-400 mb-2">
+                    {t('gameDevC_als_summary_title')}
+                  </h3>
+                  <dl className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] font-mono">
+                    <div className="bg-black border border-white/15 p-2">
+                      <dt className="text-[9px] font-black text-neutral-500 uppercase block">{t('gameDevC_als_decisions', { made: decisions.made, total: decisions.total })}</dt>
+                      <dd className="text-white font-bold mt-0.5">{life.deathAge} {t('als_years_unit')}</dd>
+                    </div>
+                    <div className="bg-black border border-white/15 p-2">
+                      <dt className="text-[9px] font-black text-neutral-500 uppercase block">{t('als_family')}</dt>
+                      <dd className="text-white font-bold mt-0.5">{familyLabel(getFamilyStatus(finalLifeStats.socialClass))}</dd>
+                    </div>
+                    <div className="bg-black border border-white/15 p-2">
+                      <dt className="text-[9px] font-black text-neutral-500 uppercase block">{t('als_profile_education')}</dt>
+                      <dd className="text-white font-bold mt-0.5">{educationLabel(getEducationTier(finalLifeStats.intelligence))}</dd>
+                    </div>
+                    <div className="bg-black border border-white/15 p-2">
+                      <dt className="text-[9px] font-black text-neutral-500 uppercase block">{t('als_assets')}</dt>
+                      <dd className="text-white font-bold mt-0.5">💰 {finalAssets}</dd>
+                    </div>
+                  </dl>
+                </div>
+              );
+            })()}
 
             {/* Achievements */}
             {life.achievements.length > 0 && (

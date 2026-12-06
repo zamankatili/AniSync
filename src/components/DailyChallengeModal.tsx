@@ -20,6 +20,7 @@ import {
   getLocalizedCategory,
 } from '../lib/weeklyChallengeLocalization';
 import { useModalStore } from '../store/useModalStore';
+import { streakMilestone } from '../lib/gameDevC';
 
 interface DailyChallengeModalProps {
   isOpen: boolean;
@@ -59,6 +60,34 @@ export const DailyChallengeModal: React.FC<DailyChallengeModalProps> = ({ isOpen
   const panelRef = useRef<HTMLDivElement>(null);
   useDialogA11y(panelRef, { active: isOpen, onClose });
 
+  // Odak zinciri (MusicQuiz deseni): Confirm sonrası seçenekler disabled
+  // olunca odak body'ye düşmemeli — Next'e, sonraki soruda başlığa, sonuçta
+  // sonuç başlığına taşınır. Açılışta panel odağı korunur (ilk anahtar yazılır).
+  const nextButtonRef = useRef<HTMLButtonElement | null>(null);
+  const questionHeadingRef = useRef<HTMLHeadingElement | null>(null);
+  const resultHeadingRef = useRef<HTMLHeadingElement | null>(null);
+  const focusKeyRef = useRef('');
+  const wasOpenRef = useRef(false);
+  const focusQuestionId = getDayQuestions(selectedDayIndex)[currentIndex]?.id;
+  const focusAnswered = !!answers[focusQuestionId ?? ''];
+  useEffect(() => {
+    if (!isOpen) {
+      wasOpenRef.current = false;
+      return;
+    }
+    const key = `${focusQuestionId ?? ''}:${focusAnswered}:${showResult}`;
+    if (!wasOpenRef.current || !focusKeyRef.current) {
+      wasOpenRef.current = true;
+      focusKeyRef.current = key;
+      return;
+    }
+    if (focusKeyRef.current === key) return;
+    focusKeyRef.current = key;
+    if (showResult) resultHeadingRef.current?.focus();
+    else if (focusAnswered) nextButtonRef.current?.focus();
+    else questionHeadingRef.current?.focus();
+  }, [isOpen, focusQuestionId, focusAnswered, showResult]);
+
   // Merkezi modal kaydına kendini yazdır (bkz. DailyPollModal).
   useEffect(() => {
     if (!isOpen) return;
@@ -74,6 +103,7 @@ export const DailyChallengeModal: React.FC<DailyChallengeModalProps> = ({ isOpen
   const dayConfig = WEEK_DAYS_CONFIG.find(d => d.dayIndex === selectedDayIndex) || WEEK_DAYS_CONFIG[0];
   const dayProgress = getDayProgress(selectedDayIndex);
   const overall = getOverallProgress();
+  const milestone = streakMilestone(streakDays);
 
   const currentQuestion: ChallengeQuestion | undefined = dayQuestions[currentIndex] || dayQuestions[0];
   const currentAnswer = currentQuestion ? answers[currentQuestion.id] : undefined;
@@ -202,7 +232,7 @@ export const DailyChallengeModal: React.FC<DailyChallengeModalProps> = ({ isOpen
               </div>
 
               {/* Question Statement */}
-              <h3 className="text-base sm:text-lg font-black text-black uppercase leading-snug tracking-tight">
+              <h3 ref={questionHeadingRef} tabIndex={-1} className="text-base sm:text-lg font-black text-black uppercase leading-snug tracking-tight outline-none">
                 {getLocalizedQuestionText(currentQuestion)}
               </h3>
 
@@ -281,7 +311,7 @@ export const DailyChallengeModal: React.FC<DailyChallengeModalProps> = ({ isOpen
                 <span className="bg-black text-amber-400 text-[10px] font-black uppercase px-2 py-0.5 border border-black">
                   {t('challenge_day_completed_badge')}
                 </span>
-                <h3 className="text-2xl font-black text-black uppercase tracking-tight mt-1">
+                <h3 ref={resultHeadingRef} tabIndex={-1} className="text-2xl font-black text-black uppercase tracking-tight mt-1 outline-none">
                   {t('challenge_great_job', { name: userProfile.name })}
                 </h3>
                 <p className="text-xs text-neutral-600 font-bold max-w-sm mx-auto uppercase mt-1">
@@ -304,6 +334,14 @@ export const DailyChallengeModal: React.FC<DailyChallengeModalProps> = ({ isOpen
                   <span className="text-cyan-400 font-black">%{overall.percent}</span>
                 </div>
               </div>
+
+              {streakDays > 0 && (
+                <p className="text-[11px] font-black uppercase tracking-wide text-rose-600">
+                  {milestone.milestoneReached
+                    ? t('gameDevC_challenge_streak_reached')
+                    : t('gameDevC_challenge_streak_remaining', { count: milestone.remaining })}
+                </p>
+              )}
 
               <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
                 <button
@@ -348,6 +386,7 @@ export const DailyChallengeModal: React.FC<DailyChallengeModalProps> = ({ isOpen
               </button>
             ) : (
               <button
+                ref={nextButtonRef}
                 type="button"
                 onClick={handleNextQuestion}
                 className="min-h-[44px] px-5 py-2 bg-rose-600 hover:bg-rose-500 text-white border-2 border-black font-black text-xs uppercase flex items-center gap-1.5 transition-transform active:translate-y-0.5 cursor-pointer neo-shadow"

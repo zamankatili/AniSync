@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Terminal as TerminalIcon, Send, Lightbulb, Map as MapIcon, PackageOpen,
-  RotateCcw, Save, Upload, BookOpen, Sparkles, CornerDownLeft,
+  RotateCcw, Save, Upload, BookOpen, Sparkles, CornerDownLeft, Share2, Check,
 } from 'lucide-react';
 import { PageMeta } from '../components/PageMeta';
 import { useAppTranslation } from '../hooks/useAppTranslation';
@@ -29,6 +29,7 @@ import {
 } from '../lib/textAdventureEngine';
 import { playMemorial, playUiTap } from '../lib/gentleAudio';
 import { trackConversionOnce } from '../lib/analytics';
+import { buildAdventureShareText } from '../lib/gameDevC';
 
 type LogKind = AdventureLineKind | 'command';
 
@@ -106,6 +107,8 @@ export const TextAdventure = () => {
   const [history, setHistory] = useState<string[]>([]);
   const historyIndexRef = useRef(-1);
   const [hasSave, setHasSave] = useState(false);
+  const [shareStatus, setShareStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const [shareFallback, setShareFallback] = useState('');
 
   const inputRef = useRef<HTMLInputElement>(null);
   const logEndRef = useRef<HTMLDivElement>(null);
@@ -169,6 +172,26 @@ export const TextAdventure = () => {
   const runFromButton = (command: string) => {
     run(command);
     inputRef.current?.focus();
+  };
+
+  // Günlüğü düz metin olarak paylaşılabilir döküme çevirir. Pano erişilemezse
+  // sahte "kopyalandı" deme: metni seçilebilir bir alanda göster.
+  const handleShareTranscript = async () => {
+    const header = `${t('ta_title')} — ${t('ta_room')}: ${roomName(game.roomId, lang)}`;
+    const footer = t('gameDevC_ta_transcript_footer', {
+      room: roomName(game.roomId, lang),
+      progress,
+      moves: game.moves,
+    });
+    const text = buildAdventureShareText(log, header, footer);
+    try {
+      await navigator.clipboard.writeText(text);
+      setShareStatus('copied');
+      setShareFallback('');
+    } catch {
+      setShareStatus('failed');
+      setShareFallback(text);
+    }
   };
 
   // Mobilde sabit alt gezinme çubuğu ve radyo paneli, komut alanının altını
@@ -468,6 +491,44 @@ export const TextAdventure = () => {
               >
                 <RotateCcw size={15} /> {t('ta_restart')}
               </button>
+            </div>
+
+            <div className="border-2 border-white/40 bg-neutral-950 p-3">
+              <button
+                type="button"
+                onClick={() => void handleShareTranscript()}
+                className="w-full min-h-[44px] flex items-center justify-center gap-1.5 px-2 py-2 border-2 border-white/30 text-[10px] font-black uppercase tracking-widest hover:border-amber-400 hover:text-amber-300 transition-colors cursor-pointer"
+              >
+                {shareStatus === 'copied' ? <Check size={13} /> : <Share2 size={13} />}
+                {t('gameDevC_ta_share_transcript')}
+              </button>
+              {shareStatus !== 'idle' && (
+                <p
+                  role="status"
+                  aria-live="polite"
+                  className={cn(
+                    'mt-2 text-[10px] font-black uppercase tracking-wide',
+                    shareStatus === 'copied' ? 'text-emerald-300' : 'text-amber-300',
+                  )}
+                >
+                  {shareStatus === 'copied' ? t('gameDevC_ta_transcript_copied') : t('gameDevC_ta_transcript_failed')}
+                </p>
+              )}
+              {shareFallback && (
+                <div className="mt-2">
+                  <label htmlFor="ta-transcript-fallback" className="text-[9px] font-black uppercase tracking-widest text-neutral-400">
+                    {t('gameDevC_ta_transcript_fallback_hint')}
+                  </label>
+                  <textarea
+                    id="ta-transcript-fallback"
+                    readOnly
+                    value={shareFallback}
+                    rows={5}
+                    onFocus={(event) => event.currentTarget.select()}
+                    className="mt-1 w-full bg-black border-2 border-white/30 px-2 py-2 font-mono text-[11px] text-neutral-200 outline-none focus:border-amber-400"
+                  />
+                </div>
+              )}
             </div>
 
             <p className="flex items-start gap-1.5 text-[9px] font-mono uppercase tracking-wide text-neutral-600 leading-relaxed">

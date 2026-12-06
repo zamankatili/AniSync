@@ -4,7 +4,7 @@ import { useToastStore } from '../store/useToastStore';
 import { useAnimeData } from '../hooks/useAnimeData';
 import { 
   Grid3X3, Download, Share2, Sparkles, RefreshCw, Plus, 
-  Trash2, Search, Check, Copy, ExternalLink, Image as ImageIcon 
+  Trash2, Search, Check, Copy, ExternalLink, Image as ImageIcon, Undo2 
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn, getSafeImageUrl } from '../lib/utils';
@@ -13,6 +13,7 @@ import { EXTENDED_RANDOM_CATALOG, FALLBACK_LISTS } from '../data/fallbackLists';
 import { useNavigate } from 'react-router-dom';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 import { useDialogA11y } from '../hooks/useDialogA11y';
+import { cloneGridSlots, popGridHistory, pushGridHistory } from '../games/gameDevB';
 
 interface GridSlot {
   index: number;
@@ -94,6 +95,20 @@ export const AnimeGridMaker: React.FC = () => {
   const [title, setTitle] = useState(() => t('grid_default_title'));
   const [selectedTheme, setSelectedTheme] = useState(THEMES[0]);
   const [showTitlesOnCards, setShowTitlesOnCards] = useState(true);
+  // Geri alma geçmişi: her slot değişiminde önceki ızgara buraya itilir.
+  const [gridHistory, setGridHistory] = useState<GridSlot[][]>([]);
+
+  const commitSlots = (next: GridSlot[]) => {
+    setGridHistory((prev) => pushGridHistory(prev, slots) as GridSlot[][]);
+    setSlots(next);
+  };
+
+  const handleUndoGrid = () => {
+    const popped = popGridHistory(gridHistory);
+    if (!popped) return;
+    setGridHistory(popped.history as GridSlot[][]);
+    setSlots(cloneGridSlots(popped.slots) as GridSlot[]);
+  };
 
   // Modal selector state
   const [activeSlotIndex, setActiveSlotIndex] = useState<number | null>(null);
@@ -130,24 +145,24 @@ export const AnimeGridMaker: React.FC = () => {
       }
     }
 
-    setSlots(filled);
+    commitSlots(filled);
     addToast(t('grid_autofill_toast'), 'success');
   };
 
   const handleClearAll = () => {
-    setSlots(Array.from({ length: 9 }, (_, i) => ({ index: i, anime: null })));
+    commitSlots(Array.from({ length: 9 }, (_, i) => ({ index: i, anime: null })));
     addToast(t('grid_clear_toast'), 'info');
   };
 
   const handleSelectAnimeForSlot = (animeData: { mal_id: number; title: string; image_url: string; score?: number | null }) => {
     if (activeSlotIndex === null) return;
-    setSlots(prev => prev.map(s => s.index === activeSlotIndex ? { ...s, anime: animeData } : s));
+    commitSlots(slots.map(s => s.index === activeSlotIndex ? { ...s, anime: animeData } : s));
     setActiveSlotIndex(null);
   };
 
   const handleRemoveSlot = (e: React.MouseEvent, index: number) => {
     e.stopPropagation();
-    setSlots(prev => prev.map(s => s.index === index ? { ...s, anime: null } : s));
+    commitSlots(slots.map(s => s.index === index ? { ...s, anime: null } : s));
   };
 
   const handleSearchSubmit = (e: React.FormEvent) => {
@@ -387,6 +402,8 @@ export const AnimeGridMaker: React.FC = () => {
     window.open(`https://twitter.com/intent/tweet?text=${text}`, '_blank');
   };
 
+  const filledCount = slots.filter((s) => s.anime !== null).length;
+
   return (
     <div className="max-w-5xl mx-auto space-y-8">
       {/* Header */}
@@ -414,6 +431,15 @@ export const AnimeGridMaker: React.FC = () => {
           >
             <Sparkles size={14} strokeWidth={3} />
             <span>{t('grid_autofill')}</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleUndoGrid}
+            disabled={gridHistory.length === 0}
+            className="flex min-h-[44px] items-center gap-2 px-3 py-2.5 bg-neutral-900 text-white hover:bg-white hover:text-black font-black text-xs uppercase tracking-wider border-2 border-white/40 hover:border-white transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-neutral-900 disabled:hover:text-white"
+          >
+            <Undo2 size={14} />
+            <span>{t('gameDevB_grid_undo')}</span>
           </button>
           <button
             type="button"
@@ -456,48 +482,48 @@ export const AnimeGridMaker: React.FC = () => {
                 return (
                   <div
                     key={slot.index}
-                    role="button"
-                    tabIndex={0}
-                    aria-haspopup="dialog"
-                    aria-label={anime ? anime.title : t('grid_add')}
-                    onClick={() => setActiveSlotIndex(slot.index)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        setActiveSlotIndex(slot.index);
-                      }
-                    }}
-                    className="relative aspect-square bg-neutral-900 border-2 border-white cursor-pointer group overflow-hidden flex flex-col items-center justify-center hover:border-amber-400 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
+                    className="relative aspect-square bg-neutral-900 border-2 border-white group overflow-hidden hover:border-amber-400 transition-colors"
                   >
-                    {anime ? (
-                      <>
-                        <img 
-                          src={getSafeImageUrl(anime.image_url)} 
-                          alt={anime.title} 
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                          referrerPolicy="no-referrer" loading="lazy" decoding="async" />
-                        {showTitlesOnCards && (
-                          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/70 to-transparent p-1.5 pt-4 text-center">
-                            <p className="text-[10px] font-black text-white uppercase tracking-tight line-clamp-1">
-                              {anime.title}
-                            </p>
-                          </div>
-                        )}
-                        <button
-                          type="button"
-                          onClick={(e) => handleRemoveSlot(e, slot.index)}
-                          aria-label={t('grid_remove_cell')}
-                          className="absolute top-1 right-1 flex min-h-[44px] min-w-[44px] items-center justify-center bg-rose-600 text-white font-black text-xs opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100 transition-opacity border border-white"
-                          title={t('grid_remove_cell')}
-                        >
-                          ✕
-                        </button>
-                      </>
-                    ) : (
-                      <div className="flex flex-col items-center justify-center text-neutral-500 group-hover:text-amber-400 transition-colors p-2 text-center">
-                        <Plus size={24} strokeWidth={3} />
-                        <span className="text-[10px] font-black uppercase tracking-wider mt-1">{t('grid_add')}</span>
-                      </div>
+                    <button
+                      type="button"
+                      aria-haspopup="dialog"
+                      aria-label={anime ? t('gameDevB_grid_slot_filled', { title: anime.title }) : t('grid_add')}
+                      onClick={() => setActiveSlotIndex(slot.index)}
+                      className="absolute inset-0 flex flex-col items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-inset"
+                    >
+                      {anime ? (
+                        <>
+                          <img
+                            src={getSafeImageUrl(anime.image_url)}
+                            alt=""
+                            aria-hidden="true"
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                            referrerPolicy="no-referrer" loading="lazy" decoding="async" />
+                          {showTitlesOnCards && (
+                            <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/95 via-black/70 to-transparent p-1.5 pt-4 text-center">
+                              <span className="block text-[10px] font-black text-white uppercase tracking-tight line-clamp-1">
+                                {anime.title}
+                              </span>
+                            </span>
+                          )}
+                        </>
+                      ) : (
+                        <span className="flex flex-col items-center justify-center text-neutral-500 group-hover:text-amber-400 transition-colors p-2 text-center">
+                          <Plus size={24} strokeWidth={3} aria-hidden="true" />
+                          <span className="text-[10px] font-black uppercase tracking-wider mt-1">{t('grid_add')}</span>
+                        </span>
+                      )}
+                    </button>
+                    {anime && (
+                      <button
+                        type="button"
+                        onClick={(e) => handleRemoveSlot(e, slot.index)}
+                        aria-label={t('grid_remove_cell')}
+                        className="absolute top-1 right-1 z-10 flex min-h-[44px] min-w-[44px] items-center justify-center bg-rose-600 text-white font-black text-xs opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100 transition-opacity border border-white"
+                        title={t('grid_remove_cell')}
+                      >
+                        <span aria-hidden="true">✕</span>
+                      </button>
                     )}
                   </div>
                 );
@@ -511,6 +537,10 @@ export const AnimeGridMaker: React.FC = () => {
               </span>
             </div>
           </div>
+
+          <p role="status" aria-live="polite" className="mt-3 text-[10px] font-black uppercase tracking-widest text-neutral-400">
+            {t('gameDevB_grid_filled', { filled: filledCount })}
+          </p>
 
           {/* Hidden Canvas used for high-res PNG export */}
           <canvas ref={canvasRef} className="hidden" />

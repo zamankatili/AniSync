@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Play, RotateCcw, ArrowLeft, CheckCircle2, XCircle, Sparkles, Trophy,
-  HelpCircle, Mic2, Lightbulb,
+  HelpCircle, Mic2, Lightbulb, Flame, Share2,
 } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { useAppTranslation } from '../hooks/useAppTranslation';
@@ -12,10 +12,15 @@ import { trackConversionOnce } from '../lib/analytics';
 import { useXpStore } from '../store/useXpStore';
 import { useToastStore } from '../store/useToastStore';
 import { getDailyDateKey } from '../lib/dailyDate';
+import { buildShareSquares, describeHudChange, nextBestValue } from '../lib/gameDevAQuiz';
 
 const BEST_SCORE_KEY: Record<DuelMode, string> = {
   voice: 'anisync_voice_duel_best',
   hint: 'anisync_voice_duel_best_hint',
+};
+const BEST_STREAK_KEY: Record<DuelMode, string> = {
+  voice: 'anisync_voice_duel_best_streak',
+  hint: 'anisync_voice_duel_best_streak_hint',
 };
 const ROUND_ITEMS = 10;
 const ROUND_DURATION = 120;
@@ -70,6 +75,14 @@ const loadBest = (mode: DuelMode): number => {
   }
 };
 
+const loadBestStreak = (mode: DuelMode): number => {
+  try {
+    return Number(localStorage.getItem(BEST_STREAK_KEY[mode])) || 0;
+  } catch {
+    return 0;
+  }
+};
+
 const buildRound = (mode: DuelMode): DuelItem[] => {
   if (mode === 'voice') {
     return getRound(ROUND_ITEMS).map((clip) => ({
@@ -111,8 +124,16 @@ export const VoiceDuel = () => {
     voice: loadBest('voice'),
     hint: loadBest('hint'),
   }));
+  const [bestStreaks, setBestStreaks] = useState<Record<DuelMode, number>>(() => ({
+    voice: loadBestStreak('voice'),
+    hint: loadBestStreak('hint'),
+  }));
+  // HUD skor/seri değişimlerinin SR duyurusu (ayrı polite bölge).
+  const [hudAnnouncement, setHudAnnouncement] = useState('');
+  const [roundMaxStreak, setRoundMaxStreak] = useState(0);
 
   const scoreRef = useRef(0);
+  const roundMaxStreakRef = useRef(0);
   const bestBeforeRef = useRef(0);
   const advanceTimerRef = useRef<number | null>(null);
   const resultCardRef = useRef<HTMLDivElement | null>(null);
@@ -151,6 +172,9 @@ export const VoiceDuel = () => {
     const items = buildRound(nextMode);
     bestBeforeRef.current = loadBest(nextMode);
     scoreRef.current = 0;
+    roundMaxStreakRef.current = 0;
+    setRoundMaxStreak(0);
+    setHudAnnouncement('');
     setIsNewRecord(false);
     setRoundKey(`${nextMode}:${Math.random().toString(36).slice(2, 10)}`);
     setMode(nextMode);
@@ -188,6 +212,16 @@ export const VoiceDuel = () => {
       }
       return { ...prev, [mode]: final };
     });
+    setBestStreaks((prev) => {
+      const { best } = nextBestValue(prev[mode], roundMaxStreakRef.current);
+      if (best === prev[mode]) return prev;
+      try {
+        localStorage.setItem(BEST_STREAK_KEY[mode], String(best));
+      } catch {
+        // storage disabled — record simply won't persist
+      }
+      return { ...prev, [mode]: best };
+    });
   }, [mode, award, addToast, t, roundKey]);
 
   useEffect(() => {
@@ -214,6 +248,23 @@ export const VoiceDuel = () => {
     scoreRef.current = nextScore;
     setScore(nextScore);
     setStreak(newStreak);
+    if (newStreak > roundMaxStreakRef.current) {
+      roundMaxStreakRef.current = newStreak;
+      setRoundMaxStreak(newStreak);
+    }
+
+    // HUD'daki skor/seri değişimini ayrı polite bölgeden duyur (mevcut
+    // doğru/yanlış status bölgesi cevabın adını söyler; bu bölge puanı söyler).
+    const hudChange = describeHudChange({ score, streak }, { score: nextScore, streak: newStreak });
+    if (hudChange === 'points_and_streak') {
+      setHudAnnouncement(t('gameDevA_voice_hud_points_streak', { score: nextScore, points, streak: newStreak }));
+    } else if (hudChange === 'points') {
+      setHudAnnouncement(t('gameDevA_voice_hud_points', { score: nextScore, points }));
+    } else if (hudChange === 'streak_up') {
+      setHudAnnouncement(t('gameDevA_voice_hud_streak_up', { score: nextScore, streak: newStreak }));
+    } else if (hudChange === 'streak_lost') {
+      setHudAnnouncement(t('gameDevA_voice_hud_streak_lost', { score: nextScore }));
+    }
     setAnswered((prev) => [...prev, {
       itemId: currentItem.id,
       selectedIndex: index,
@@ -236,7 +287,7 @@ export const VoiceDuel = () => {
       setAutoplayKey((k) => k + 1);
     }, HINT_TIMEOUT_MS);
     advanceTimerRef.current = timerId;
-  }, [selected, currentItem, correctIndex, streak, score, timeLeft, itemIndex, round.length, finishRound, clearAdvanceTimer]);
+  }, [selected, currentItem, correctIndex, streak, score, timeLeft, itemIndex, round.length, finishRound, clearAdvanceTimer, t]);
 
   const iframeSrc = currentItem?.kind === 'voice' && currentItem.videoId
     ? `https://www.youtube.com/embed/${currentItem.videoId}?autoplay=1&start=${currentItem.startSeconds ?? 0}&end=${currentItem.endSeconds ?? 0}&rel=0&modestbranding=1&key=${autoplayKey}`
@@ -258,6 +309,22 @@ export const VoiceDuel = () => {
       icon: Lightbulb,
     },
   };
+
+  const handleShareResults = useCallback(() => {
+    const correctCount = answered.filter((a) => a.correct).length;
+    const squares = buildShareSquares(answered.map((a) => a.correct));
+    const best = Math.max(bestScores[mode], score);
+    const parts = [
+      t('gameDevA_voice_share_head', { score }),
+      t('gameDevA_voice_share_line', { correct: correctCount, total: round.length, accuracy }),
+      ...(squares ? [squares] : []),
+      t('gameDevA_voice_share_best', { score: best }),
+      `${window.location.origin}/voice-duel`,
+    ];
+    navigator.clipboard.writeText(parts.join('\n'))
+      .then(() => addToast(t('gameDevA_share_copied'), 'success'))
+      .catch(() => addToast(t('gameDevA_share_failed'), 'error'));
+  }, [answered, bestScores, mode, score, round.length, accuracy, t, addToast]);
 
   /* ── Seçim / giriş ekranı ─────────────────────────────── */
   if (stage === 'idle') {
@@ -313,6 +380,11 @@ export const VoiceDuel = () => {
                           <Trophy size={10} className="inline" /> {t('voice_duel_best_score', { score: bestScores[m].toLocaleString() })}
                         </p>
                       )}
+                      {bestStreaks[m] > 1 && (
+                        <p className={cn('mt-1 font-mono text-[9px] uppercase tracking-wider', active ? 'text-black/70' : 'text-neutral-400')}>
+                          <Flame size={10} className="inline" /> {t('gameDevA_voice_best_streak', { streak: bestStreaks[m] })}
+                        </p>
+                      )}
                     </button>
                   );
                 })}
@@ -363,6 +435,11 @@ export const VoiceDuel = () => {
           <p className="mt-4 font-mono text-[10px] uppercase tracking-widest text-neutral-400">
             <Trophy size={12} className="inline" /> {t('voice_duel_best_score', { score: Math.max(bestScores[mode], score).toLocaleString() })}
           </p>
+          {Math.max(bestStreaks[mode], roundMaxStreak) > 1 && (
+            <p className="mt-1 font-mono text-[10px] uppercase tracking-widest text-neutral-400">
+              <Flame size={12} className="inline" /> {t('gameDevA_voice_best_streak', { streak: Math.max(bestStreaks[mode], roundMaxStreak) })}
+            </p>
+          )}
           {isNewRecord && (
             <p className="mt-2 text-emerald-400 font-black uppercase inline-flex items-center gap-2"><Sparkles size={16} /> {t('voice_duel_new_record')}</p>
           )}
@@ -381,6 +458,13 @@ export const VoiceDuel = () => {
             >
               {t('voice_duel_change_mode')}
             </button>
+            <button
+              type="button"
+              onClick={handleShareResults}
+              className="px-5 py-4 min-h-[44px] bg-amber-400 hover:bg-white text-black font-black uppercase tracking-widest text-xs border-4 border-black neo-shadow transition-colors inline-flex items-center gap-2"
+            >
+              <Share2 size={16} strokeWidth={3} /> {t('gameDevA_voice_share_button')}
+            </button>
           </div>
         </div>
       </div>
@@ -392,6 +476,9 @@ export const VoiceDuel = () => {
     <div className="min-h-full bg-black text-white flex flex-col">
       {/* Yapışkan HUD */}
       <div className="sticky top-0 z-20 bg-black border-b-4 border-white p-3 md:p-4 flex items-center justify-between gap-3">
+        {/* Skor/seri değişimleri burada duyurulur; bölge kalıcıdır ki
+            her cevapta metin değişimi SR tarafından yakalansın. */}
+        <span className="sr-only" role="status" aria-live="polite">{hudAnnouncement}</span>
         <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"

@@ -16,6 +16,7 @@ import { useXpStore } from '../store/useXpStore';
 import { useToastStore } from '../store/useToastStore';
 import { useDialogA11y } from '../hooks/useDialogA11y';
 import { getDailyDateKey } from '../lib/dailyDate';
+import { computeSceneProgress, parseExploredSceneIds } from '../games/gameDevB';
 import type { Lang4 } from '../data/universePaths';
 
 const pickLang = (value: Record<Lang4, string>, lang: Lang4): string => value[lang] || value.en;
@@ -34,6 +35,20 @@ const catEmoji: Record<SceneCategory, string> = {
 
 const ARC_ORDER: SceneCategory[] = ['duygusal', 'atmosfer', 'aksiyon'];
 
+/** Detayı açılan sahneler bu cihazda "görüntülendi" sayılır (ilerleme göstergesi). */
+const VIEWED_STORAGE_KEY = 'anisync.iconicScenes.viewed.v1';
+
+const loadViewedScenes = (): string[] => {
+  try {
+    return parseExploredSceneIds(
+      localStorage.getItem(VIEWED_STORAGE_KEY),
+      ICONIC_SCENES.map((scene) => scene.id),
+    );
+  } catch {
+    return [];
+  }
+};
+
 export const IconicScenes = () => {
   const { t, currentLang } = useAppTranslation();
   const { addToast } = useToastStore();
@@ -44,6 +59,7 @@ export const IconicScenes = () => {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<SceneCategory | 'all'>('all');
   const [revealed, setRevealed] = useState<Set<string>>(new Set());
+  const [viewedScenes, setViewedScenes] = useState<string[]>(loadViewedScenes);
   const [openScene, setOpenScene] = useState<IconicScene | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   useDialogA11y(panelRef, { active: !!openScene, onClose: () => setOpenScene(null) });
@@ -69,6 +85,24 @@ export const IconicScenes = () => {
     [],
   );
 
+  const sceneProgress = useMemo(
+    () => computeSceneProgress(ICONIC_SCENES, viewedScenes),
+    [viewedScenes],
+  );
+
+  const markViewed = (id: string) => {
+    setViewedScenes((prev) => {
+      if (prev.includes(id)) return prev;
+      const next = [...prev, id];
+      try {
+        localStorage.setItem(VIEWED_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Depolama kapalıysa ilerleme yalnız bu oturumda gösterilir.
+      }
+      return next;
+    });
+  };
+
   const visible = (scene: IconicScene) => scene.spoiler === 'none' || revealed.has(scene.id);
 
   const toggleReveal = (id: string) => {
@@ -82,6 +116,7 @@ export const IconicScenes = () => {
 
   const openDetail = (scene: IconicScene) => {
     setOpenScene(scene);
+    markViewed(scene.id);
     // XP: kartı günlük ilk kez açmanın ödülü (6/gün tavan)
     const result = award({ action: 'scene_view', key: `scene:${scene.id}:${getDailyDateKey()}` });
     if (result.awarded > 0) {
@@ -119,6 +154,34 @@ export const IconicScenes = () => {
       <p className="text-[10px] md:text-[11px] font-mono uppercase tracking-wide text-neutral-500 leading-relaxed max-w-2xl border-l-4 border-amber-400 pl-3">
         {t('scenes_official_note')}
       </p>
+
+      {/* Viewed progress (this device only) */}
+      <div className="border-2 border-white/20 bg-neutral-950 p-3 space-y-2">
+        <p className="text-[10px] font-black uppercase tracking-widest text-neutral-300">
+          {t('gameDevB_scenes_progress', {
+            explored: sceneProgress.explored,
+            total: sceneProgress.total,
+            percent: sceneProgress.percent,
+          })}
+        </p>
+        <div
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={sceneProgress.total}
+          aria-valuenow={sceneProgress.explored}
+          aria-label={t('gameDevB_scenes_progress', {
+            explored: sceneProgress.explored,
+            total: sceneProgress.total,
+            percent: sceneProgress.percent,
+          })}
+          className="h-3 border-2 border-white/30 bg-black"
+        >
+          <div
+            className="h-full bg-amber-400 transition-[width] duration-300"
+            style={{ width: `${sceneProgress.percent}%` }}
+          />
+        </div>
+      </div>
 
       {/* Category counts strip */}
       <div className="grid grid-cols-3 gap-2">
@@ -214,8 +277,15 @@ export const IconicScenes = () => {
               )}
             >
               <div className="flex items-start justify-between gap-2">
-                <span className={cn('px-2 py-0.5 border text-[9px] font-black uppercase tracking-widest', catAccent[scene.category])}>
-                  {catEmoji[scene.category]} {SCENE_CATEGORY_LABEL[scene.category][lang]}
+                <span className="flex flex-wrap items-center gap-1.5">
+                  <span className={cn('px-2 py-0.5 border text-[9px] font-black uppercase tracking-widest', catAccent[scene.category])}>
+                    {catEmoji[scene.category]} {SCENE_CATEGORY_LABEL[scene.category][lang]}
+                  </span>
+                  {viewedScenes.includes(scene.id) && (
+                    <span className="px-2 py-0.5 border border-emerald-400 text-emerald-300 bg-black/50 text-[9px] font-black uppercase tracking-widest">
+                      ✓ {t('gameDevB_scenes_viewed_badge')}
+                    </span>
+                  )}
                 </span>
                 {scene.spoiler !== 'none' && (
                   <span className="px-2 py-0.5 border border-rose-500 text-rose-300 bg-black/50 text-[9px] font-black uppercase tracking-widest">

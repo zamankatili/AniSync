@@ -75,14 +75,14 @@ export const StatsModal: React.FC<StatsModalProps> = ({ onClose, stats }) => {
         <div className="flex gap-2">
           <button
             onClick={handleShare}
-            className="flex-1 py-3 bg-amber-400 hover:bg-white text-black font-black uppercase text-xs border-2 border-white flex items-center justify-center gap-2 transition-all neo-shadow-white cursor-pointer"
+            className="flex-1 py-3 min-h-[44px] bg-amber-400 hover:bg-white text-black font-black uppercase text-xs border-2 border-white flex items-center justify-center gap-2 transition-all neo-shadow-white cursor-pointer"
           >
             <Share2 size={16} strokeWidth={2.5} />
             <span>{t('dle_share_score')}</span>
           </button>
           <button
             onClick={onClose}
-            className="px-6 py-3 bg-neutral-900 hover:bg-neutral-800 text-white font-black uppercase text-xs border-2 border-white transition-all cursor-pointer"
+            className="px-6 py-3 min-h-[44px] bg-neutral-900 hover:bg-neutral-800 text-white font-black uppercase text-xs border-2 border-white transition-all cursor-pointer"
           >
             {t('close_label')}
           </button>

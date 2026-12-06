@@ -1,6 +1,6 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, CheckCircle2, TrendingUp, Sparkles } from 'lucide-react';
+import { X, CheckCircle2, TrendingUp, Sparkles, Share2 } from 'lucide-react';
 import { useToastStore } from '../store/useToastStore';
 import { useAppStore } from '../context/AppStore';
 import { getSafeImageUrl, cn, handleImageError } from '../lib/utils';
@@ -9,6 +9,7 @@ import { db } from '../firebase';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 import { useDialogA11y } from '../hooks/useDialogA11y';
 import { useModalStore } from '../store/useModalStore';
+import { pollResultLeader } from '../lib/gameDevC';
 
 interface DailyPollModalProps {
   isOpen: boolean;
@@ -25,8 +26,23 @@ export const DailyPollModal: React.FC<DailyPollModalProps> = ({ isOpen, onClose 
   const { addToast } = useToastStore();
   const { activePoll, currentUser } = useAppStore();
   const { t } = useAppTranslation();
+  const [shareFallback, setShareFallback] = useState('');
   const panelRef = useRef<HTMLDivElement>(null);
   useDialogA11y(panelRef, { active: isOpen, onClose });
+
+  // Oy sonrası Confirm düğmesi unmount olur; odak sonuç metnine taşınır.
+  const resultsRef = useRef<HTMLParagraphElement>(null);
+  const votedInitRef = useRef(false);
+  const prevVotedRef = useRef(false);
+  useEffect(() => {
+    if (!votedInitRef.current) {
+      votedInitRef.current = true;
+      prevVotedRef.current = hasVoted;
+      return;
+    }
+    if (hasVoted && !prevVotedRef.current) resultsRef.current?.focus();
+    prevVotedRef.current = hasVoted;
+  }, [hasVoted]);
 
   // Merkezi modal kaydına kendini yazdır: manuel (Home) açılışlar da
   // DailyModalManager'ın kuyruğunu kilitler; manager zaten açtıysa open() tekilleştirir.
@@ -182,6 +198,36 @@ export const DailyPollModal: React.FC<DailyPollModalProps> = ({ isOpen, onClose 
 
   // Toplam oy hesaplama
   const totalVotes = activePoll.options.reduce((acc: number, opt: any) => acc + (localVotes[opt.id] || 0), 0) + (hasVoted && Object.keys(localVotes).length === 0 ? 1 : 0);
+
+  // Sonuç özeti: lider + kullanıcının payı (veri yoksa null, özet gösterilmez).
+  const summaryVotes = hasVoted && selectedOption && Object.keys(localVotes).length === 0 ? { [selectedOption]: 1 } : localVotes;
+  const leader = pollResultLeader(activePoll.options, summaryVotes, selectedOption);
+
+  const handleShareResults = async () => {
+    if (!leader) return;
+    const text = t('gameDevC_poll_share_text', {
+      question: activePoll.question,
+      leader: leader.leaderLabel,
+      percent: leader.leaderPercent,
+      total: leader.total,
+    });
+    if (navigator.share) {
+      try {
+        await navigator.share({ text });
+        return;
+      } catch {
+        // paylaşım iptal/başarısız → panoyu dene
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      setShareFallback('');
+      addToast(t('gameDevC_poll_share_copied'), 'success');
+    } catch {
+      setShareFallback(text);
+      addToast(t('gameDevC_poll_share_failed'), 'info');
+    }
+  };
 
   return (
     <AnimatePresence>
@@ -358,11 +404,36 @@ export const DailyPollModal: React.FC<DailyPollModalProps> = ({ isOpen, onClose 
                       animate={{ opacity: 1, y: 0 }}
                       className="mt-6 flex flex-col gap-3 shrink-0"
                     >
-                      <p className="text-xs sm:text-sm font-black text-black uppercase tracking-widest text-center flex flex-col sm:flex-row items-center justify-center gap-2 bg-white py-3 border-4 border-black neo-shadow">
+                      <p ref={resultsRef} tabIndex={-1} className="text-xs sm:text-sm font-black text-black uppercase tracking-widest text-center flex flex-col sm:flex-row items-center justify-center gap-2 bg-white py-3 border-4 border-black neo-shadow outline-none">
                         <CheckCircle2 size={20} className="text-black shrink-0" strokeWidth={3} /> {t('poll_results_saved')}
                       </p>
-                      
-                      <div className="flex flex-col gap-3">
+
+                      {leader && (
+                        <div className="text-center space-y-1" role="status" aria-live="polite">
+                          <p className="text-xs sm:text-sm font-black text-black uppercase tracking-widest">
+                            {t('gameDevC_poll_leader', { leader: leader.leaderLabel })} · {leader.leaderPercent}%
+                          </p>
+                          {leader.selectedIsLeader ? (
+                            <p className="text-[11px] sm:text-xs font-black text-rose-600 uppercase tracking-widest">
+                              {t('gameDevC_poll_your_pick_leading')}
+                            </p>
+                          ) : leader.selectedPercent !== null ? (
+                            <p className="text-[11px] sm:text-xs font-black text-black/60 uppercase tracking-widest">
+                              {t('gameDevC_poll_your_pick_percent', { percent: leader.selectedPercent })}
+                            </p>
+                          ) : null}
+                        </div>
+                      )}
+
+                      <div className="flex flex-col sm:flex-row gap-3">
+                        <button
+                          type="button"
+                          onClick={() => void handleShareResults()}
+                          disabled={!leader}
+                          className="flex-1 min-h-[44px] bg-black hover:bg-rose-500 text-white font-black py-3 border-4 border-black flex items-center justify-center gap-3 transition-colors text-xs sm:text-sm uppercase tracking-widest neo-shadow hover:translate-x-[4px] hover:translate-y-[4px] hover:shadow-none disabled:opacity-50"
+                        >
+                          <Share2 size={20} strokeWidth={2.5} /> {t('gameDevC_poll_share_results')}
+                        </button>
                         <button
                           type="button"
                           onClick={suggestPoll}
@@ -371,6 +442,17 @@ export const DailyPollModal: React.FC<DailyPollModalProps> = ({ isOpen, onClose 
                           <Sparkles size={20} strokeWidth={2.5} /> {t('poll_suggest_title')}
                         </button>
                       </div>
+
+                      {shareFallback && (
+                        <textarea
+                          readOnly
+                          value={shareFallback}
+                          rows={2}
+                          aria-label={t('gameDevC_poll_share_results')}
+                          onFocus={(event) => event.currentTarget.select()}
+                          className="w-full p-2 font-bold text-xs bg-white border-4 border-black resize-none focus:outline-none focus:border-rose-500"
+                        />
+                      )}
                     </motion.div>
                   )}
                 </>

@@ -15,6 +15,28 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { cn, getSafeImageUrl, handleImageError } from '../lib/utils';
 import { useNavigate } from 'react-router-dom';
 import { useAppTranslation } from '../hooks/useAppTranslation';
+import {
+  NO_COMBOBOX_ACTIVE,
+  betterDailyAttempts,
+  clampComboboxActiveIndex,
+  moveComboboxActiveIndex,
+  pickComboboxSuggestion,
+} from '../lib/gameDevAQuiz';
+
+const BEST_DAILY_ATTEMPTS_KEY = 'anisync_music_quiz_best_daily_attempts_v1';
+const DAILY_GUESS_LISTBOX_ID = 'music-quiz-daily-guess-listbox';
+const dailyGuessOptionId = (index: number) => `music-quiz-daily-guess-option-${index}`;
+
+const loadBestDailyAttempts = (): number | null => {
+  try {
+    const raw = localStorage.getItem(BEST_DAILY_ATTEMPTS_KEY);
+    if (!raw) return null;
+    const parsed = Number(raw);
+    return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : null;
+  } catch {
+    return null;
+  }
+};
 
 export const MusicQuiz: React.FC = () => {
   const navigate = useNavigate();
@@ -76,6 +98,11 @@ export const MusicQuiz: React.FC = () => {
   // Daily Input state
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedGuess, setSelectedGuess] = useState('');
+  // Combobox: liste açık mı + ok tuşlarıyla etkin öğe (activedescendant).
+  const [dailySuggestionsOpen, setDailySuggestionsOpen] = useState(false);
+  const [dailyActiveIndex, setDailyActiveIndex] = useState<number>(NO_COMBOBOX_ACTIVE);
+  const [bestDailyAttempts, setBestDailyAttempts] = useState<number | null>(loadBestDailyAttempts);
+  const bestDailyRecordedForRef = useRef<string | null>(null);
 
   // Arcade Timer
   const [arcadeTimer, setArcadeTimer] = useState(15);
@@ -318,6 +345,8 @@ export const MusicQuiz: React.FC = () => {
     const isCorrect = submitDailyGuess(selectedGuess);
     setSelectedGuess('');
     setSearchQuery('');
+    setDailySuggestionsOpen(false);
+    setDailyActiveIndex(NO_COMBOBOX_ACTIVE);
 
     if (isCorrect) {
       addToast(t('music_quiz_daily_correct_toast'), 'success');
@@ -351,10 +380,85 @@ export const MusicQuiz: React.FC = () => {
     addToast(t('music_quiz_share_toast'), 'success');
   };
 
+  // En iyi günlük galibiyeti (en az deneme) bu cihazda saklanır; her gün için bir kez.
+  useEffect(() => {
+    if (!dailyCompleted || !dailyWon) return;
+    const recordKey = `${dailySong.id}:${dailyGuesses.length}`;
+    if (bestDailyRecordedForRef.current === recordKey) return;
+    bestDailyRecordedForRef.current = recordKey;
+    setBestDailyAttempts((prev) => {
+      const next = betterDailyAttempts(prev, dailyGuesses.length, true);
+      if (next !== null) {
+        try {
+          localStorage.setItem(BEST_DAILY_ATTEMPTS_KEY, String(next));
+        } catch {
+          /* localStorage kapalıysa rekor yalnızca bu oturumda görünür */
+        }
+      }
+      return next;
+    });
+  }, [dailyCompleted, dailyWon, dailySong.id, dailyGuesses.length]);
+
+  const handleShareArcadeResults = (won: boolean) => {
+    const text = `${t('gameDevA_music_arcade_share_head')}\n` +
+      `${won ? t('gameDevA_music_arcade_share_win') : t('gameDevA_music_arcade_share_lose')}\n` +
+      `${t('gameDevA_music_arcade_share_line', { score: arcadeScore, correct: arcadeCorrectCount, combo: arcadeMaxCombo })}\n` +
+      `${window.location.origin}/music-quiz`;
+
+    navigator.clipboard.writeText(text)
+      .then(() => addToast(t('gameDevA_share_copied'), 'success'))
+      .catch(() => addToast(t('gameDevA_share_failed'), 'error'));
+  };
+
   // Filter autocomplete suggestions for Daily Mode
-  const suggestions = QUIZ_SONGS.map(s => s.animeTitle).filter(title => 
+  const suggestions = QUIZ_SONGS.map(s => s.animeTitle).filter(title =>
     searchQuery.trim().length > 1 && title.toLowerCase().includes(searchQuery.toLowerCase())
   );
+
+  const safeActiveIndex = clampComboboxActiveIndex(dailyActiveIndex, suggestions.length);
+  const isSuggestionsOpen = dailySuggestionsOpen && suggestions.length > 0 && searchQuery.trim().length > 1;
+
+  const selectDailySuggestion = (title: string) => {
+    setSelectedGuess(title);
+    setSearchQuery('');
+    setDailySuggestionsOpen(false);
+    setDailyActiveIndex(NO_COMBOBOX_ACTIVE);
+  };
+
+  const handleDailyInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      if (suggestions.length === 0) return;
+      e.preventDefault();
+      setDailySuggestionsOpen(true);
+      setDailyActiveIndex((prev) =>
+        moveComboboxActiveIndex(prev, e.key === 'ArrowDown' ? 1 : -1, suggestions.length),
+      );
+      return;
+    }
+
+    if (e.key === 'Home' || e.key === 'End') {
+      if (!isSuggestionsOpen) return;
+      e.preventDefault();
+      setDailyActiveIndex(e.key === 'Home' ? 0 : suggestions.length - 1);
+      return;
+    }
+
+    if (e.key === 'Enter') {
+      if (!isSuggestionsOpen) return;
+      const picked = pickComboboxSuggestion(suggestions, safeActiveIndex);
+      if (picked) {
+        e.preventDefault();
+        selectDailySuggestion(picked);
+      }
+      return;
+    }
+
+    if (e.key === 'Escape' && isSuggestionsOpen) {
+      e.preventDefault();
+      setDailySuggestionsOpen(false);
+      setDailyActiveIndex(NO_COMBOBOX_ACTIVE);
+    }
+  };
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
@@ -564,7 +668,7 @@ export const MusicQuiz: React.FC = () => {
               <button
                 onClick={togglePlayAudio}
                 className={cn(
-                  "px-8 py-3.5 border-4 font-black uppercase text-sm tracking-wider flex items-center gap-2.5 transition-all neo-shadow-white cursor-pointer",
+                  "px-8 py-3.5 min-h-[44px] border-4 font-black uppercase text-sm tracking-wider flex items-center gap-2.5 transition-all neo-shadow-white cursor-pointer",
                   isPlaying 
                     ? "bg-rose-600 text-white border-white" 
                     : "bg-white text-black border-black hover:bg-amber-400"
@@ -656,7 +760,12 @@ export const MusicQuiz: React.FC = () => {
                     type="button"
                     key={opt}
                     aria-pressed={selectedGuess === opt}
-                    onClick={() => setSelectedGuess(opt)}
+                    onClick={() => {
+                      setSelectedGuess(opt);
+                      setSearchQuery('');
+                      setDailySuggestionsOpen(false);
+                      setDailyActiveIndex(NO_COMBOBOX_ACTIVE);
+                    }}
                     className={cn(
                       "p-2.5 min-h-[44px] border-2 text-xs font-black uppercase tracking-wider text-left transition-colors cursor-pointer truncate",
                       selectedGuess === opt
@@ -669,36 +778,66 @@ export const MusicQuiz: React.FC = () => {
                 ))}
               </div>
 
-              {/* Search input for open guess */}
+              {/* Search input for open guess — tam combobox deseni:
+                  ok tuşları etkin öğeyi taşır (aria-activedescendant),
+                  Enter seçer, Escape listeyi kapatır. */}
               <div className="relative">
-                <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
+                <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none" />
                 <input
                   id="music-quiz-daily-guess"
                   type="text"
+                  role="combobox"
+                  aria-expanded={isSuggestionsOpen}
+                  aria-controls={DAILY_GUESS_LISTBOX_ID}
+                  aria-activedescendant={
+                    isSuggestionsOpen && safeActiveIndex >= 0
+                      ? dailyGuessOptionId(safeActiveIndex)
+                      : undefined
+                  }
+                  aria-autocomplete="list"
+                  autoComplete="off"
                   value={searchQuery || selectedGuess}
                   onChange={(e) => {
                     setSearchQuery(e.target.value);
                     setSelectedGuess(e.target.value);
+                    setDailyActiveIndex(NO_COMBOBOX_ACTIVE);
+                    setDailySuggestionsOpen(true);
                   }}
+                  onFocus={() => {
+                    if (suggestions.length > 0) setDailySuggestionsOpen(true);
+                  }}
+                  onKeyDown={handleDailyInputKeyDown}
                   placeholder={t('music_quiz_search_placeholder')}
                   className="w-full bg-black border-2 border-white/30 py-2.5 min-h-[44px] pl-9 pr-3 text-xs font-bold uppercase text-white focus:outline-none focus:border-amber-400"
                 />
 
                 {/* Autocomplete Dropdown */}
-                {suggestions.length > 0 && searchQuery && (
-                  <div className="absolute bottom-full left-0 right-0 mb-1 bg-black border-2 border-white neo-shadow-white max-h-48 overflow-y-auto z-30">
-                    {suggestions.map((title) => (
-                      <button
-                        type="button"
+                {isSuggestionsOpen && (
+                  <div
+                    id={DAILY_GUESS_LISTBOX_ID}
+                    role="listbox"
+                    aria-label={t('gameDevA_music_suggestions_label')}
+                    className="absolute bottom-full left-0 right-0 mb-1 bg-black border-2 border-white neo-shadow-white max-h-48 overflow-y-auto z-30"
+                  >
+                    {suggestions.map((title, idx) => (
+                      <div
                         key={title}
-                        onClick={() => {
-                          setSelectedGuess(title);
-                          setSearchQuery('');
+                        id={dailyGuessOptionId(idx)}
+                        role="option"
+                        tabIndex={-1}
+                        aria-selected={idx === safeActiveIndex}
+                        onMouseEnter={() => setDailyActiveIndex(idx)}
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          selectDailySuggestion(title);
                         }}
-                        className="w-full text-left p-2 min-h-[44px] hover:bg-neutral-900 cursor-pointer text-xs font-black uppercase border-b border-white/10 last:border-0"
+                        className={cn(
+                          "w-full text-left p-2 min-h-[44px] flex items-center cursor-pointer text-xs font-black uppercase border-b border-white/10 last:border-0",
+                          idx === safeActiveIndex ? "bg-amber-400 text-black" : "hover:bg-neutral-900",
+                        )}
                       >
                         {title}
-                      </button>
+                      </div>
                     ))}
                   </div>
                 )}
@@ -748,6 +887,11 @@ export const MusicQuiz: React.FC = () => {
                     <p className="text-xs text-neutral-400 font-bold uppercase">
                       {dailyWon ? t('music_quiz_won_desc', { attempts: dailyGuesses.length }) : t('music_quiz_completed_desc')}
                     </p>
+                    {bestDailyAttempts !== null && (
+                      <p className="text-xs text-amber-400 font-black uppercase">
+                        {t('gameDevA_music_best_daily', { attempts: bestDailyAttempts, total: DAILY_UNLOCK_STAGES.length })}
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -851,7 +995,7 @@ export const MusicQuiz: React.FC = () => {
                       startArcadeGame(item.target as any);
                     }}
                     className={cn(
-                      "p-3 border-2 text-left transition-all relative overflow-hidden flex flex-col justify-between cursor-pointer",
+                      "p-3 min-h-[44px] border-2 text-left transition-all relative overflow-hidden flex flex-col justify-between cursor-pointer",
                       isActive
                         ? "bg-amber-400 text-black border-black neo-shadow-white scale-102 font-black"
                         : "bg-neutral-950 text-white border-white/30 hover:border-white hover:bg-neutral-900"
@@ -980,7 +1124,7 @@ export const MusicQuiz: React.FC = () => {
                   <button
                     onClick={togglePlayAudio}
                     className={cn(
-                      "px-6 py-3 border-4 font-black uppercase text-xs tracking-wider flex items-center gap-2.5 transition-all neo-shadow-white cursor-pointer",
+                      "px-6 py-3 min-h-[44px] border-4 font-black uppercase text-xs tracking-wider flex items-center gap-2.5 transition-all neo-shadow-white cursor-pointer",
                       isPlaying 
                         ? "bg-rose-600 text-white border-white" 
                         : "bg-amber-400 text-black border-black hover:bg-white"
@@ -1013,7 +1157,7 @@ export const MusicQuiz: React.FC = () => {
                       disabled={isAnswered}
                       onClick={() => handleSelectArcadeOption(option)}
                       className={cn(
-                        "p-4 border-4 text-sm font-black uppercase tracking-wider text-left transition-all flex items-center justify-between cursor-pointer",
+                        "p-4 min-h-[44px] border-4 text-sm font-black uppercase tracking-wider text-left transition-all flex items-center justify-between cursor-pointer",
                         isAnswered
                           ? isCorrectTarget
                             ? "bg-emerald-500 text-black border-black neo-shadow-white scale-102"
@@ -1117,6 +1261,14 @@ export const MusicQuiz: React.FC = () => {
                 >
                   {t('music_quiz_next_difficulty')}
                 </button>
+                <button
+                  type="button"
+                  onClick={() => handleShareArcadeResults(true)}
+                  className="px-8 py-3 min-h-[44px] bg-amber-400 text-black hover:bg-white font-black text-xs uppercase tracking-wider border-2 border-black transition-colors cursor-pointer neo-shadow-white w-full sm:w-auto inline-flex items-center justify-center gap-1.5"
+                >
+                  <Share2 size={14} />
+                  <span>{t('music_quiz_copy_result')}</span>
+                </button>
               </div>
 
               {/* Challenge & Duel Invite Box */}
@@ -1152,13 +1304,23 @@ export const MusicQuiz: React.FC = () => {
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={() => startArcadeGame(challengeTarget)}
-                className="px-8 py-3 min-h-[44px] bg-white text-black hover:bg-amber-400 font-black text-sm uppercase tracking-wider border-4 border-black transition-colors cursor-pointer neo-shadow-white"
-              >
-                {t('music_quiz_play_again')}
-              </button>
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => startArcadeGame(challengeTarget)}
+                  className="px-8 py-3 min-h-[44px] bg-white text-black hover:bg-amber-400 font-black text-sm uppercase tracking-wider border-4 border-black transition-colors cursor-pointer neo-shadow-white"
+                >
+                  {t('music_quiz_play_again')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleShareArcadeResults(false)}
+                  className="px-8 py-3 min-h-[44px] bg-amber-400 text-black hover:bg-white font-black text-sm uppercase tracking-wider border-4 border-black transition-colors cursor-pointer neo-shadow-white inline-flex items-center justify-center gap-1.5"
+                >
+                  <Share2 size={14} />
+                  <span>{t('music_quiz_copy_result')}</span>
+                </button>
+              </div>
             </div>
           )}
         </div>

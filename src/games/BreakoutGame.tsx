@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Play } from 'lucide-react';
+import { Pause, Play } from 'lucide-react';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 import { useHighScore } from './useHighScore';
+import { breakoutStage } from './gameDevB';
 
 const W = 360;
 const H = 420;
@@ -18,7 +19,7 @@ const TOP = 52;
 const LEFT = (W - (COLS * BRICK_W + (COLS - 1) * GAP)) / 2;
 const ROW_COLORS = ['#e11d48', '#fbbf24', '#22d3ee', '#a855f7', '#34d399'];
 
-type Status = 'idle' | 'running' | 'over' | 'won';
+type Status = 'idle' | 'running' | 'paused' | 'over' | 'won';
 
 interface Brick {
   x: number;
@@ -72,13 +73,19 @@ export const BreakoutGame = ({ onFinish }: BreakoutGameProps) => {
   const [status, setStatus] = useState<Status>('idle');
   const [score, setScore] = useState(0);
   const [lives, setLives] = useState(3);
+  const [bricksLeft, setBricksLeft] = useState(COLS * ROWS);
   const [best, submitBest] = useHighScore('breakout');
 
   const start = useCallback(() => {
     stateRef.current = createState();
     setScore(0);
     setLives(3);
+    setBricksLeft(COLS * ROWS);
     setStatus('running');
+  }, []);
+
+  const togglePause = useCallback(() => {
+    setStatus((prev) => (prev === 'running' ? 'paused' : prev === 'paused' ? 'running' : prev));
   }, []);
 
   const finish = useCallback(
@@ -99,6 +106,13 @@ export const BreakoutGame = ({ onFinish }: BreakoutGameProps) => {
         return;
       }
       const key = event.key.toLowerCase();
+      if (key === 'escape' || key === 'p') {
+        if (status === 'running' || status === 'paused') {
+          event.preventDefault();
+          togglePause();
+        }
+        return;
+      }
       if (key === 'arrowleft' || key === 'a') {
         event.preventDefault();
         keysRef.current.left = true;
@@ -112,7 +126,8 @@ export const BreakoutGame = ({ onFinish }: BreakoutGameProps) => {
         // hijacking activation (e.g. the arcade back button).
         if (target instanceof HTMLElement && target.closest('button, a[href]')) return;
         event.preventDefault();
-        start();
+        if (status === 'paused') togglePause();
+        else start();
       }
     };
     const up = (event: KeyboardEvent) => {
@@ -127,7 +142,7 @@ export const BreakoutGame = ({ onFinish }: BreakoutGameProps) => {
       window.removeEventListener('keydown', down);
       window.removeEventListener('keyup', up);
     };
-  }, [start, status]);
+  }, [start, status, togglePause]);
 
   useEffect(() => {
     if (status !== 'running') return;
@@ -220,6 +235,7 @@ export const BreakoutGame = ({ onFinish }: BreakoutGameProps) => {
           brick.alive = false;
           state.score += 10;
           setScore(state.score);
+          setBricksLeft(state.bricks.filter((b) => b.alive).length);
           ball.vy = -ball.vy;
           break;
         }
@@ -298,6 +314,13 @@ export const BreakoutGame = ({ onFinish }: BreakoutGameProps) => {
         </span>
       </div>
 
+      <div className="flex items-center justify-between w-full max-w-[360px] -mt-2 text-[10px] font-black uppercase tracking-widest text-neutral-500">
+        <span className="text-cyan-400">
+          {t('gameDevB_breakout_stage', { stage: breakoutStage(COLS * ROWS - bricksLeft, COLS * ROWS) })}
+        </span>
+        <span>{t('gameDevB_breakout_bricks_left', { count: bricksLeft })}</span>
+      </div>
+
       <div className="relative border-4 border-white neo-shadow-white bg-black">
         <canvas
           ref={canvasRef}
@@ -311,26 +334,43 @@ export const BreakoutGame = ({ onFinish }: BreakoutGameProps) => {
 
         {status !== 'running' && (
           <div className="absolute inset-0 bg-black/80 flex flex-col items-center justify-center gap-3 text-center p-4">
-            {status !== 'idle' && (
-              <div role="status" aria-live="polite" className="flex flex-col items-center gap-3">
-                <p className="text-2xl font-black uppercase tracking-tighter text-rose-500">
-                  {status === 'won' ? t('game_you_win') : t('game_over')}
-                </p>
-                <p className="text-xs font-black uppercase tracking-widest text-neutral-300">
-                  {t('score')}: {score}
-                </p>
-              </div>
+            {status === 'paused' ? (
+              <p role="status" aria-live="polite" className="text-2xl font-black uppercase tracking-tighter text-cyan-400">
+                {t('gameDevB_paused')}
+              </p>
+            ) : (
+              status !== 'idle' && (
+                <div role="status" aria-live="polite" className="flex flex-col items-center gap-3">
+                  <p className="text-2xl font-black uppercase tracking-tighter text-rose-500">
+                    {status === 'won' ? t('game_you_win') : t('game_over')}
+                  </p>
+                  <p className="text-xs font-black uppercase tracking-widest text-neutral-300">
+                    {t('score')}: {score}
+                  </p>
+                </div>
+              )
             )}
             <button
               type="button"
-              onClick={start}
+              onClick={status === 'paused' ? togglePause : start}
               className="inline-flex min-h-[44px] items-center gap-2 px-4 py-2 bg-white text-black border-2 border-white font-black uppercase text-xs tracking-wider hover:bg-rose-600 hover:text-white transition-colors"
             >
-              <Play size={14} /> {status === 'idle' ? t('start_game') : t('restart')}
+              <Play size={14} />{' '}
+              {status === 'paused' ? t('gameDevB_resume') : status === 'idle' ? t('start_game') : t('restart')}
             </button>
           </div>
         )}
       </div>
+
+      {status === 'running' && (
+        <button
+          type="button"
+          onClick={togglePause}
+          className="inline-flex min-h-[44px] items-center gap-2 px-4 py-2 border-2 border-white/30 text-white font-black uppercase text-xs tracking-wider hover:bg-white hover:text-black transition-colors"
+        >
+          <Pause size={14} /> {t('gameDevB_pause')}
+        </button>
+      )}
 
       <p className="text-[10px] font-bold uppercase tracking-wider text-neutral-500 text-center max-w-[320px]">
         {t('controls')}: ← → / A D {'·'} {t('breakout_hint')}

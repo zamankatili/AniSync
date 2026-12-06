@@ -14,6 +14,7 @@ import { TASTE_LOOP_EVENTS, trackEvent } from '../lib/analytics';
 import { Anime } from '../types';
 import { useDialogA11y } from '../hooks/useDialogA11y';
 import { useModalStore } from '../store/useModalStore';
+import { toggleGenreSelection } from '../lib/gameDevC';
 
 interface TasteProfileSurveyModalProps {
   isOpen: boolean;
@@ -105,8 +106,27 @@ export const TasteProfileSurveyModal: React.FC<TasteProfileSurveyModalProps> = (
   const [selectedArchetype, setSelectedArchetype] = useState<string>('strategist');
   const [result, setResult] = useState<TasteProfileResult | null>(null);
   const [addingId, setAddingId] = useState<number | null>(null);
+  const [genreNotice, setGenreNotice] = useState<'max' | 'min' | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   useDialogA11y(panelRef, { active: isOpen, onClose });
+
+  // Odak zinciri: adım/sonuç değişince odak yeni başlığa taşınır; açılışta
+  // panel odağı korunur. Next/Back butonları adım değişiminde unmount olur.
+  const stepHeadingRef = useRef<HTMLHeadingElement | null>(null);
+  const resultHeadingRef = useRef<HTMLHeadingElement | null>(null);
+  const focusInitRef = useRef(false);
+  useEffect(() => {
+    if (!isOpen) {
+      focusInitRef.current = false;
+      return;
+    }
+    if (!focusInitRef.current) {
+      focusInitRef.current = true;
+      return;
+    }
+    if (result) resultHeadingRef.current?.focus();
+    else stepHeadingRef.current?.focus();
+  }, [isOpen, step, result]);
 
   // Merkezi modal kaydına kendini yazdır; her açılışta adımı/sonucu sıfırla
   // (bileşen üst bileşende unmount edilmeden yaşayabildiği için eski sonuç kalmaz).
@@ -114,6 +134,7 @@ export const TasteProfileSurveyModal: React.FC<TasteProfileSurveyModalProps> = (
     if (!isOpen) return;
     setStep(1);
     setResult(null);
+    setGenreNotice(null);
     useModalStore.getState().open('taste');
     return () => {
       useModalStore.getState().close('taste');
@@ -123,15 +144,14 @@ export const TasteProfileSurveyModal: React.FC<TasteProfileSurveyModalProps> = (
   if (!isOpen) return null;
 
   const toggleGenre = (genreId: string) => {
-    setSelectedGenres(prev => {
-      if (prev.includes(genreId)) {
-        if (prev.length === 1) return prev; // En az 1 tür seçili kalsın
-        return prev.filter(g => g !== genreId);
-      } else {
-        if (prev.length >= 4) return prev; // Max 4 tür
-        return [...prev, genreId];
-      }
-    });
+    const { next, blocked } = toggleGenreSelection(selectedGenres, genreId, 4, 1);
+    if (blocked) {
+      // Sessiz no-op yerine görünür geri bildirim (tavan / en az 1 kuralı).
+      setGenreNotice(blocked);
+      return;
+    }
+    setSelectedGenres(next);
+    setGenreNotice(null);
   };
 
   const calculateProfileResult = (): TasteProfileResult => {
@@ -249,6 +269,18 @@ export const TasteProfileSurveyModal: React.FC<TasteProfileSurveyModalProps> = (
 
         {/* Modal Content */}
         <div className="p-5 overflow-y-auto flex-1">
+          {!result && (
+            <div
+              role="progressbar"
+              aria-valuemin={1}
+              aria-valuemax={3}
+              aria-valuenow={step}
+              aria-label={t('taste_header_step', { step })}
+              className="w-full h-2.5 bg-neutral-200 border border-black mb-4 overflow-hidden"
+            >
+              <div className="h-full bg-amber-400 transition-all duration-300" style={{ width: `${(step / 3) * 100}%` }} />
+            </div>
+          )}
           {!result ? (
             <div className="space-y-5">
               
@@ -256,7 +288,7 @@ export const TasteProfileSurveyModal: React.FC<TasteProfileSurveyModalProps> = (
               {step === 1 && (
                 <div className="space-y-4">
                   <div>
-                    <h4 className="text-base font-black text-black uppercase tracking-tight">
+                    <h4 ref={stepHeadingRef} tabIndex={-1} className="text-base font-black text-black uppercase tracking-tight outline-none">
                       {t('taste_step1_title')}
                     </h4>
                     <p className="text-xs text-neutral-600 font-bold uppercase mt-0.5">
@@ -267,15 +299,20 @@ export const TasteProfileSurveyModal: React.FC<TasteProfileSurveyModalProps> = (
                   <div className="grid grid-cols-2 gap-2.5">
                     {GENRE_OPTIONS.map((g) => {
                       const isSelected = selectedGenres.includes(g.id);
+                      // Tavan doluyken seçilmemiş türler, son tür seçiliyken o tür
+                      // aria-disabled işaretlenir; tıklama yine de geri bildirir.
+                      const isBlocked = (!isSelected && selectedGenres.length >= 4) || (isSelected && selectedGenres.length === 1);
                       return (
                         <button
                           key={g.id}
                           type="button"
                           aria-pressed={isSelected}
+                          aria-disabled={isBlocked || undefined}
                           onClick={() => toggleGenre(g.id)}
                           className={cn(
                             "min-h-[44px] p-3 border-2 border-black font-black text-xs uppercase text-left flex items-center justify-between transition-all cursor-pointer shadow-[2px_2px_0px_0px_#000]",
-                            isSelected ? "bg-amber-400 text-black" : "bg-neutral-50 text-black hover:bg-neutral-100"
+                            isSelected ? "bg-amber-400 text-black" : "bg-neutral-50 text-black hover:bg-neutral-100",
+                            isBlocked && !isSelected && "opacity-50"
                           )}
                         >
                           <span className="flex items-center gap-1.5">
@@ -287,6 +324,17 @@ export const TasteProfileSurveyModal: React.FC<TasteProfileSurveyModalProps> = (
                       );
                     })}
                   </div>
+
+                  {genreNotice && (
+                    <p
+                      id="taste-genre-notice"
+                      role="status"
+                      aria-live="polite"
+                      className="text-[11px] font-black uppercase tracking-wide text-rose-700 bg-rose-50 border-2 border-rose-600 px-3 py-2"
+                    >
+                      {genreNotice === 'max' ? t('gameDevC_taste_genre_max') : t('gameDevC_taste_genre_min')}
+                    </p>
+                  )}
                 </div>
               )}
 
@@ -294,7 +342,7 @@ export const TasteProfileSurveyModal: React.FC<TasteProfileSurveyModalProps> = (
               {step === 2 && (
                 <div className="space-y-4">
                   <div>
-                    <h4 className="text-base font-black text-black uppercase tracking-tight">
+                    <h4 ref={stepHeadingRef} tabIndex={-1} className="text-base font-black text-black uppercase tracking-tight outline-none">
                       {t('taste_step2_title')}
                     </h4>
                     <p className="text-xs text-neutral-600 font-bold uppercase mt-0.5">
@@ -334,7 +382,7 @@ export const TasteProfileSurveyModal: React.FC<TasteProfileSurveyModalProps> = (
               {step === 3 && (
                 <div className="space-y-4">
                   <div>
-                    <h4 className="text-base font-black text-black uppercase tracking-tight">
+                    <h4 ref={stepHeadingRef} tabIndex={-1} className="text-base font-black text-black uppercase tracking-tight outline-none">
                       {t('taste_step3_title')}
                     </h4>
                     <p className="text-xs text-neutral-600 font-bold uppercase mt-0.5">
@@ -381,7 +429,7 @@ export const TasteProfileSurveyModal: React.FC<TasteProfileSurveyModalProps> = (
                     {t('taste_dna_label')}
                   </span>
                 </div>
-                <h3 className="text-2xl font-black uppercase tracking-tight mb-2">
+                <h3 ref={resultHeadingRef} tabIndex={-1} className="text-2xl font-black uppercase tracking-tight mb-2 outline-none">
                   {result.dnaTitle}
                 </h3>
                 <p className="text-xs font-bold leading-relaxed">

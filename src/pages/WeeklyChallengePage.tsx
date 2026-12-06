@@ -121,23 +121,26 @@ export const WeeklyChallengePage: React.FC = () => {
       {/* Top Breadcrumb & Quick Actions */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <button
+          type="button"
           onClick={() => navigate('/')}
-          className="flex items-center gap-2 text-neutral-400 hover:text-white font-black text-xs uppercase tracking-wider transition-colors"
+          className="flex min-h-[44px] items-center gap-2 text-neutral-400 hover:text-white font-black text-xs uppercase tracking-wider transition-colors"
         >
           <ArrowLeft size={16} /> {t('weekly_page_back_home')}
         </button>
 
         <div className="flex items-center gap-2">
           <button
+            type="button"
             onClick={handleShareToFeed}
-            className="flex items-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-black font-black text-xs uppercase tracking-wider px-4 py-2 border-2 border-black transition-all shadow-[2px_2px_0px_0px_#fff]"
+            className="flex min-h-[44px] items-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-black font-black text-xs uppercase tracking-wider px-4 py-2 border-2 border-black transition-all shadow-[2px_2px_0px_0px_#fff]"
           >
             <Share2 size={14} /> {t('weekly_page_share_feed')}
           </button>
 
           <button
+            type="button"
             onClick={() => setShowResetConfirm(true)}
-            className="flex items-center gap-1.5 bg-neutral-900 hover:bg-neutral-800 text-neutral-300 font-black text-xs uppercase tracking-wider px-3 py-2 border-2 border-white/30 transition-colors"
+            className="flex min-h-[44px] items-center gap-1.5 bg-neutral-900 hover:bg-neutral-800 text-neutral-300 font-black text-xs uppercase tracking-wider px-3 py-2 border-2 border-white/30 transition-colors"
             title={t('weekly_page_reset_title')}
           >
             <RotateCcw size={13} /> {t('weekly_page_reset')}
@@ -204,7 +207,14 @@ export const WeeklyChallengePage: React.FC = () => {
 
           {/* Overall Progress Bar */}
           <div className="mt-4">
-            <div className="h-3 w-full bg-neutral-900 border border-white/40 overflow-hidden">
+            <div
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={overall.percent}
+              aria-label={t('weekly_page_hero_badge')}
+              className="h-3 w-full bg-neutral-900 border border-white/40 overflow-hidden"
+            >
               <div 
                 className="h-full bg-gradient-to-r from-rose-600 via-amber-400 to-emerald-400 transition-all duration-500"
                 style={{ width: `${overall.percent}%` }}
@@ -242,6 +252,9 @@ export const WeeklyChallengePage: React.FC = () => {
             return (
               <button
                 key={day.id}
+                type="button"
+                aria-pressed={isSelected}
+                aria-label={localizeDayName(day.id, day.name)}
                 onClick={() => selectDay(day.dayIndex)}
                 className={cn(
                   "p-3.5 border-2 text-left transition-all cursor-pointer relative group flex flex-col justify-between min-h-[110px]",
@@ -299,36 +312,44 @@ export const WeeklyChallengePage: React.FC = () => {
         {/* Filters */}
         <div className="flex items-center gap-1.5 flex-wrap">
           <button
+            type="button"
+            aria-pressed={filterType === 'all'}
             onClick={() => setFilterType('all')}
             className={cn(
-              "px-3 py-1.5 text-xs font-black uppercase border transition-colors cursor-pointer",
+              "min-h-[44px] px-3 py-1.5 text-xs font-black uppercase border transition-colors cursor-pointer",
               filterType === 'all' ? "bg-white text-black border-white" : "bg-black text-neutral-400 border-white/20 hover:border-white"
             )}
           >
             {t('weekly_page_filter_all')} ({dayQuestions.length})
           </button>
           <button
+            type="button"
+            aria-pressed={filterType === 'quiz'}
             onClick={() => setFilterType('quiz')}
             className={cn(
-              "px-3 py-1.5 text-xs font-black uppercase border transition-colors cursor-pointer",
+              "min-h-[44px] px-3 py-1.5 text-xs font-black uppercase border transition-colors cursor-pointer",
               filterType === 'quiz' ? "bg-cyan-400 text-black border-cyan-400" : "bg-black text-neutral-400 border-white/20 hover:border-white"
             )}
           >
             {t('weekly_page_filter_quiz')}
           </button>
           <button
+            type="button"
+            aria-pressed={filterType === 'poll'}
             onClick={() => setFilterType('poll')}
             className={cn(
-              "px-3 py-1.5 text-xs font-black uppercase border transition-colors cursor-pointer",
+              "min-h-[44px] px-3 py-1.5 text-xs font-black uppercase border transition-colors cursor-pointer",
               filterType === 'poll' ? "bg-purple-400 text-black border-purple-400" : "bg-black text-neutral-400 border-white/20 hover:border-white"
             )}
           >
             {t('weekly_page_filter_polls')}
           </button>
           <button
+            type="button"
+            aria-pressed={filterType === 'unanswered'}
             onClick={() => setFilterType('unanswered')}
             className={cn(
-              "px-3 py-1.5 text-xs font-black uppercase border transition-colors cursor-pointer",
+              "min-h-[44px] px-3 py-1.5 text-xs font-black uppercase border transition-colors cursor-pointer",
               filterType === 'unanswered' ? "bg-amber-400 text-black border-amber-400" : "bg-black text-neutral-400 border-white/20 hover:border-white"
             )}
           >
@@ -435,10 +456,12 @@ export const WeeklyChallengePage: React.FC = () => {
                     return (
                       <button
                         key={opt.id}
+                        type="button"
+                        aria-pressed={isSelected}
                         onClick={() => handleSelectOption(q, opt.id)}
                         disabled={isAnswered}
                         className={cn(
-                          "w-full text-left p-4 border-2 transition-all relative overflow-hidden group cursor-pointer",
+                          "w-full min-h-[44px] text-left p-4 border-2 transition-all relative overflow-hidden group cursor-pointer",
                           borderClass
                         )}
                       >
@@ -551,14 +574,16 @@ export const WeeklyChallengePage: React.FC = () => {
             </p>
             <div className="flex gap-3">
               <button
+                type="button"
                 onClick={() => setShowResetConfirm(false)}
-                className="flex-1 py-2.5 border-2 border-white text-white font-black text-xs uppercase hover:bg-neutral-900"
+                className="flex-1 min-h-[44px] py-2.5 border-2 border-white text-white font-black text-xs uppercase hover:bg-neutral-900"
               >
                 {t('cancel')}
               </button>
               <button
+                type="button"
                 onClick={handleConfirmReset}
-                className="flex-1 py-2.5 bg-rose-600 text-white font-black text-xs uppercase border-2 border-white hover:bg-rose-500"
+                className="flex-1 min-h-[44px] py-2.5 bg-rose-600 text-white font-black text-xs uppercase border-2 border-white hover:bg-rose-500"
               >
                 {t('weekly_page_reset_confirm')}
               </button>

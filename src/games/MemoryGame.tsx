@@ -2,6 +2,14 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Play, RotateCcw } from 'lucide-react';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 import { useHighScore } from './useHighScore';
+import { memoryCardNameKey, memoryEfficiency, type MemoryRating } from './gameDevB';
+
+const RATING_LABEL_KEYS: Record<MemoryRating, string> = {
+  perfect: 'gameDevB_memory_rating_perfect',
+  sharp: 'gameDevB_memory_rating_sharp',
+  steady: 'gameDevB_memory_rating_steady',
+  warming: 'gameDevB_memory_rating_warming',
+};
 
 const EMOJIS = ['🍥', '🍜', '🌸', '⚡', '🗡️', '👹', '🐉', '🎧'];
 
@@ -130,6 +138,7 @@ export const MemoryGame = () => {
   };
 
   const matchedPairs = useMemo(() => cards.filter((card) => card.matched).length / 2, [cards]);
+  const efficiency = useMemo(() => memoryEfficiency(moves, EMOJIS.length), [moves]);
 
   return (
     <div className="flex flex-col items-center gap-4 w-full">
@@ -149,13 +158,20 @@ export const MemoryGame = () => {
         <div className="grid grid-cols-4 gap-2">
           {cards.map((card, index) => {
             const revealed = card.flipped || card.matched;
+            const nameKey = memoryCardNameKey(card.emoji);
+            const cardName = nameKey ? t(nameKey) : card.emoji;
+            const label = !revealed
+              ? t('gameDevB_memory_hidden_card', { index: index + 1 })
+              : card.matched
+                ? t('gameDevB_memory_matched_named', { name: cardName })
+                : t('gameDevB_memory_revealed_named', { name: cardName });
             return (
               <button
                 key={card.id}
                 type="button"
                 onClick={() => handleClick(index)}
                 aria-pressed={revealed}
-                aria-label={revealed ? card.emoji : t('memory_card')}
+                aria-label={label}
                 className={`aspect-square border-2 flex items-center justify-center text-2xl sm:text-3xl transition-all duration-150 ${
                   card.matched
                     ? 'border-emerald-400 bg-emerald-400/15 scale-95'
@@ -164,7 +180,11 @@ export const MemoryGame = () => {
                       : 'border-white/25 bg-neutral-950 hover:border-white hover:bg-neutral-900'
                 }`}
               >
-                {revealed ? card.emoji : <span className="text-neutral-600 text-lg font-black">?</span>}
+                {revealed ? (
+                  <span aria-hidden="true">{card.emoji}</span>
+                ) : (
+                  <span aria-hidden="true" className="text-neutral-600 text-lg font-black">?</span>
+                )}
               </button>
             );
           })}
@@ -177,6 +197,10 @@ export const MemoryGame = () => {
                 <p className="text-2xl font-black uppercase tracking-tighter text-emerald-400">{t('game_clear')}</p>
                 <p className="text-xs font-black uppercase tracking-widest text-neutral-300">
                   {t('moves')}: {moves} {'·'} {seconds}s
+                </p>
+                <p className="text-[10px] font-black uppercase tracking-widest text-cyan-300">
+                  {t('gameDevB_memory_efficiency', { percent: efficiency.percent })} {'·'}{' '}
+                  {t(RATING_LABEL_KEYS[efficiency.rating])}
                 </p>
               </div>
             )}

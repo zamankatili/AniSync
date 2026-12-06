@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { BlurredImage } from '../components/BlurredImage';
 import { PageMeta } from '../components/PageMeta';
 import { GuessInput } from '../components/GuessInput';
@@ -15,8 +15,14 @@ import {
 import { getDailyDateKey, getPreviousDateKey, diffDateKeys } from '../lib/dailyDate';
 import { useToastStore } from '../store/useToastStore';
 import {
-  Trophy, Sparkles, RefreshCw, HelpCircle, CheckCircle2, XCircle, Shield
+  Trophy, Sparkles, RefreshCw, HelpCircle, CheckCircle2, XCircle, Shield, Share2
 } from 'lucide-react';
+import {
+  buildShareSquares,
+  nextPracticeStats,
+  shouldFocusEndBanner,
+  type PracticeStats,
+} from '../lib/gameDevAQuiz';
 import { cn } from '../lib/utils';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 import { trackConversionOnce } from '../lib/analytics';
@@ -25,6 +31,7 @@ import type { DifficultyTier } from '../lib/characterOrder';
 
 const STATS_KEY = 'anisyncdle_stats_v1';
 const TODAY_STATE_KEY = 'anisyncdle_today_v3';
+const PRACTICE_STATS_KEY = 'anisyncdle_practice_stats_v1';
 
 /**
  * Zorluğa göre hak sayısı: beklenen bilinirlik düştükçe hak artar.
@@ -68,6 +75,24 @@ function readStats(): DleStats {
     };
   } catch {
     return DEFAULT_STATS;
+  }
+}
+
+const DEFAULT_PRACTICE_STATS: PracticeStats = { played: 0, wins: 0, streak: 0, maxStreak: 0 };
+
+function readPracticeStats(): PracticeStats {
+  try {
+    const raw = localStorage.getItem(PRACTICE_STATS_KEY);
+    if (!raw) return DEFAULT_PRACTICE_STATS;
+    const parsed = JSON.parse(raw) as Partial<PracticeStats>;
+    return {
+      played: Number(parsed.played) || 0,
+      wins: Number(parsed.wins) || 0,
+      streak: Number(parsed.streak) || 0,
+      maxStreak: Number(parsed.maxStreak) || 0,
+    };
+  } catch {
+    return DEFAULT_PRACTICE_STATS;
   }
 }
 
@@ -120,9 +145,28 @@ export const AniSyncDle: React.FC = () => {
   const [isGameOver, setIsGameOver] = useState(false);
   const [isStatsOpen, setIsStatsOpen] = useState(false);
   const [stats, setStats] = useState<DleStats>(readStats);
+  const [practiceStats, setPracticeStats] = useState<PracticeStats>(readPracticeStats);
+
+  const endBannerRef = useRef<HTMLDivElement | null>(null);
+  const wasFinishedRef = useRef(false);
+  const suppressEndFocusRef = useRef(false);
+
+  // Oyun oynanırken biterse odağı bitiş banner'ına taşı. Bu etki, aşağıdaki
+  // kayıt geri yükleme etkisinden ÖNCE bildirilir: geri yükleme
+  // suppressEndFocusRef'i işaretler ve sonraki işlemde tüketilir; böylece
+  // saklanmış bitmiş oyun sayfaya taşınırken odak çalınmaz.
+  useEffect(() => {
+    const finished = isCorrect || isGameOver;
+    if (shouldFocusEndBanner(wasFinishedRef.current, finished, suppressEndFocusRef.current)) {
+      endBannerRef.current?.focus();
+    }
+    wasFinishedRef.current = finished;
+    suppressEndFocusRef.current = false;
+  }, [isCorrect, isGameOver, guesses.length, gameMode]);
 
   // Günlük moda dönüldüğünde bugünün kaydını geri yükle; antrenman temiz başlar.
   useEffect(() => {
+    suppressEndFocusRef.current = true;
     if (gameMode !== 'daily') {
       setGuesses([]);
       setIsCorrect(false);
@@ -188,6 +232,33 @@ export const AniSyncDle: React.FC = () => {
     });
   };
 
+  /** Antrenman sonuçlarını yalnızca antrenman istatistiğine işler (günlüğü etkilemez). */
+  const recordPracticeResult = (won: boolean) => {
+    setPracticeStats((prev) => {
+      const updated = nextPracticeStats(prev, won);
+      try {
+        localStorage.setItem(PRACTICE_STATS_KEY, JSON.stringify(updated));
+      } catch {
+        /* yoksay */
+      }
+      return updated;
+    });
+  };
+
+  /** Bitiş ekranındaki paylaşım metni: sonuç satırı + doğru/yanlış kareleri. */
+  const handleShareResult = () => {
+    const squares = buildShareSquares(guesses.map((g) => matchesCharacter(character, g)));
+    const text = `${t('gameDevA_dle_share_head')}\n` +
+      `${isCorrect
+        ? t('gameDevA_dle_share_win', { attempts: guesses.length, max: maxAttempts })
+        : t('gameDevA_dle_share_lose', { attempts: guesses.length, max: maxAttempts })}\n` +
+      `${squares}\n` +
+      `${window.location.origin}/dle`;
+    navigator.clipboard.writeText(text)
+      .then(() => addToast(t('gameDevA_share_copied'), 'success'))
+      .catch(() => addToast(t('gameDevA_share_failed'), 'error'));
+  };
+
   const handleGuess = (guessName: string) => {
     if (isGameOver || isCorrect) return;
 
@@ -217,6 +288,8 @@ export const AniSyncDle: React.FC = () => {
       if (gameMode === 'daily') {
         recordDailyResult(true);
         persistDailyState({ guesses: newGuesses, isCorrect: true, isGameOver: true });
+      } else {
+        recordPracticeResult(true);
       }
       return;
     }
@@ -236,6 +309,8 @@ export const AniSyncDle: React.FC = () => {
       if (gameMode === 'daily') {
         recordDailyResult(false);
         persistDailyState({ guesses: newGuesses, isCorrect: false, isGameOver: true });
+      } else {
+        recordPracticeResult(false);
       }
     } else {
       // Günlük ilerlemeyi her tahminde kaydet; yenileme kaldığı yerden sürsün.
@@ -334,6 +409,16 @@ export const AniSyncDle: React.FC = () => {
       {gameMode === 'practice' && (
         <div className="bg-cyan-500 border-2 border-white px-4 py-2 text-black font-black text-xs uppercase tracking-wide">
           {t('anisyncdle_practice_note')}
+          {practiceStats.played > 0 && (
+            <div className="mt-1">
+              {t('gameDevA_dle_practice_line', {
+                played: practiceStats.played,
+                wins: practiceStats.wins,
+                streak: practiceStats.streak,
+                maxStreak: practiceStats.maxStreak,
+              })}
+            </div>
+          )}
         </div>
       )}
 
@@ -352,7 +437,7 @@ export const AniSyncDle: React.FC = () => {
           {gameMode === 'practice' && (isCorrect || isGameOver) && (
             <button
               onClick={handleNextPractice}
-              className="w-full py-3 bg-amber-400 hover:bg-white text-black font-black uppercase text-sm border-4 border-white flex items-center justify-center gap-2 transition-all neo-shadow-white cursor-pointer"
+              className="w-full py-3 min-h-[44px] bg-amber-400 hover:bg-white text-black font-black uppercase text-sm border-4 border-white flex items-center justify-center gap-2 transition-all neo-shadow-white cursor-pointer"
             >
               <RefreshCw size={16} strokeWidth={3} />
               <span>{t('anisyncdle_next_character')}</span>
@@ -364,7 +449,7 @@ export const AniSyncDle: React.FC = () => {
         <div className="md:col-span-6 space-y-5">
           {/* Game Status Banner */}
           {isCorrect ? (
-            <div role="status" aria-live="polite" className="bg-emerald-500 border-4 border-white neo-shadow-white p-4 text-black font-black">
+            <div ref={endBannerRef} tabIndex={-1} role="status" aria-live="polite" className="bg-emerald-500 border-4 border-white neo-shadow-white p-4 text-black font-black outline-none">
               <div className="flex items-center gap-2 text-lg uppercase mb-1">
                 <CheckCircle2 size={24} strokeWidth={3} />
                 <span>{t('anisyncdle_won_title')}</span>
@@ -375,9 +460,17 @@ export const AniSyncDle: React.FC = () => {
               <p className="text-xs font-bold mt-2">
                 {t('anisyncdle_won_desc', { count: guesses.length })}
               </p>
+              <button
+                type="button"
+                onClick={handleShareResult}
+                className="mt-3 px-4 py-2 min-h-[44px] bg-black text-white hover:bg-white hover:text-black font-black text-xs uppercase tracking-wider border-2 border-white transition-colors cursor-pointer inline-flex items-center gap-1.5"
+              >
+                <Share2 size={14} />
+                <span>{t('gameDevA_dle_share_button')}</span>
+              </button>
             </div>
           ) : isGameOver ? (
-            <div role="status" aria-live="polite" className="bg-rose-600 border-4 border-white neo-shadow-white p-4 text-white font-black">
+            <div ref={endBannerRef} tabIndex={-1} role="status" aria-live="polite" className="bg-rose-600 border-4 border-white neo-shadow-white p-4 text-white font-black outline-none">
               <div className="flex items-center gap-2 text-lg uppercase mb-1">
                 <XCircle size={24} strokeWidth={3} />
                 <span>{t('anisyncdle_game_over')}</span>
@@ -385,6 +478,14 @@ export const AniSyncDle: React.FC = () => {
               <p className="text-sm uppercase tracking-wide">
                 {t('anisyncdle_correct_character')} <span lang="en" className="underline">{character.name}</span> (<span lang="en">{character.series}</span>)
               </p>
+              <button
+                type="button"
+                onClick={handleShareResult}
+                className="mt-3 px-4 py-2 min-h-[44px] bg-white text-black hover:bg-amber-400 font-black text-xs uppercase tracking-wider border-2 border-black transition-colors cursor-pointer inline-flex items-center gap-1.5"
+              >
+                <Share2 size={14} />
+                <span>{t('gameDevA_dle_share_button')}</span>
+              </button>
             </div>
           ) : (
             <div className="bg-neutral-900 border-2 border-white p-4 flex items-center justify-between text-white">

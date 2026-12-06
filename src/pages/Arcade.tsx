@@ -48,6 +48,13 @@ const ACCENT_CLASSES: Record<GameDefinition['accent'], { border: string; text: s
   },
 };
 
+/** Memory rekoru hamledir (az olan kazanır); diğerleri puandır. */
+const BEST_UNIT_KEY: Record<GameId, string> = {
+  snake: 'gameDevB_unit_points',
+  breakout: 'gameDevB_unit_points',
+  memory: 'gameDevB_unit_moves',
+};
+
 const GameCard = ({
   game,
   onPlay,
@@ -61,30 +68,38 @@ const GameCard = ({
   const Icon = game.icon;
 
   return (
-    <motion.button
-      type="button"
-      onClick={onPlay}
+    <motion.div
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       whileHover={{ y: -4 }}
       className={`text-left bg-black border-2 ${accent.border} p-5 neo-shadow-white transition-shadow ${accent.shadow} flex flex-col gap-3`}
     >
       <div className="flex items-start justify-between gap-2 w-full">
-        <span className={`inline-flex items-center justify-center w-11 h-11 border-2 ${accent.border} ${accent.text}`}>
+        <span className={`inline-flex items-center justify-center w-11 h-11 border-2 ${accent.border} ${accent.text}`} aria-hidden="true">
           <Icon size={22} strokeWidth={2.5} />
         </span>
-        <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-widest text-neutral-400">
-          <Trophy size={12} className="text-amber-400" /> {best || 0}
+        <span className="flex flex-col items-end gap-0.5">
+          <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-widest text-neutral-300">
+            <Trophy size={12} className="text-amber-400" aria-hidden="true" />
+            {best > 0 ? t(BEST_UNIT_KEY[game.id], { value: best }) : '—'}
+          </span>
+          <span className="text-[8px] font-black uppercase tracking-[0.2em] text-neutral-500">
+            {t('gameDevB_arcade_best_label')}
+          </span>
         </span>
       </div>
 
       <h2 className={`text-xl font-black uppercase tracking-tight ${accent.text}`}>{t(game.titleKey)}</h2>
       <p className="text-xs font-bold text-neutral-400 leading-relaxed flex-1">{t(game.descKey)}</p>
 
-      <span className={`inline-flex items-center justify-center gap-2 w-full px-3 py-2 border-2 border-white bg-white text-black font-black uppercase text-xs tracking-widest hover:text-white transition-colors ${accent.play}`}>
+      <button
+        type="button"
+        onClick={onPlay}
+        className={`inline-flex min-h-[44px] items-center justify-center gap-2 w-full px-3 py-2 border-2 border-white bg-white text-black font-black uppercase text-xs tracking-widest hover:text-white transition-colors ${accent.play}`}
+      >
         {t('play')} →
-      </span>
-    </motion.button>
+      </button>
+    </motion.div>
   );
 };
 
