@@ -23,12 +23,13 @@ jobs:
         run: npm run lint
 
       # ESLint ratchet: taban, 2026-12-06'da `npm run lint:eslint` ile ölçülen
-      # gerçek uyarı sayısıdır (465 uyarı, 0 hata). Eşik ölçülen tabana kilitlidir:
-      # yeni uyarı CI'ı kırmızı yapar; uyarı azaltıldığında eşik aynı sayıda
-      # aşağı çekilir (ratchet yalnız aşağı iner) — tabanı şişirmek yasaktır.
+      # gerçek uyarı sayısıdır (456 uyarı, 0 hata; P1 sonrası yeniden ölçüldü).
+      # Eşik ölçülen tabana kilitlidir: yeni uyarı CI'ı kırmızı yapar; uyarı
+      # azaltıldığında eşik aynı sayıda aşağı çekilir (ratchet yalnız aşağı
+      # iner) — tabanı şişirmek yasaktır.
       # Eski değer --max-warnings 10000 fiilen dişsizdi (errors only).
-      - name: ESLint (ratchet: warnings over baseline fail)
-        run: npm run lint:eslint -- --max-warnings 465
+      - name: "ESLint (ratchet: warnings over baseline fail)"
+        run: npm run lint:eslint -- --max-warnings 456
 
       - name: Unit tests
         run: npm test
