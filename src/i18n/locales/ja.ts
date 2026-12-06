@@ -1593,6 +1593,8 @@ export default {
       "voice_duel_best_score": "ベストスコア: {{score}} XP",
       "voice_duel_round_complete": "ラウンド完了",
       "voice_duel_correct": "正解",
+      "gameB_correct_answer": "正解！答えは{{name}}です",
+      "gameB_wrong_answer": "不正解！正解は{{name}}です",
       "voice_duel_accuracy": "正答率",
       "voice_duel_played": "プレイ数",
       "voice_duel_new_record": "新記録！",

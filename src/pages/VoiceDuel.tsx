@@ -115,6 +115,7 @@ export const VoiceDuel = () => {
   const scoreRef = useRef(0);
   const bestBeforeRef = useRef(0);
   const advanceTimerRef = useRef<number | null>(null);
+  const resultCardRef = useRef<HTMLDivElement | null>(null);
 
   const clearAdvanceTimer = useCallback(() => {
     if (advanceTimerRef.current !== null) {
@@ -131,6 +132,13 @@ export const VoiceDuel = () => {
   useEffect(() => () => {
     if (advanceTimerRef.current !== null) window.clearTimeout(advanceTimerRef.current);
   }, []);
+
+  // Round end replaces the whole screen (often via timer expiry, with no
+  // user click to carry focus): move focus to the result card so keyboard
+  // and screen-reader users land on the score and the Play Again action.
+  useEffect(() => {
+    if (stage === 'finished') resultCardRef.current?.focus();
+  }, [stage]);
 
   const currentItem = round[itemIndex];
   const correctIndex = useMemo(
@@ -343,7 +351,7 @@ export const VoiceDuel = () => {
     const meta = modeMeta[mode];
     return (
       <div className="min-h-full bg-black text-white p-6 md:p-10">
-        <div className="max-w-3xl mx-auto border-4 border-white bg-neutral-950 p-6 md:p-10 neo-shadow-white text-center">
+        <div ref={resultCardRef} tabIndex={-1} role="status" aria-live="polite" className="max-w-3xl mx-auto border-4 border-white bg-neutral-950 p-6 md:p-10 neo-shadow-white text-center outline-none">
           <p className="font-mono text-[10px] uppercase tracking-[0.4em] text-amber-400">{t('voice_duel_round_complete')}</p>
           <p className="mt-2 text-[10px] font-black uppercase tracking-widest text-neutral-400">{meta.title}</p>
           <h1 className="font-serif font-black text-5xl md:text-6xl mt-3">{score.toLocaleString()} <span className="text-amber-400">XP</span></h1>
@@ -402,7 +410,7 @@ export const VoiceDuel = () => {
         </div>
 
         <div className="flex items-center gap-3 md:gap-4">
-          <div className="text-center"><span className="block font-mono text-[8px] uppercase text-neutral-400">{t('voice_duel_time')}</span><span className={cn('font-serif font-bold text-2xl tabular-nums', timeLeft <= 10 ? 'text-rose-500' : 'text-white')}>{formatTime(timeLeft)}</span></div>
+          <div className="text-center"><span className="block font-mono text-[8px] uppercase text-neutral-400">{t('voice_duel_time')}</span><span role="timer" className={cn('font-serif font-bold text-2xl tabular-nums', timeLeft <= 10 ? 'text-rose-500' : 'text-white')}>{formatTime(timeLeft)}</span></div>
           <div className="text-center"><span className="block font-mono text-[8px] uppercase text-neutral-400">{t('voice_duel_score')}</span><span className="font-serif font-bold text-2xl tabular-nums text-amber-400">{score.toLocaleString()}</span></div>
           {streak > 1 && <div className="text-center"><span className="block font-mono text-[8px] uppercase text-neutral-400">{t('voice_duel_streak')}</span><span className="font-serif font-bold text-2xl text-emerald-400">×{streak}</span></div>}
         </div>
@@ -463,7 +471,7 @@ export const VoiceDuel = () => {
                 <button
                   type="button"
                   onClick={() => setAutoplayKey((k) => k + 1)}
-                  className="text-[10px] font-black uppercase text-amber-400 hover:text-white flex items-center gap-1"
+                  className="text-[10px] font-black uppercase text-amber-400 hover:text-white flex items-center gap-1 min-h-[44px] px-2"
                 >
                   <RotateCcw size={11} /> {t('voice_duel_replay')}
                 </button>
@@ -474,13 +482,14 @@ export const VoiceDuel = () => {
               <div className="border-t-2 border-white/20 pt-3">
                 <button
                   type="button"
+                  aria-expanded={showHint}
                   onClick={() => setShowHint((v) => !v)}
-                  className="flex items-center gap-2 text-[11px] font-black uppercase text-amber-400 hover:text-white"
+                  className="flex items-center gap-2 text-[11px] font-black uppercase text-amber-400 hover:text-white min-h-[44px] px-2"
                 >
                   <HelpCircle size={13} /> {t('voice_duel_hint')} {showHint ? t('voice_duel_hide') : t('voice_duel_show')}
                 </button>
                 {showHint && (
-                  <p className="mt-1.5 text-[11px] text-neutral-300 leading-snug font-medium">
+                  <p aria-live="polite" className="mt-1.5 text-[11px] text-neutral-300 leading-snug font-medium">
                     {currentItem.hint[lang] || currentItem.hint.en}
                   </p>
                 )}
@@ -509,7 +518,7 @@ export const VoiceDuel = () => {
                   onClick={() => handleAnswer(i)}
                   disabled={isLocked}
                   className={cn(
-                    'flex items-center justify-between gap-3 p-3 md:p-4 border-4 font-bold text-sm uppercase tracking-tight transition-all cursor-pointer disabled:cursor-default',
+                    'flex items-center justify-between gap-3 p-3 md:p-4 min-h-[44px] border-4 font-bold text-sm uppercase tracking-tight transition-all cursor-pointer disabled:cursor-default',
                     classes,
                   )}
                 >
@@ -519,6 +528,24 @@ export const VoiceDuel = () => {
                 </button>
               );
             })}
+
+            {/* Persistent live region: the options become disabled on answer
+                (focus drops to <body>), so correctness + the right answer are
+                announced here instead of relying on colour alone. */}
+            <div role="status" aria-live="polite">
+              {selected !== null && (
+                <p className={cn(
+                  'border-2 p-3 text-xs font-black uppercase tracking-wide',
+                  selected === correctIndex
+                    ? 'border-emerald-400 bg-emerald-950/40 text-emerald-300'
+                    : 'border-rose-500 bg-rose-950/40 text-rose-300',
+                )}>
+                  {selected === correctIndex
+                    ? t('gameB_correct_answer', { name: currentItem.name })
+                    : t('gameB_wrong_answer', { name: currentItem.name })}
+                </p>
+              )}
+            </div>
 
             {selected !== null && currentItem.note && (
               <div className="border-2 border-white/20 bg-neutral-900 p-3">

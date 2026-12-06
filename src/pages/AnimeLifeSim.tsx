@@ -22,6 +22,7 @@ import {
 import { cn } from '../lib/utils';
 import { useToastStore } from '../store/useToastStore';
 import { MemorialBoardModal } from '../components/MemorialBoardModal';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 import { exportLifeCode, importLifeCode, collectSavedLifePayload, applyLifePayload } from '../lib/lifeTransfer';
 import { playBirth, playChoiceMade, playMemorial, playNextEvent, playUiTap } from '../lib/gentleAudio';
 import { trackConversionOnce } from '../lib/analytics';
@@ -86,6 +87,11 @@ export const AnimeLifeSim: React.FC = () => {
   const [transferBusy, setTransferBusy] = useState(false);
   const [pastLives, setPastLives] = useState<PastLife[]>([]);
   const recordedLifeRef = useRef<string | null>(null);
+  const ageGatePanelRef = useRef<HTMLDivElement>(null);
+  const eventPanelRef = useRef<HTMLDivElement>(null);
+  const birthPanelRef = useRef<HTMLDivElement>(null);
+  const regionPanelRef = useRef<HTMLDivElement>(null);
+  const timelinePanelRef = useRef<HTMLElement>(null);
   const sessionStartRef = useRef(Date.now());
   const lastBreakRef = useRef(0);
   const addToast = useToastStore((s) => s.addToast);
@@ -223,6 +229,28 @@ export const AnimeLifeSim: React.FC = () => {
     ? getRankSnapshot(life.worldId, computePathProgress(life.deathAge, life.deathAge, finalLifeStats))
     : null;
   const worldFidelity = life ? computeWorldFidelity(life) : 0;
+
+  // Dialog a11y contract (order = stacking order: age gate < event < birth
+  // summary < region detail < timeline drawer). Blocking dialogs (age gate,
+  // event) intentionally pass no onClose: Esc is trapped, not dismissive.
+  useDialogA11y(ageGatePanelRef, { active: phase === 'select' && !ageConfirmed });
+  useDialogA11y(eventPanelRef, {
+    // Timeline drawer (z-50) sits above the event dialog (z-40) when both
+    // state flags are set, so the event stays inert until the drawer closes.
+    active: phase === 'playing' && showEvent && !!currentEvent && !showTimeline,
+  });
+  useDialogA11y(birthPanelRef, {
+    active: showBirthSummary && !!life && !!world && !!region,
+    onClose: () => setShowBirthSummary(false),
+  });
+  useDialogA11y(regionPanelRef, {
+    active: !!regionDetail,
+    onClose: () => setRegionDetail(null),
+  });
+  useDialogA11y(timelinePanelRef, {
+    active: showTimeline && !!life,
+    onClose: () => setShowTimeline(false),
+  });
 
   // Anma metni, oyuncu seçimlerinin etkisini de yansıtsın.
   const memorialText = useMemo(() => {
@@ -628,12 +656,21 @@ export const AnimeLifeSim: React.FC = () => {
       {phase === 'select' && (
         <div className="space-y-6">
           {!ageConfirmed && (
-            <div className="fixed inset-0 z-50 bg-black/90 backdrop-blur-sm flex items-center justify-center p-4">
-              <div className="max-w-md w-full bg-neutral-950 border-4 border-white neo-shadow-white p-6 space-y-4">
+            <div
+              className="fixed inset-0 z-50 bg-black/90 backdrop-blur-sm flex items-center justify-center p-4"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="als-age-gate-title"
+            >
+              <div
+                ref={ageGatePanelRef}
+                tabIndex={-1}
+                className="max-w-md w-full bg-neutral-950 border-4 border-white neo-shadow-white p-6 space-y-4 outline-none"
+              >
                 <span className="inline-block bg-rose-600 text-white font-black text-[10px] px-2 py-1 border border-white uppercase tracking-wider">
                   {t('als_age_gate_badge')}
                 </span>
-                <h2 className="text-2xl font-black text-white uppercase tracking-tight">
+                <h2 id="als-age-gate-title" className="text-2xl font-black text-white uppercase tracking-tight">
                   {t('als_age_gate_title')}
                 </h2>
                 <p className="text-xs text-neutral-300 font-medium leading-relaxed">
@@ -641,6 +678,7 @@ export const AnimeLifeSim: React.FC = () => {
                 </p>
                 <div className="flex flex-col sm:flex-row gap-2 pt-2">
                   <button
+                    type="button"
                     onClick={() => {
                       try {
                         localStorage.setItem('als_age_ok', '1');
@@ -649,13 +687,14 @@ export const AnimeLifeSim: React.FC = () => {
                       }
                       setAgeConfirmed(true);
                     }}
-                    className="flex-1 py-3 bg-rose-600 hover:bg-rose-500 text-white font-black uppercase text-xs border-2 border-white cursor-pointer"
+                    className="flex-1 min-h-[44px] py-3 bg-rose-600 hover:bg-rose-500 text-white font-black uppercase text-xs border-2 border-white cursor-pointer"
                   >
                     {t('als_age_gate_confirm')}
                   </button>
                   <button
+                    type="button"
                     onClick={() => navigate('/')}
-                    className="flex-1 py-3 bg-black hover:bg-neutral-800 text-neutral-300 font-black uppercase text-xs border-2 border-white/30 cursor-pointer"
+                    className="flex-1 min-h-[44px] py-3 bg-black hover:bg-neutral-800 text-neutral-300 font-black uppercase text-xs border-2 border-white/30 cursor-pointer"
                   >
                     {t('als_age_gate_leave')}
                   </button>
@@ -674,14 +713,16 @@ export const AnimeLifeSim: React.FC = () => {
               </div>
               <div className="flex gap-2">
                 <button
+                  type="button"
                   onClick={handleResume}
-                  className="px-4 py-2 bg-amber-400 hover:bg-amber-300 text-black font-black text-xs uppercase border-2 border-white cursor-pointer"
+                  className="min-h-[44px] px-4 py-2 bg-amber-400 hover:bg-amber-300 text-black font-black text-xs uppercase border-2 border-white cursor-pointer"
                 >
                   {t('als_resume')}
                 </button>
                 <button
+                  type="button"
                   onClick={handleClearSave}
-                  className="px-4 py-2 bg-black hover:bg-neutral-800 text-white font-black text-xs uppercase border-2 border-white/30 cursor-pointer"
+                  className="min-h-[44px] px-4 py-2 bg-black hover:bg-neutral-800 text-white font-black text-xs uppercase border-2 border-white/30 cursor-pointer"
                 >
                   {t('als_clear_save')}
                 </button>
@@ -691,34 +732,39 @@ export const AnimeLifeSim: React.FC = () => {
           {/* Anma Defteri + Kayıt Taşıma */}
           <div className="flex flex-wrap items-center gap-2">
             <button
+              type="button"
               onClick={() => setShowBoard(true)}
-              className="px-4 py-2.5 bg-black hover:bg-neutral-800 text-amber-400 font-black uppercase text-xs border-2 border-amber-400/60 hover:border-amber-400 cursor-pointer flex items-center gap-2"
+              className="min-h-[44px] px-4 py-2.5 bg-black hover:bg-neutral-800 text-amber-400 font-black uppercase text-xs border-2 border-amber-400/60 hover:border-amber-400 cursor-pointer flex items-center gap-2"
             >
               🕯️ {t('als_board_title')}
             </button>
             <button
+              type="button"
               onClick={() => setShowTransfer(v => !v)}
-              className="px-4 py-2.5 bg-black hover:bg-neutral-800 text-white font-black uppercase text-xs border-2 border-white/20 hover:border-white cursor-pointer flex items-center gap-2"
+              className="min-h-[44px] px-4 py-2.5 bg-black hover:bg-neutral-800 text-white font-black uppercase text-xs border-2 border-white/20 hover:border-white cursor-pointer flex items-center gap-2"
               aria-expanded={showTransfer}
+              aria-controls="als-transfer-panel"
             >
               🎒 {t('als_transfer_title')}
             </button>
           </div>
 
           {showTransfer && (
-            <div className="bg-neutral-900 border-2 border-white/20 p-4 space-y-3">
+            <div id="als-transfer-panel" className="bg-neutral-900 border-2 border-white/20 p-4 space-y-3">
               <p className="text-[11px] text-neutral-400 font-bold">{t('als_transfer_desc')}</p>
               <div className="flex flex-wrap gap-2">
                 <button
+                  type="button"
                   onClick={handleTransferExport}
                   disabled={transferBusy}
-                  className="px-4 py-2 bg-white hover:bg-amber-400 text-black font-black uppercase text-xs border-2 border-white cursor-pointer disabled:opacity-50"
+                  className="min-h-[44px] px-4 py-2 bg-white hover:bg-amber-400 text-black font-black uppercase text-xs border-2 border-white cursor-pointer disabled:opacity-50"
                 >
                   {t('als_transfer_export')}
                 </button>
               </div>
               <textarea
                 value={transferInput}
+                aria-label={t('als_transfer_title')}
                 onChange={(e) => setTransferInput(e.target.value)}
                 placeholder={t('als_transfer_placeholder')}
                 rows={2}
@@ -726,9 +772,10 @@ export const AnimeLifeSim: React.FC = () => {
                 spellCheck={false}
               />
               <button
+                type="button"
                 onClick={handleTransferImport}
                 disabled={transferBusy || !transferInput.trim()}
-                className="px-4 py-2 bg-black hover:bg-neutral-800 text-white font-black uppercase text-xs border-2 border-white/30 hover:border-white cursor-pointer disabled:opacity-50"
+                className="min-h-[44px] px-4 py-2 bg-black hover:bg-neutral-800 text-white font-black uppercase text-xs border-2 border-white/30 hover:border-white cursor-pointer disabled:opacity-50"
               >
                 {t('als_transfer_import')}
               </button>
@@ -1180,8 +1227,12 @@ export const AnimeLifeSim: React.FC = () => {
           {/* Event Card */}
           {/* Event Modal — "zaman durur, soru sorulur" (referanstaki gibi) */}
           {showEvent ? (
-          <div className="fixed inset-0 z-40 bg-black/75 backdrop-blur-[3px] flex items-start justify-center overflow-y-auto p-3 md:p-8" role="dialog" aria-modal="true" aria-label={currentEvent.title}>
-            <div className="w-full max-w-2xl bg-neutral-900 border-4 border-amber-400 p-4 md:p-6 neo-shadow-white space-y-4 my-4">
+          <div className="fixed inset-0 z-40 bg-black/75 backdrop-blur-[3px] flex items-start justify-center overflow-y-auto p-3 md:p-8" role="dialog" aria-modal="true" aria-labelledby="als-event-dialog-title">
+            <div
+              ref={eventPanelRef}
+              tabIndex={-1}
+              className="w-full max-w-2xl bg-neutral-900 border-4 border-amber-400 p-4 md:p-6 neo-shadow-white space-y-4 my-4 outline-none"
+            >
              <div className="flex items-center justify-between gap-2 border-b-2 border-white/10 pb-2">
                <span className="text-[9px] font-black uppercase tracking-[0.25em] text-amber-400 flex items-center gap-2">
                  <span className="w-2 h-2 bg-amber-400 animate-pulse inline-block" aria-hidden="true" />
@@ -1203,7 +1254,7 @@ export const AnimeLifeSim: React.FC = () => {
                  currentEvent.type === 'death' ? '💀' : '📖'}
               </span>
               <div>
-                <h3 className="text-xl md:text-2xl font-black text-white uppercase tracking-tight">
+                <h3 id="als-event-dialog-title" className="text-xl md:text-2xl font-black text-white uppercase tracking-tight">
                   {currentEvent.title}
                 </h3>
                 <span className="text-[10px] text-neutral-400 font-mono font-bold">
@@ -1230,6 +1281,7 @@ export const AnimeLifeSim: React.FC = () => {
                 <div className="grid grid-cols-1 gap-2">
                   {currentEvent.choices.map((choice) => (
                     <button
+                      type="button"
                       key={choice.id}
                       onClick={() => handleChoice(currentEvent.id, choice.id)}
                       className={cn(
@@ -1263,7 +1315,7 @@ export const AnimeLifeSim: React.FC = () => {
               if (!chosen) return null;
               const deltas = Object.entries(chosen.statChanges || {});
               return (
-                <div className="bg-emerald-950/40 border-2 border-emerald-500/50 p-4 space-y-2">
+                <div role="status" aria-live="polite" className="bg-emerald-950/40 border-2 border-emerald-500/50 p-4 space-y-2">
                   <div className="text-emerald-300 text-xs font-black uppercase tracking-wider">
                     {t('als_choice_result')}: {chosen.label}
                   </div>
@@ -1298,8 +1350,10 @@ export const AnimeLifeSim: React.FC = () => {
 
             {(!currentEvent.choices || choicesMade[currentEvent.id]) && (
               <button
+                type="button"
+                autoFocus
                 onClick={handleNextEvent}
-                className="w-full py-3 bg-amber-400 hover:bg-amber-300 text-black font-black uppercase text-sm border-4 border-white flex items-center justify-center gap-2 transition-all cursor-pointer neo-shadow-white"
+                className="w-full min-h-[44px] py-3 bg-amber-400 hover:bg-amber-300 text-black font-black uppercase text-sm border-4 border-white flex items-center justify-center gap-2 transition-all cursor-pointer neo-shadow-white"
               >
                 {currentEvent.isDeath ? t('als_go_memorial') : t('als_continue')}
               </button>
@@ -1381,7 +1435,7 @@ export const AnimeLifeSim: React.FC = () => {
               </p>
             </div>
 
-            <div className="bg-neutral-950 border-2 border-white/20 p-4 md:p-6 font-mono text-xs text-neutral-200 whitespace-pre-wrap leading-relaxed">
+            <div aria-live="polite" className="bg-neutral-950 border-2 border-white/20 p-4 md:p-6 font-mono text-xs text-neutral-200 whitespace-pre-wrap leading-relaxed">
               {memorialText}
             </div>
 
@@ -1624,14 +1678,18 @@ export const AnimeLifeSim: React.FC = () => {
           className="fixed inset-0 z-50 bg-black/90 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
           role="dialog"
           aria-modal="true"
-          aria-label={t('als_birth_title')}
+          aria-labelledby="als-birth-dialog-title"
         >
-          <div className="max-w-lg w-full bg-neutral-950 border-4 border-amber-400 neo-shadow-white p-6 space-y-5 my-8">
+          <div
+            ref={birthPanelRef}
+            tabIndex={-1}
+            className="max-w-lg w-full bg-neutral-950 border-4 border-amber-400 neo-shadow-white p-6 space-y-5 my-8 outline-none"
+          >
             <div className="text-center space-y-2">
               <span className="inline-block bg-amber-400 text-black font-black text-[9px] px-2 py-1 border border-white uppercase tracking-widest">
                 {worldName(world)} · {regionName(region)}
               </span>
-              <h2 className="text-xl md:text-2xl font-black text-neutral-400 uppercase tracking-[0.25em]">
+              <h2 id="als-birth-dialog-title" className="text-xl md:text-2xl font-black text-neutral-400 uppercase tracking-[0.25em]">
                 {t('als_birth_title')}
               </h2>
               <p className="text-3xl md:text-4xl font-black text-white tracking-tight leading-none">
@@ -1659,11 +1717,12 @@ export const AnimeLifeSim: React.FC = () => {
               ))}
             </div>
             <button
+              type="button"
               onClick={() => {
                 setShowBirthSummary(false);
                 playUiTap();
               }}
-              className="w-full py-4 bg-amber-400 hover:bg-amber-300 text-black font-black uppercase text-sm tracking-widest border-4 border-white cursor-pointer neo-shadow-white transition-all"
+              className="w-full min-h-[44px] py-4 bg-amber-400 hover:bg-amber-300 text-black font-black uppercase text-sm tracking-widest border-4 border-white cursor-pointer neo-shadow-white transition-all"
             >
               {t('als_birth_start')}
             </button>
@@ -1685,26 +1744,32 @@ export const AnimeLifeSim: React.FC = () => {
             className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4"
             role="dialog"
             aria-modal="true"
-            aria-label={t('als_region_details')}
+            aria-labelledby="als-region-dialog-title"
             onClick={() => setRegionDetail(null)}
           >
-            <div className="max-w-md w-full bg-neutral-950 border-4 border-white p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
+            <div
+              ref={regionPanelRef}
+              tabIndex={-1}
+              className="max-w-md w-full bg-neutral-950 border-4 border-white p-5 space-y-4 outline-none"
+              onClick={(e) => e.stopPropagation()}
+            >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <span className="text-4xl">{regionDetail.emoji}</span>
                   <div>
-                    <h3 className="text-lg font-black text-white uppercase tracking-tight leading-tight">{regionName(regionDetail)}</h3>
+                    <h3 id="als-region-dialog-title" className="text-lg font-black text-white uppercase tracking-tight leading-tight">{regionName(regionDetail)}</h3>
                     {detailWorld && (
                       <span className="text-[10px] font-black text-neutral-500 uppercase tracking-widest">{worldName(detailWorld)}</span>
                     )}
                   </div>
                 </div>
                 <button
+                  type="button"
                   onClick={() => setRegionDetail(null)}
-                  className="p-2 text-white border-2 border-white/20 hover:border-white cursor-pointer"
+                  className="flex min-h-[44px] min-w-[44px] items-center justify-center p-2 text-white border-2 border-white/20 hover:border-white cursor-pointer"
                   aria-label={t('als_detail_close')}
                 >
-                  ✕
+                  <span aria-hidden="true">✕</span>
                 </button>
               </div>
               <p className="text-xs text-neutral-300 font-medium leading-relaxed">{regionDesc(regionDetail)}</p>
@@ -1742,8 +1807,9 @@ export const AnimeLifeSim: React.FC = () => {
                 ))}
               </div>
               <button
+                type="button"
                 onClick={() => setRegionDetail(null)}
-                className="w-full py-2 bg-black hover:bg-neutral-800 text-white font-black uppercase text-xs border-2 border-white/30 cursor-pointer"
+                className="w-full min-h-[44px] py-2 bg-black hover:bg-neutral-800 text-white font-black uppercase text-xs border-2 border-white/30 cursor-pointer"
               >
                 {t('als_detail_close')}
               </button>
@@ -1757,19 +1823,22 @@ export const AnimeLifeSim: React.FC = () => {
         <>
           <div className="fixed inset-0 z-40 bg-black/70" onClick={() => setShowTimeline(false)} aria-hidden="true" />
           <aside
-            className="fixed top-0 right-0 h-full w-full max-w-md z-50 bg-neutral-950 border-l-4 border-white flex flex-col"
+            ref={timelinePanelRef}
+            tabIndex={-1}
+            className="fixed top-0 right-0 h-full w-full max-w-md z-50 bg-neutral-950 border-l-4 border-white flex flex-col outline-none"
             role="dialog"
             aria-modal="true"
-            aria-label={t('als_timeline')}
+            aria-labelledby="als-timeline-dialog-title"
           >
             <div className="flex items-center justify-between p-4 border-b-2 border-white/10">
-              <h3 className="text-lg font-black text-white uppercase tracking-widest">📜 {t('als_timeline')}</h3>
+              <h3 id="als-timeline-dialog-title" className="text-lg font-black text-white uppercase tracking-widest">📜 {t('als_timeline')}</h3>
               <button
+                type="button"
                 onClick={() => setShowTimeline(false)}
-                className="p-2 text-white border-2 border-white/20 hover:border-white cursor-pointer"
+                className="flex min-h-[44px] min-w-[44px] items-center justify-center p-2 text-white border-2 border-white/20 hover:border-white cursor-pointer"
                 aria-label={t('als_detail_close')}
               >
-                ✕
+                <span aria-hidden="true">✕</span>
               </button>
             </div>
             <div className="flex-1 overflow-y-auto p-4 space-y-2 [scrollbar-width:thin]">

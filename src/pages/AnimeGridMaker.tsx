@@ -12,6 +12,7 @@ import { Anime } from '../types';
 import { EXTENDED_RANDOM_CATALOG, FALLBACK_LISTS } from '../data/fallbackLists';
 import { useNavigate } from 'react-router-dom';
 import { useAppTranslation } from '../hooks/useAppTranslation';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 
 interface GridSlot {
   index: number;
@@ -101,6 +102,11 @@ export const AnimeGridMaker: React.FC = () => {
   const [isExporting, setIsExporting] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const pickerPanelRef = useRef<HTMLDivElement>(null);
+  useDialogA11y(pickerPanelRef, {
+    active: activeSlotIndex !== null,
+    onClose: () => setActiveSlotIndex(null),
+  });
 
   // Auto fill from user's watchlist or defaults
   const handleAutoFill = () => {
@@ -402,15 +408,17 @@ export const AnimeGridMaker: React.FC = () => {
         {/* Action Controls */}
         <div className="flex flex-wrap items-center gap-2">
           <button
+            type="button"
             onClick={handleAutoFill}
-            className="flex items-center gap-2 px-4 py-2.5 bg-white text-black hover:bg-amber-400 font-black text-xs uppercase tracking-wider border-2 border-white neo-shadow-white transition-colors cursor-pointer"
+            className="flex min-h-[44px] items-center gap-2 px-4 py-2.5 bg-white text-black hover:bg-amber-400 font-black text-xs uppercase tracking-wider border-2 border-white neo-shadow-white transition-colors cursor-pointer"
           >
             <Sparkles size={14} strokeWidth={3} />
             <span>{t('grid_autofill')}</span>
           </button>
           <button
+            type="button"
             onClick={handleClearAll}
-            className="flex items-center gap-2 px-3 py-2.5 bg-neutral-900 text-white hover:bg-rose-600 font-black text-xs uppercase tracking-wider border-2 border-white/40 transition-colors cursor-pointer"
+            className="flex min-h-[44px] items-center gap-2 px-3 py-2.5 bg-neutral-900 text-white hover:bg-rose-600 font-black text-xs uppercase tracking-wider border-2 border-white/40 transition-colors cursor-pointer"
           >
             <Trash2 size={14} />
             <span>{t('grid_clear')}</span>
@@ -448,7 +456,9 @@ export const AnimeGridMaker: React.FC = () => {
                 return (
                   <div
                     key={slot.index}
+                    role="button"
                     tabIndex={0}
+                    aria-haspopup="dialog"
                     aria-label={anime ? anime.title : t('grid_add')}
                     onClick={() => setActiveSlotIndex(slot.index)}
                     onKeyDown={(e) => {
@@ -513,8 +523,9 @@ export const AnimeGridMaker: React.FC = () => {
             <h3 className="font-black text-white text-sm uppercase tracking-wider mb-2">
               {t('grid_card_title_label')}
             </h3>
-            <input 
-              type="text" 
+            <input
+              type="text"
+              aria-label={t('grid_card_title_label')}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder={t('grid_title_placeholder')}
@@ -532,9 +543,11 @@ export const AnimeGridMaker: React.FC = () => {
               {THEMES.map(theme => (
                 <button
                   key={theme.id}
+                  type="button"
+                  aria-pressed={selectedTheme.id === theme.id}
                   onClick={() => setSelectedTheme(theme)}
                   className={cn(
-                    "p-3 border-2 font-black text-xs uppercase flex items-center justify-between transition-all",
+                    "min-h-[44px] p-3 border-2 font-black text-xs uppercase flex items-center justify-between transition-all",
                     selectedTheme.id === theme.id ? "bg-white text-black border-white neo-shadow-white" : "bg-neutral-900 text-white border-white/20 hover:border-white"
                   )}
                 >
@@ -567,25 +580,29 @@ export const AnimeGridMaker: React.FC = () => {
             </h3>
 
             <button
+              type="button"
               onClick={handleDownloadPNG}
               disabled={isExporting}
-              className="w-full py-3.5 px-4 bg-amber-400 hover:bg-amber-300 text-black font-black uppercase text-sm tracking-wider border-2 border-black neo-shadow-white transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              aria-busy={isExporting}
+              className="w-full min-h-[44px] py-3.5 px-4 bg-amber-400 hover:bg-amber-300 text-black font-black uppercase text-sm tracking-wider border-2 border-black neo-shadow-white transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             >
               <Download size={18} strokeWidth={3} />
               <span>{isExporting ? t('grid_exporting') : t('grid_download_png')}</span>
             </button>
 
             <button
+              type="button"
               onClick={handleShareToFeed}
-              className="w-full py-3 px-4 bg-white hover:bg-rose-600 hover:text-white text-black font-black uppercase text-xs tracking-wider border-2 border-black transition-colors flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full min-h-[44px] py-3 px-4 bg-white hover:bg-rose-600 hover:text-white text-black font-black uppercase text-xs tracking-wider border-2 border-black transition-colors flex items-center justify-center gap-2 cursor-pointer"
             >
               <Share2 size={16} strokeWidth={2.5} />
               <span>{t('grid_share_feed')}</span>
             </button>
 
             <button
+              type="button"
               onClick={handleShareTwitter}
-              className="w-full py-2.5 px-4 bg-neutral-900 hover:bg-neutral-800 text-white font-black uppercase text-xs tracking-wider border border-white/40 transition-colors flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full min-h-[44px] py-2.5 px-4 bg-neutral-900 hover:bg-neutral-800 text-white font-black uppercase text-xs tracking-wider border border-white/40 transition-colors flex items-center justify-center gap-2 cursor-pointer"
             >
               <ExternalLink size={14} />
               <span>{t('grid_share_x')}</span>
@@ -597,12 +614,21 @@ export const AnimeGridMaker: React.FC = () => {
       {/* Modal: Anime Picker for Cell */}
       <AnimatePresence>
         {activeSlotIndex !== null && (
-          <div className="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div
+            className="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="grid-picker-dialog-title"
+            onClick={() => setActiveSlotIndex(null)}
+          >
             <motion.div
+              ref={pickerPanelRef}
+              tabIndex={-1}
+              onClick={(e) => e.stopPropagation()}
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-black border-4 border-white neo-shadow-white w-full max-w-xl max-h-[85vh] flex flex-col overflow-hidden"
+              className="bg-black border-4 border-white neo-shadow-white w-full max-w-xl max-h-[85vh] flex flex-col overflow-hidden outline-none"
             >
               {/* Modal Header */}
               <div className="p-4 border-b-2 border-white flex items-center justify-between bg-neutral-900">
@@ -610,42 +636,50 @@ export const AnimeGridMaker: React.FC = () => {
                   <span className="w-6 h-6 bg-amber-400 text-black font-black text-xs flex items-center justify-center border border-black">
                     {activeSlotIndex + 1}
                   </span>
-                  <h3 className="font-black text-white uppercase text-sm tracking-wider">
+                  <h3 id="grid-picker-dialog-title" className="font-black text-white uppercase text-sm tracking-wider">
                     {t('grid_picker_title')}
                   </h3>
                 </div>
                 <button
+                  type="button"
                   onClick={() => setActiveSlotIndex(null)}
-                  className="w-8 h-8 border border-white text-white hover:bg-rose-600 font-black text-sm flex items-center justify-center"
+                  aria-label={t('close')}
+                  className="min-h-[44px] min-w-[44px] border border-white text-white hover:bg-rose-600 font-black text-sm flex items-center justify-center"
                 >
-                  ✕
+                  <span aria-hidden="true">✕</span>
                 </button>
               </div>
 
               {/* Tabs */}
               <div className="flex border-b-2 border-white/20">
                 <button
+                  type="button"
+                  aria-pressed={pickerTab === 'watchlist'}
                   onClick={() => setPickerTab('watchlist')}
                   className={cn(
-                    "flex-1 py-2.5 text-xs font-black uppercase tracking-wider transition-colors",
+                    "flex-1 min-h-[44px] py-2.5 text-xs font-black uppercase tracking-wider transition-colors",
                     pickerTab === 'watchlist' ? "bg-white text-black" : "text-white hover:bg-neutral-900"
                   )}
                 >
                   {t('grid_tab_list', { count: watchlist.length })}
                 </button>
                 <button
+                  type="button"
+                  aria-pressed={pickerTab === 'search'}
                   onClick={() => setPickerTab('search')}
                   className={cn(
-                    "flex-1 py-2.5 text-xs font-black uppercase tracking-wider transition-colors border-l-2 border-white/20",
+                    "flex-1 min-h-[44px] py-2.5 text-xs font-black uppercase tracking-wider transition-colors border-l-2 border-white/20",
                     pickerTab === 'search' ? "bg-white text-black" : "text-white hover:bg-neutral-900"
                   )}
                 >
                   {t('grid_tab_search')}
                 </button>
                 <button
+                  type="button"
+                  aria-pressed={pickerTab === 'popular'}
                   onClick={() => setPickerTab('popular')}
                   className={cn(
-                    "flex-1 py-2.5 text-xs font-black uppercase tracking-wider transition-colors border-l-2 border-white/20",
+                    "flex-1 min-h-[44px] py-2.5 text-xs font-black uppercase tracking-wider transition-colors border-l-2 border-white/20",
                     pickerTab === 'popular' ? "bg-white text-black" : "text-white hover:bg-neutral-900"
                   )}
                 >
@@ -657,9 +691,10 @@ export const AnimeGridMaker: React.FC = () => {
               <div className="p-4 flex-1 overflow-y-auto max-h-[50vh] space-y-3">
                 {pickerTab === 'search' && (
                   <form onSubmit={handleSearchSubmit} className="flex gap-2 mb-4">
-                    <input 
-                      type="text" 
-                      placeholder={t('grid_search_placeholder')} 
+                    <input
+                      type="search"
+                      aria-label={t('grid_search_placeholder')}
+                      placeholder={t('grid_search_placeholder')}
                       value={searchQuery}
                       onChange={(e) => {
                         const val = e.target.value;
@@ -671,11 +706,20 @@ export const AnimeGridMaker: React.FC = () => {
                     />
                     <button
                       type="submit"
-                      className="px-4 bg-amber-400 text-black font-black uppercase text-xs border-2 border-white"
+                      aria-label={searchLoading ? t('searching') : t('grid_search_button')}
+                      className="min-h-[44px] px-4 bg-amber-400 text-black font-black uppercase text-xs border-2 border-white"
                     >
-                      {searchLoading ? '...' : t('grid_search_button')}
+                      <span aria-hidden="true">{searchLoading ? '...' : t('grid_search_button')}</span>
                     </button>
                   </form>
+                )}
+
+                {pickerTab === 'search' && (
+                  <p role="status" aria-live="polite" className="sr-only">
+                    {searchLoading
+                      ? t('searching')
+                      : t('similar_results_count', { count: combinedSearchResults.length })}
+                  </p>
                 )}
 
                 {pickerTab === 'watchlist' && (
@@ -686,7 +730,8 @@ export const AnimeGridMaker: React.FC = () => {
                   ) : (
                     <div className="grid grid-cols-2 gap-2">
                       {watchlist.map(item => (
-                        <div
+                        <button
+                          type="button"
                           key={item.anime.mal_id}
                           onClick={() => handleSelectAnimeForSlot({
                             mal_id: item.anime.mal_id,
@@ -694,22 +739,22 @@ export const AnimeGridMaker: React.FC = () => {
                             image_url: item.anime.images?.webp?.large_image_url || item.anime.images?.webp?.image_url || '',
                             score: item.userScore || item.anime.score
                           })}
-                          className="flex gap-2 p-2 bg-neutral-900 border border-white/20 hover:border-amber-400 cursor-pointer group"
+                          className="flex w-full gap-2 p-2 text-left bg-neutral-900 border border-white/20 hover:border-amber-400 cursor-pointer group"
                         >
-                          <img 
-                            src={getSafeImageUrl(item.anime.images.webp?.image_url)} 
-                            alt={item.anime.title} 
+                          <img
+                            src={getSafeImageUrl(item.anime.images.webp?.image_url)}
+                            alt=""
                             className="w-10 h-14 object-cover border border-white/20 shrink-0"
                             referrerPolicy="no-referrer" loading="lazy" decoding="async" />
-                          <div className="flex-1 min-w-0 flex flex-col justify-center">
-                            <h4 className="text-xs font-black uppercase text-white truncate group-hover:text-amber-400">
+                          <span className="flex-1 min-w-0 flex flex-col justify-center">
+                            <span className="block text-xs font-black uppercase text-white truncate group-hover:text-amber-400">
                               {item.anime.title_english || item.anime.title}
-                            </h4>
+                            </span>
                             <span className="text-[10px] text-amber-400 font-bold mt-1">
                               ★ {item.userScore ? `${item.userScore}/10` : item.anime.score || 'N/A'}
                             </span>
-                          </div>
-                        </div>
+                          </span>
+                        </button>
                       ))}
                     </div>
                   )
@@ -730,23 +775,24 @@ export const AnimeGridMaker: React.FC = () => {
                           <span className="text-[10px] font-black uppercase text-amber-400 tracking-widest block mb-2">{t('grid_popular_suggestions')}</span>
                           <div className="grid grid-cols-2 gap-2">
                             {DEFAULT_POPULAR_ANIME.slice(0, 6).map(anime => (
-                              <div
+                              <button
+                                type="button"
                                 key={anime.mal_id}
                                 onClick={() => handleSelectAnimeForSlot(anime)}
-                                className="flex gap-2 p-2 bg-neutral-900 border border-white/20 hover:border-amber-400 cursor-pointer group"
+                                className="flex w-full gap-2 p-2 text-left bg-neutral-900 border border-white/20 hover:border-amber-400 cursor-pointer group"
                               >
-                                <img 
-                                  src={getSafeImageUrl(anime.image_url)} 
-                                  alt={anime.title} 
+                                <img
+                                  src={getSafeImageUrl(anime.image_url)}
+                                  alt=""
                                   className="w-8 h-12 object-cover border border-white/20 shrink-0"
                                   referrerPolicy="no-referrer" loading="lazy" decoding="async" />
-                                <div className="flex-1 min-w-0 flex flex-col justify-center">
-                                  <h5 className="text-[11px] font-black uppercase text-white truncate group-hover:text-amber-400">
+                                <span className="flex-1 min-w-0 flex flex-col justify-center">
+                                  <span className="block text-[11px] font-black uppercase text-white truncate group-hover:text-amber-400">
                                     {anime.title}
-                                  </h5>
+                                  </span>
                                   <span className="text-[9px] text-amber-400 font-bold">★ {anime.score}</span>
-                                </div>
-                              </div>
+                                </span>
+                              </button>
                             ))}
                           </div>
                         </div>
@@ -760,7 +806,8 @@ export const AnimeGridMaker: React.FC = () => {
                         )}
                         <div className="grid grid-cols-2 gap-2">
                           {combinedSearchResults.map(anime => (
-                            <div
+                            <button
+                              type="button"
                               key={anime.mal_id}
                               onClick={() => handleSelectAnimeForSlot({
                                 mal_id: anime.mal_id,
@@ -768,22 +815,22 @@ export const AnimeGridMaker: React.FC = () => {
                                 image_url: anime.image_url,
                                 score: anime.score
                               })}
-                              className="flex gap-2.5 p-2.5 bg-neutral-900 border-2 border-white/20 hover:border-amber-400 cursor-pointer group transition-all"
+                              className="flex w-full gap-2.5 p-2.5 text-left bg-neutral-900 border-2 border-white/20 hover:border-amber-400 cursor-pointer group transition-all"
                             >
-                              <img 
-                                src={getSafeImageUrl(anime.image_url)} 
-                                alt={anime.title} 
+                              <img
+                                src={getSafeImageUrl(anime.image_url)}
+                                alt=""
                                 className="w-12 h-16 object-cover border-2 border-white/30 shrink-0 shadow"
                                 referrerPolicy="no-referrer" loading="lazy" decoding="async" />
-                              <div className="flex-1 min-w-0 flex flex-col justify-center">
-                                <h4 className="text-xs font-black uppercase text-white truncate group-hover:text-amber-400">
+                              <span className="flex-1 min-w-0 flex flex-col justify-center">
+                                <span className="block text-xs font-black uppercase text-white truncate group-hover:text-amber-400">
                                   {anime.title}
-                                </h4>
+                                </span>
                                 <span className="text-[10px] text-amber-400 font-bold mt-1">
                                   ★ {anime.score || 'N/A'}
                                 </span>
-                              </div>
-                            </div>
+                              </span>
+                            </button>
                           ))}
                         </div>
                       </>
@@ -794,25 +841,26 @@ export const AnimeGridMaker: React.FC = () => {
                 {pickerTab === 'popular' && (
                   <div className="grid grid-cols-2 gap-2">
                     {DEFAULT_POPULAR_ANIME.map(anime => (
-                      <div
+                      <button
+                        type="button"
                         key={anime.mal_id}
                         onClick={() => handleSelectAnimeForSlot(anime)}
-                        className="flex gap-2 p-2 bg-neutral-900 border border-white/20 hover:border-amber-400 cursor-pointer group"
+                        className="flex w-full gap-2 p-2 text-left bg-neutral-900 border border-white/20 hover:border-amber-400 cursor-pointer group"
                       >
-                        <img 
-                          src={getSafeImageUrl(anime.image_url)} 
-                          alt={anime.title} 
+                        <img
+                          src={getSafeImageUrl(anime.image_url)}
+                          alt=""
                           className="w-10 h-14 object-cover border border-white/20 shrink-0"
                           referrerPolicy="no-referrer" loading="lazy" decoding="async" />
-                        <div className="flex-1 min-w-0 flex flex-col justify-center">
-                          <h4 className="text-xs font-black uppercase text-white truncate group-hover:text-amber-400">
+                        <span className="flex-1 min-w-0 flex flex-col justify-center">
+                          <span className="block text-xs font-black uppercase text-white truncate group-hover:text-amber-400">
                             {anime.title}
-                          </h4>
+                          </span>
                           <span className="text-[10px] text-amber-400 font-bold mt-1">
                             ★ {anime.score}
                           </span>
-                        </div>
-                      </div>
+                        </span>
+                      </button>
                     ))}
                   </div>
                 )}

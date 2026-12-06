@@ -80,6 +80,7 @@ export const MusicQuiz: React.FC = () => {
   // Arcade Timer
   const [arcadeTimer, setArcadeTimer] = useState(15);
   const arcadeTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const nextQuestionRef = useRef<HTMLButtonElement | null>(null);
 
   const currentArcadeSong = arcadeSongs[arcadeIndex] || arcadeSongs[0];
   const activeTargetSong = activeMode === 'daily' ? dailySong : currentArcadeSong;
@@ -233,6 +234,13 @@ export const MusicQuiz: React.FC = () => {
     }
   }, [arcadeTimer, activeMode, arcadeGameOver, arcadeLastCorrect]);
 
+  // After answering, the clicked option becomes disabled and focus would be
+  // lost to <body>; move it to the Next button so keyboard/SR users land on
+  // the one obvious continuation.
+  useEffect(() => {
+    if (arcadeLastCorrect !== null) nextQuestionRef.current?.focus();
+  }, [arcadeLastCorrect]);
+
   const playAudioWithFallback = () => {
     const audio = audioRef.current;
     setAudioError(null);
@@ -385,6 +393,8 @@ export const MusicQuiz: React.FC = () => {
         {/* Mode Selector Tabs */}
         <div className="flex bg-black border-4 border-white neo-shadow-white overflow-hidden self-start sm:self-auto shrink-0">
           <button
+            type="button"
+            aria-pressed={activeMode === 'daily'}
             onClick={() => {
               setActiveMode('daily');
               setIsPlaying(false);
@@ -392,7 +402,7 @@ export const MusicQuiz: React.FC = () => {
               if (audioRef.current) audioRef.current.pause();
             }}
             className={cn(
-              "px-4 py-2 font-black uppercase tracking-wider text-xs transition-colors flex items-center gap-1.5 cursor-pointer",
+              "px-4 py-2 min-h-[44px] font-black uppercase tracking-wider text-xs transition-colors flex items-center gap-1.5 cursor-pointer",
               activeMode === 'daily' ? "bg-white text-black" : "text-white hover:bg-neutral-900"
             )}
           >
@@ -401,12 +411,14 @@ export const MusicQuiz: React.FC = () => {
           </button>
 
           <button
+            type="button"
+            aria-pressed={activeMode === 'arcade'}
             onClick={() => {
               setActiveMode('arcade');
               handleStartArcade();
             }}
             className={cn(
-              "px-4 py-2 font-black uppercase tracking-wider text-xs transition-colors border-l-4 border-white flex items-center gap-1.5 cursor-pointer",
+              "px-4 py-2 min-h-[44px] font-black uppercase tracking-wider text-xs transition-colors border-l-4 border-white flex items-center gap-1.5 cursor-pointer",
               activeMode === 'arcade' ? "bg-amber-400 text-black" : "text-white hover:bg-neutral-900"
             )}
           >
@@ -477,7 +489,7 @@ export const MusicQuiz: React.FC = () => {
                 </span>
               </div>
 
-              <div className="grid grid-cols-6 gap-1.5 h-3">
+              <div className="grid grid-cols-6 gap-1.5 h-3" aria-hidden="true">
                 {DAILY_UNLOCK_STAGES.map((sec, idx) => {
                   const isUnlocked = idx <= dailyCurrentStage;
                   const isPassed = idx < dailyGuesses.length;
@@ -569,7 +581,7 @@ export const MusicQuiz: React.FC = () => {
                 <HelpCircle size={16} className="text-amber-400 shrink-0" />
                 <span className="text-xs font-black uppercase text-white">{t('music_quiz_hint_open', { count: revealedHints })}</span>
                 {revealedHints > 0 && (
-                  <span className="text-xs text-amber-300 font-bold">
+                  <span className="text-xs text-amber-300 font-bold" aria-live="polite">
                     {dailySong.hints[revealedHints - 1]}
                   </span>
                 )}
@@ -577,8 +589,10 @@ export const MusicQuiz: React.FC = () => {
 
               {revealedHints < 3 && !dailyCompleted && (
                 <button
+                  type="button"
+                  aria-expanded={revealedHints > 0}
                   onClick={() => setRevealedHints(prev => Math.min(3, prev + 1))}
-                  className="px-3 py-1 bg-neutral-900 hover:bg-neutral-800 text-neutral-300 border border-white/20 text-[11px] font-black uppercase transition-colors cursor-pointer"
+                  className="px-3 py-1 min-h-[44px] bg-neutral-900 hover:bg-neutral-800 text-neutral-300 border border-white/20 text-[11px] font-black uppercase transition-colors cursor-pointer"
                 >
                   {t('music_quiz_show_hint')}
                 </button>
@@ -587,7 +601,7 @@ export const MusicQuiz: React.FC = () => {
           </div>
 
           {/* Guesses Log (6 Slots) */}
-          <div className="space-y-2">
+          <div className="space-y-2" aria-live="polite">
             {[0, 1, 2, 3, 4, 5].map((idx) => {
               const guess = dailyGuesses[idx];
               const isCurrent = idx === dailyGuesses.length && !dailyCompleted;
@@ -631,7 +645,7 @@ export const MusicQuiz: React.FC = () => {
           {/* Guess Submission Input / Controls (When game active) */}
           {!dailyCompleted ? (
             <div className="bg-neutral-950 border-4 border-white neo-shadow-white p-4 space-y-3">
-              <label className="text-xs font-black uppercase text-white tracking-wider block">
+              <label htmlFor="music-quiz-daily-guess" className="text-xs font-black uppercase text-white tracking-wider block">
                 {t('music_quiz_guess_label')}
               </label>
 
@@ -639,10 +653,12 @@ export const MusicQuiz: React.FC = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2">
                 {dailySong.options.map((opt) => (
                   <button
+                    type="button"
                     key={opt}
+                    aria-pressed={selectedGuess === opt}
                     onClick={() => setSelectedGuess(opt)}
                     className={cn(
-                      "p-2.5 border-2 text-xs font-black uppercase tracking-wider text-left transition-colors cursor-pointer truncate",
+                      "p-2.5 min-h-[44px] border-2 text-xs font-black uppercase tracking-wider text-left transition-colors cursor-pointer truncate",
                       selectedGuess === opt
                         ? "bg-amber-400 text-black border-black neo-shadow-white"
                         : "bg-black text-white border-white/20 hover:border-white"
@@ -657,6 +673,7 @@ export const MusicQuiz: React.FC = () => {
               <div className="relative">
                 <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
                 <input
+                  id="music-quiz-daily-guess"
                   type="text"
                   value={searchQuery || selectedGuess}
                   onChange={(e) => {
@@ -664,23 +681,24 @@ export const MusicQuiz: React.FC = () => {
                     setSelectedGuess(e.target.value);
                   }}
                   placeholder={t('music_quiz_search_placeholder')}
-                  className="w-full bg-black border-2 border-white/30 py-2.5 pl-9 pr-3 text-xs font-bold uppercase text-white focus:outline-none focus:border-amber-400"
+                  className="w-full bg-black border-2 border-white/30 py-2.5 min-h-[44px] pl-9 pr-3 text-xs font-bold uppercase text-white focus:outline-none focus:border-amber-400"
                 />
 
                 {/* Autocomplete Dropdown */}
                 {suggestions.length > 0 && searchQuery && (
                   <div className="absolute bottom-full left-0 right-0 mb-1 bg-black border-2 border-white neo-shadow-white max-h-48 overflow-y-auto z-30">
                     {suggestions.map((title) => (
-                      <div
+                      <button
+                        type="button"
                         key={title}
                         onClick={() => {
                           setSelectedGuess(title);
                           setSearchQuery('');
                         }}
-                        className="p-2 hover:bg-neutral-900 cursor-pointer text-xs font-black uppercase border-b border-white/10 last:border-0"
+                        className="w-full text-left p-2 min-h-[44px] hover:bg-neutral-900 cursor-pointer text-xs font-black uppercase border-b border-white/10 last:border-0"
                       >
                         {title}
-                      </div>
+                      </button>
                     ))}
                   </div>
                 )}
@@ -689,16 +707,18 @@ export const MusicQuiz: React.FC = () => {
               {/* Action Buttons */}
               <div className="flex items-center gap-3 pt-1">
                 <button
+                  type="button"
                   onClick={handleDailySkip}
-                  className="flex-1 py-3 bg-neutral-900 hover:bg-neutral-800 text-white font-black text-xs uppercase tracking-wider border-2 border-white/20 transition-colors cursor-pointer"
+                  className="flex-1 py-3 min-h-[44px] bg-neutral-900 hover:bg-neutral-800 text-white font-black text-xs uppercase tracking-wider border-2 border-white/20 transition-colors cursor-pointer"
                 >
                   {t('music_quiz_skip_button')}
                 </button>
 
                 <button
+                  type="button"
                   onClick={handleDailySubmit}
                   disabled={!selectedGuess.trim()}
-                  className="flex-1 py-3 bg-white text-black hover:bg-emerald-400 disabled:opacity-40 font-black text-xs uppercase tracking-wider border-2 border-black transition-colors flex items-center justify-center gap-1.5 cursor-pointer neo-shadow-white"
+                  className="flex-1 py-3 min-h-[44px] bg-white text-black hover:bg-emerald-400 disabled:opacity-40 font-black text-xs uppercase tracking-wider border-2 border-black transition-colors flex items-center justify-center gap-1.5 cursor-pointer neo-shadow-white"
                 >
                   <Check size={16} strokeWidth={3} />
                   <span>{t('music_quiz_confirm_guess')}</span>
@@ -708,6 +728,8 @@ export const MusicQuiz: React.FC = () => {
           ) : (
             /* Game Over Card */
             <motion.div
+              role="status"
+              aria-live="polite"
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               className="bg-black border-4 border-white neo-shadow-white p-6 space-y-4"
@@ -730,8 +752,9 @@ export const MusicQuiz: React.FC = () => {
                 </div>
 
                 <button
+                  type="button"
                   onClick={handleShareResults}
-                  className="px-4 py-2 bg-amber-400 text-black hover:bg-white font-black text-xs uppercase tracking-wider border-2 border-black flex items-center gap-1.5 transition-colors cursor-pointer neo-shadow-white"
+                  className="px-4 py-2 min-h-[44px] bg-amber-400 text-black hover:bg-white font-black text-xs uppercase tracking-wider border-2 border-black flex items-center gap-1.5 transition-colors cursor-pointer neo-shadow-white"
                 >
                   <Share2 size={14} />
                   <span>{t('music_quiz_copy_result')}</span>
@@ -769,8 +792,9 @@ export const MusicQuiz: React.FC = () => {
 
                   <div className="mt-3 flex items-center gap-2">
                     <button
+                      type="button"
                       onClick={togglePlayAudio}
-                      className="px-3 py-1.5 bg-neutral-900 hover:bg-neutral-800 text-white border border-white/30 text-xs font-black uppercase flex items-center gap-1.5 cursor-pointer"
+                      className="px-3 py-1.5 min-h-[44px] bg-neutral-900 hover:bg-neutral-800 text-white border border-white/30 text-xs font-black uppercase flex items-center gap-1.5 cursor-pointer"
                     >
                       {isPlaying ? <Pause size={14} /> : <Play size={14} />}
                       <span>{t('music_quiz_listen_full')}</span>
@@ -875,8 +899,16 @@ export const MusicQuiz: React.FC = () => {
                 </span>
               </div>
 
-              <div className="w-full bg-neutral-900 h-3 border border-white/30 overflow-hidden relative">
-                <div 
+              <div
+                className="w-full bg-neutral-900 h-3 border border-white/30 overflow-hidden relative"
+                role="progressbar"
+                aria-label={t('music_quiz_challenge_progress', { current: Math.min(arcadeIndex + 1, challengeTarget), total: challengeTarget })}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.min(100, Math.round(((arcadeIndex) / challengeTarget) * 100))}
+              >
+                <div
+                  aria-hidden="true"
                   className="h-full transition-all duration-300"
                   style={{ 
                     width: `${Math.min(100, Math.round(((arcadeIndex) / challengeTarget) * 100))}%`,
@@ -892,7 +924,7 @@ export const MusicQuiz: React.FC = () => {
             {/* Lives */}
             <div className="flex items-center gap-2">
               <span className="text-xs font-black uppercase text-neutral-400">{t('music_quiz_lives')}</span>
-              <div className="flex gap-1">
+              <div className="flex gap-1" role="img" aria-label={`${t('music_quiz_lives')} ${arcadeLives}/3`}>
                 {[1, 2, 3].map((heart) => (
                   <Heart
                     key={heart}
@@ -909,7 +941,7 @@ export const MusicQuiz: React.FC = () => {
             {/* Timer */}
             <div className="flex items-center gap-2">
               <span className="text-xs font-black uppercase text-neutral-400">{t('music_quiz_time_left')}</span>
-              <span className={cn(
+              <span role="timer" className={cn(
                 "text-2xl font-black font-mono px-3 py-0.5 border-2",
                 arcadeTimer <= 4 ? "bg-red-600 text-white border-white animate-ping" : "bg-neutral-900 text-amber-400 border-white/20"
               )}>
@@ -1007,13 +1039,16 @@ export const MusicQuiz: React.FC = () => {
               {/* Next Button after answering */}
               {arcadeLastCorrect !== null && (
                 <div className="pt-4 border-t-2 border-white/20 flex items-center justify-between">
-                  <div className="text-xs font-bold uppercase text-neutral-300">
+                  <div className="text-xs font-bold uppercase text-neutral-300" aria-live="polite">
+                    <span className="sr-only">{arcadeLastCorrect ? t('music_quiz_correct') : t('music_quiz_wrong')}: </span>
                     {t('music_quiz_song_label')} <span className="text-amber-400 font-black">{currentArcadeSong.songTitle}</span> • {currentArcadeSong.artist}
                   </div>
 
                   <button
+                    type="button"
+                    ref={nextQuestionRef}
                     onClick={handleNextArcadeQuestion}
-                    className="px-6 py-2.5 bg-amber-400 text-black hover:bg-white font-black text-xs uppercase tracking-wider border-2 border-black flex items-center gap-1.5 transition-colors cursor-pointer neo-shadow-white"
+                    className="px-6 py-2.5 min-h-[44px] bg-amber-400 text-black hover:bg-white font-black text-xs uppercase tracking-wider border-2 border-black flex items-center gap-1.5 transition-colors cursor-pointer neo-shadow-white"
                   >
                     <span>{t('challenge_next_question')}</span>
                     <ArrowRight size={16} />
@@ -1024,6 +1059,8 @@ export const MusicQuiz: React.FC = () => {
           ) : arcadeChallengeWon ? (
             /* Challenge Completed Victory Screen */
             <motion.div
+              role="status"
+              aria-live="polite"
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               className="bg-black border-4 border-emerald-400 neo-shadow-white p-8 text-center space-y-5 relative overflow-hidden"
@@ -1063,18 +1100,20 @@ export const MusicQuiz: React.FC = () => {
 
               <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
                 <button
+                  type="button"
                   onClick={() => startArcadeGame(challengeTarget)}
-                  className="px-8 py-3 bg-emerald-400 text-black hover:bg-white font-black text-xs uppercase tracking-wider border-2 border-black transition-colors cursor-pointer neo-shadow-white w-full sm:w-auto"
+                  className="px-8 py-3 min-h-[44px] bg-emerald-400 text-black hover:bg-white font-black text-xs uppercase tracking-wider border-2 border-black transition-colors cursor-pointer neo-shadow-white w-full sm:w-auto"
                 >
                   {t('music_quiz_replay_challenge')}
                 </button>
                 <button
+                  type="button"
                   onClick={() => {
                     const nextTarget = challengeTarget === 25 ? 50 : challengeTarget === 50 ? 100 : 'endless';
                     setChallengeTarget(nextTarget);
                     startArcadeGame(nextTarget);
                   }}
-                  className="px-8 py-3 bg-white text-black hover:bg-amber-400 font-black text-xs uppercase tracking-wider border-2 border-black transition-colors cursor-pointer neo-shadow-white w-full sm:w-auto"
+                  className="px-8 py-3 min-h-[44px] bg-white text-black hover:bg-amber-400 font-black text-xs uppercase tracking-wider border-2 border-black transition-colors cursor-pointer neo-shadow-white w-full sm:w-auto"
                 >
                   {t('music_quiz_next_difficulty')}
                 </button>
@@ -1091,7 +1130,7 @@ export const MusicQuiz: React.FC = () => {
             </motion.div>
           ) : (
             /* Game Over Screen */
-            <div className="bg-black border-4 border-white neo-shadow-white p-8 text-center space-y-5">
+            <div role="status" aria-live="polite" className="bg-black border-4 border-white neo-shadow-white p-8 text-center space-y-5">
               <span className="text-5xl">💀</span>
               <h2 className="text-3xl font-black text-white uppercase tracking-tight">
                 {t('music_quiz_game_over')}
@@ -1114,8 +1153,9 @@ export const MusicQuiz: React.FC = () => {
               </div>
 
               <button
+                type="button"
                 onClick={() => startArcadeGame(challengeTarget)}
-                className="px-8 py-3 bg-white text-black hover:bg-amber-400 font-black text-sm uppercase tracking-wider border-4 border-black transition-colors cursor-pointer neo-shadow-white"
+                className="px-8 py-3 min-h-[44px] bg-white text-black hover:bg-amber-400 font-black text-sm uppercase tracking-wider border-4 border-black transition-colors cursor-pointer neo-shadow-white"
               >
                 {t('music_quiz_play_again')}
               </button>

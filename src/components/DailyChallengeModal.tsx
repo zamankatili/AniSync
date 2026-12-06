@@ -17,7 +17,9 @@ import {
   getLocalizedQuestionText,
   getLocalizedExplanationText,
   getLocalizedOptionText,
+  getLocalizedCategory,
 } from '../lib/weeklyChallengeLocalization';
+import { useModalStore } from '../store/useModalStore';
 
 interface DailyChallengeModalProps {
   isOpen: boolean;
@@ -56,6 +58,15 @@ export const DailyChallengeModal: React.FC<DailyChallengeModalProps> = ({ isOpen
 
   const panelRef = useRef<HTMLDivElement>(null);
   useDialogA11y(panelRef, { active: isOpen, onClose });
+
+  // Merkezi modal kaydına kendini yazdır (bkz. DailyPollModal).
+  useEffect(() => {
+    if (!isOpen) return;
+    useModalStore.getState().open('dailyChallenge');
+    return () => {
+      useModalStore.getState().close('dailyChallenge');
+    };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -127,8 +138,8 @@ export const DailyChallengeModal: React.FC<DailyChallengeModalProps> = ({ isOpen
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in">
-      <div ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('challenge_day_quiz_title', { day: localizeDayName(dayConfig.id, dayConfig.name).toUpperCase() })} className="w-full max-w-xl bg-white border-4 border-black neo-shadow flex flex-col max-h-[92vh] overflow-hidden outline-none">
+    <div onClick={(e) => { if (e.target === e.currentTarget) onClose(); }} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in">
+      <div ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="daily-challenge-title" className="w-full max-w-xl bg-white border-4 border-black neo-shadow flex flex-col max-h-[92vh] overflow-hidden outline-none">
         
         {/* Header */}
         <div className="p-3.5 bg-neutral-950 text-white border-b-4 border-black flex items-center justify-between">
@@ -138,7 +149,7 @@ export const DailyChallengeModal: React.FC<DailyChallengeModalProps> = ({ isOpen
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="font-black text-xs uppercase text-amber-400">
+                <span id="daily-challenge-title" className="font-black text-xs uppercase text-amber-400">
                   {t('challenge_day_quiz_title', { day: localizeDayName(dayConfig.id, dayConfig.name).toUpperCase() })}
                 </span>
                 <span className="bg-rose-600 text-white font-black text-[9px] px-1.5 py-0.2 border border-white">
@@ -172,7 +183,7 @@ export const DailyChallengeModal: React.FC<DailyChallengeModalProps> = ({ isOpen
                   <span>{t('challenge_question_counter', { current: currentIndex + 1, total: dayQuestions.length })}</span>
                   <span className="text-rose-600 font-mono">{t('challenge_total_xp', { xp: totalChallengeXp })}</span>
                 </div>
-                <div className="w-full bg-neutral-200 h-3 border-2 border-black overflow-hidden p-0.5">
+                <div role="progressbar" aria-valuemin={0} aria-valuemax={dayQuestions.length} aria-valuenow={currentIndex + 1} aria-label={t('challenge_question_counter', { current: currentIndex + 1, total: dayQuestions.length })} className="w-full bg-neutral-200 h-3 border-2 border-black overflow-hidden p-0.5">
                   <div 
                     className="bg-amber-400 h-full transition-all duration-300" 
                     style={{ width: `${((currentIndex + 1) / dayQuestions.length) * 100}%` }}
@@ -183,7 +194,7 @@ export const DailyChallengeModal: React.FC<DailyChallengeModalProps> = ({ isOpen
               {/* Category Pill */}
               <div className="flex items-center gap-2">
                 <span className="bg-black text-white px-2 py-0.5 text-[10px] font-black uppercase border border-black">
-                  {currentQuestion.category}
+                  {getLocalizedCategory(currentQuestion.category)}
                 </span>
                 <span className="text-[10px] font-bold text-neutral-500 uppercase">
                   {currentQuestion.isOpinionPoll ? t('challenge_opinion_poll') : t('challenge_knowledge_quiz')}
@@ -223,10 +234,11 @@ export const DailyChallengeModal: React.FC<DailyChallengeModalProps> = ({ isOpen
                       <button
                         key={option.id}
                         type="button"
+                        aria-pressed={isSelected}
                         disabled={isAnswered}
                         onClick={() => handleSelectOption(option.id)}
                         className={cn(
-                          "w-full p-3 border-2 text-left font-black text-xs uppercase flex items-center justify-between transition-all cursor-pointer shadow-[2px_2px_0px_0px_#000] relative overflow-hidden",
+                          "w-full min-h-[44px] p-3 border-2 text-left font-black text-xs uppercase flex items-center justify-between transition-all cursor-pointer shadow-[2px_2px_0px_0px_#000] relative overflow-hidden",
                           optionStyle
                         )}
                       >
@@ -295,16 +307,18 @@ export const DailyChallengeModal: React.FC<DailyChallengeModalProps> = ({ isOpen
 
               <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
                 <button
+                  type="button"
                   onClick={handleShareResult}
-                  className="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white border-2 border-black font-black text-xs uppercase flex items-center gap-1.5 cursor-pointer neo-shadow"
+                  className="min-h-[44px] px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white border-2 border-black font-black text-xs uppercase flex items-center gap-1.5 cursor-pointer neo-shadow"
                 >
                   <Share2 size={13} />
                   <span>{t('challenge_share_community')}</span>
                 </button>
 
                 <button
+                  type="button"
                   onClick={handleOpenFullPage}
-                  className="px-4 py-2 bg-amber-400 hover:bg-amber-300 text-black border-2 border-black font-black text-xs uppercase flex items-center gap-1.5 cursor-pointer neo-shadow"
+                  className="min-h-[44px] px-4 py-2 bg-amber-400 hover:bg-amber-300 text-black border-2 border-black font-black text-xs uppercase flex items-center gap-1.5 cursor-pointer neo-shadow"
                 >
                   <span>{t('challenge_open_all_50')}</span>
                   <ArrowRight size={13} />
@@ -318,7 +332,7 @@ export const DailyChallengeModal: React.FC<DailyChallengeModalProps> = ({ isOpen
             <button
               type="button"
               onClick={handleOpenFullPage}
-              className="text-xs font-black uppercase text-neutral-600 hover:text-black flex items-center gap-1 cursor-pointer"
+              className="min-h-[44px] px-2 text-xs font-black uppercase text-neutral-600 hover:text-black flex items-center gap-1 cursor-pointer"
             >
               <span>{t('challenge_see_all_50')}</span> <ArrowRight size={13} />
             </button>
@@ -328,7 +342,7 @@ export const DailyChallengeModal: React.FC<DailyChallengeModalProps> = ({ isOpen
                 type="button"
                 disabled={!selectedOptionId}
                 onClick={handleConfirmAnswer}
-                className="px-5 py-2 bg-amber-400 hover:bg-amber-300 disabled:bg-neutral-200 text-black border-2 border-black font-black text-xs uppercase transition-transform active:translate-y-0.5 cursor-pointer shadow-[2px_2px_0px_0px_#000]"
+                className="min-h-[44px] px-5 py-2 bg-amber-400 hover:bg-amber-300 disabled:bg-neutral-200 text-black border-2 border-black font-black text-xs uppercase transition-transform active:translate-y-0.5 cursor-pointer shadow-[2px_2px_0px_0px_#000]"
               >
                 {t('challenge_confirm_answer')}
               </button>
@@ -336,7 +350,7 @@ export const DailyChallengeModal: React.FC<DailyChallengeModalProps> = ({ isOpen
               <button
                 type="button"
                 onClick={handleNextQuestion}
-                className="px-5 py-2 bg-rose-600 hover:bg-rose-500 text-white border-2 border-black font-black text-xs uppercase flex items-center gap-1.5 transition-transform active:translate-y-0.5 cursor-pointer neo-shadow"
+                className="min-h-[44px] px-5 py-2 bg-rose-600 hover:bg-rose-500 text-white border-2 border-black font-black text-xs uppercase flex items-center gap-1.5 transition-transform active:translate-y-0.5 cursor-pointer neo-shadow"
               >
                 <span>{currentIndex < dayQuestions.length - 1 ? t('challenge_next_question') : t('challenge_see_result')}</span>
                 <ChevronRight size={14} strokeWidth={3} />

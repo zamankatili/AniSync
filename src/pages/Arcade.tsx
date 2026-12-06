@@ -104,7 +104,7 @@ export const Arcade = () => {
             <button
               type="button"
               onClick={() => setActiveGame(null)}
-              className="inline-flex items-center gap-2 px-3 py-2 border-2 border-white/20 hover:border-white hover:bg-white hover:text-black font-black uppercase text-xs transition-colors"
+              className="inline-flex min-h-[44px] items-center gap-2 px-3 py-2 border-2 border-white/20 hover:border-white hover:bg-white hover:text-black font-black uppercase text-xs transition-colors"
             >
               <ArrowLeft size={16} /> {t('back_to_arcade')}
             </button>

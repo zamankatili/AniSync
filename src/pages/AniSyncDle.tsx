@@ -294,18 +294,22 @@ export const AniSyncDle: React.FC = () => {
           {/* Mode switch */}
           <div className="flex bg-black border-2 border-white overflow-hidden neo-shadow-white">
             <button
+              type="button"
+              aria-pressed={gameMode === 'daily'}
               onClick={() => switchMode('daily')}
               className={cn(
-                "px-3 py-2 font-black text-xs uppercase cursor-pointer transition-colors",
+                "px-3 py-2 min-h-[44px] font-black text-xs uppercase cursor-pointer transition-colors",
                 gameMode === 'daily' ? "bg-white text-black" : "text-white hover:bg-neutral-900"
               )}
             >
               {t('anisyncdle_daily_mode')}
             </button>
             <button
+              type="button"
+              aria-pressed={gameMode === 'practice'}
               onClick={() => switchMode('practice')}
               className={cn(
-                "px-3 py-2 font-black text-xs uppercase border-l-2 border-white cursor-pointer transition-colors",
+                "px-3 py-2 min-h-[44px] font-black text-xs uppercase border-l-2 border-white cursor-pointer transition-colors",
                 gameMode === 'practice' ? "bg-amber-400 text-black" : "text-white hover:bg-neutral-900"
               )}
             >
@@ -315,8 +319,11 @@ export const AniSyncDle: React.FC = () => {
 
           {/* Stats Button */}
           <button
+            type="button"
             onClick={() => setIsStatsOpen(true)}
-            className="p-2.5 bg-black hover:bg-white hover:text-black text-white border-2 border-white transition-colors cursor-pointer neo-shadow-white"
+            aria-haspopup="dialog"
+            aria-label={t('anisyncdle_stats_title')}
+            className="p-2.5 min-h-[44px] min-w-[44px] flex items-center justify-center bg-black hover:bg-white hover:text-black text-white border-2 border-white transition-colors cursor-pointer neo-shadow-white"
             title={t('anisyncdle_stats_title')}
           >
             <Trophy size={18} strokeWidth={2.5} />
@@ -357,7 +364,7 @@ export const AniSyncDle: React.FC = () => {
         <div className="md:col-span-6 space-y-5">
           {/* Game Status Banner */}
           {isCorrect ? (
-            <div className="bg-emerald-500 border-4 border-white neo-shadow-white p-4 text-black font-black">
+            <div role="status" aria-live="polite" className="bg-emerald-500 border-4 border-white neo-shadow-white p-4 text-black font-black">
               <div className="flex items-center gap-2 text-lg uppercase mb-1">
                 <CheckCircle2 size={24} strokeWidth={3} />
                 <span>{t('anisyncdle_won_title')}</span>
@@ -370,7 +377,7 @@ export const AniSyncDle: React.FC = () => {
               </p>
             </div>
           ) : isGameOver ? (
-            <div className="bg-rose-600 border-4 border-white neo-shadow-white p-4 text-white font-black">
+            <div role="status" aria-live="polite" className="bg-rose-600 border-4 border-white neo-shadow-white p-4 text-white font-black">
               <div className="flex items-center gap-2 text-lg uppercase mb-1">
                 <XCircle size={24} strokeWidth={3} />
                 <span>{t('anisyncdle_game_over')}</span>
@@ -385,7 +392,7 @@ export const AniSyncDle: React.FC = () => {
                 <span className="text-xs font-bold text-neutral-400 uppercase tracking-widest block">{t('anisyncdle_remaining_attempts')}</span>
                 <span className="text-2xl font-black text-amber-400">{maxAttempts - guesses.length} / {maxAttempts}</span>
               </div>
-              <div className="flex gap-1.5">
+              <div className="flex gap-1.5" aria-hidden="true">
                 {Array.from({ length: maxAttempts }).map((_, i) => (
                   <div
                     key={i}
@@ -408,7 +415,7 @@ export const AniSyncDle: React.FC = () => {
               <span>{t('anisyncdle_hints_title')}</span>
             </div>
 
-            <div className="space-y-2 text-xs font-bold">
+            <div className="space-y-2 text-xs font-bold" aria-live="polite">
               <div className="flex items-center justify-between p-2 bg-neutral-900 border border-white/20">
                 <span className="text-neutral-400 uppercase">{t('anisyncdle_genre_label')}</span>
                 <span lang="en" className="text-white font-black uppercase">{character.genre}</span>
@@ -463,7 +470,7 @@ export const AniSyncDle: React.FC = () => {
               <span className="text-xs font-black text-neutral-400 uppercase tracking-widest">
                 {t('anisyncdle_guesses_log', { count: guesses.length })}
               </span>
-              <div className="space-y-1.5">
+              <div className="space-y-1.5" aria-live="polite">
                 {guesses.map((g, idx) => {
                   const match = matchesCharacter(character, g);
                   return (

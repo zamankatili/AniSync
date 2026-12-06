@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
@@ -22,6 +22,7 @@ import {
   getLocalizedQuestionText,
   getLocalizedExplanationText,
   getLocalizedOptionText,
+  getLocalizedCategory,
 } from '../lib/weeklyChallengeLocalization';
 
 interface WeeklyChallengeWidgetProps {
@@ -53,6 +54,18 @@ export const WeeklyChallengeWidget: React.FC<WeeklyChallengeWidgetProps> = ({
   // Active question index within selected day (0 to 5, or 0 to 7 for finale)
   const [activeQuestionIndex, setActiveQuestionIndex] = useState(0);
   const [selectedOptId, setSelectedOptId] = useState<string | null>(null);
+  const questionHeadingRef = useRef<HTMLHeadingElement | null>(null);
+  const prevQuestionKeyRef = useRef(`${selectedDayIndex}:${activeQuestionIndex}`);
+
+  // Wizard-style navigation (Prev/Next/stepper/day pills): when the question
+  // actually changes, move focus to the new question heading. Answering an
+  // option does not change the day/index, so focus is never stolen mid-answer.
+  useEffect(() => {
+    const key = `${selectedDayIndex}:${activeQuestionIndex}`;
+    if (prevQuestionKeyRef.current === key) return;
+    prevQuestionKeyRef.current = key;
+    questionHeadingRef.current?.focus();
+  }, [selectedDayIndex, activeQuestionIndex]);
 
   const dayQuestions = getDayQuestions(selectedDayIndex);
   const dayConfig = WEEK_DAYS_CONFIG.find(d => d.dayIndex === selectedDayIndex) || WEEK_DAYS_CONFIG[0];
@@ -174,14 +187,17 @@ export const WeeklyChallengeWidget: React.FC<WeeklyChallengeWidgetProps> = ({
 
             return (
               <button
+                type="button"
                 key={day.id}
+                aria-pressed={isSelected}
+                aria-label={`${isToday ? `${t('challenge_today')}: ` : ''}${localizeDayName(day.id, day.name)} ${progress.completed}/${day.questionCount}`}
                 onClick={() => {
                   selectDay(day.dayIndex);
                   setActiveQuestionIndex(0);
                   setSelectedOptId(null);
                 }}
                 className={cn(
-                  "p-2 text-center border-2 transition-all cursor-pointer relative group flex flex-col items-center justify-center",
+                  "p-2 min-h-[44px] text-center border-2 transition-all cursor-pointer relative group flex flex-col items-center justify-center",
                   isSelected 
                     ? "bg-white text-black border-white shadow-[2px_2px_0px_0px_#e11d48]" 
                     : "bg-neutral-950 text-neutral-300 border-white/20 hover:border-white hover:bg-neutral-900",
@@ -232,13 +248,16 @@ export const WeeklyChallengeWidget: React.FC<WeeklyChallengeWidgetProps> = ({
             const isCurrent = idx === activeQuestionIndex;
             return (
               <button
+                type="button"
                 key={q.id}
+                aria-label={t('challenge_question_n', { n: idx + 1 })}
+                aria-current={isCurrent ? 'step' : undefined}
                 onClick={() => {
                   setActiveQuestionIndex(idx);
                   setSelectedOptId(null);
                 }}
                 className={cn(
-                  "w-7 h-7 font-black text-xs border-2 flex items-center justify-center transition-all cursor-pointer",
+                  "min-h-[44px] min-w-[44px] font-black text-xs border-2 flex items-center justify-center transition-all cursor-pointer",
                   isCurrent 
                     ? "bg-rose-600 text-white border-white scale-110 shadow-[2px_2px_0px_0px_#fff]" 
                     : answered 
@@ -264,7 +283,7 @@ export const WeeklyChallengeWidget: React.FC<WeeklyChallengeWidgetProps> = ({
                 {t('challenge_question_counter', { current: activeQuestionIndex + 1, total: dayQuestions.length })}
               </span>
               <span className="text-neutral-400 font-bold uppercase tracking-wider text-[11px]">
-                {currentQ.category}
+                {getLocalizedCategory(currentQ.category)}
               </span>
               {currentQ.isOpinionPoll ? (
                 <span className="bg-purple-900/60 text-purple-200 border border-purple-400 px-2 py-0.5 text-[10px] font-black uppercase">
@@ -287,7 +306,7 @@ export const WeeklyChallengeWidget: React.FC<WeeklyChallengeWidgetProps> = ({
           </div>
 
           {/* Question Text */}
-          <h3 className="text-base md:text-lg font-black text-white uppercase tracking-tight leading-snug mb-4">
+          <h3 ref={questionHeadingRef} tabIndex={-1} className="text-base md:text-lg font-black text-white uppercase tracking-tight leading-snug mb-4 outline-none">
             {getLocalizedQuestionText(currentQ)}
           </h3>
 
@@ -358,6 +377,8 @@ export const WeeklyChallengeWidget: React.FC<WeeklyChallengeWidgetProps> = ({
           {/* Explanation reveal upon answering */}
           {isCurrentAnswered && currentQ.explanation && (
             <motion.div
+              role="status"
+              aria-live="polite"
               initial={{ opacity: 0, y: 5 }}
               animate={{ opacity: 1, y: 0 }}
               className="bg-neutral-900 border-2 border-amber-400/60 p-3 mb-4 text-xs"
@@ -375,9 +396,10 @@ export const WeeklyChallengeWidget: React.FC<WeeklyChallengeWidgetProps> = ({
           {/* Question Nav controls */}
           <div className="flex items-center justify-between pt-2 border-t border-white/10">
             <button
+              type="button"
               onClick={handlePrev}
               disabled={activeQuestionIndex === 0}
-              className="px-3 py-1.5 border-2 border-white/30 text-white text-xs font-black uppercase hover:bg-neutral-800 disabled:opacity-30 disabled:pointer-events-none flex items-center gap-1"
+              className="px-3 py-1.5 min-h-[44px] border-2 border-white/30 text-white text-xs font-black uppercase hover:bg-neutral-800 disabled:opacity-30 disabled:pointer-events-none flex items-center gap-1"
             >
               <ChevronLeft size={14} /> {t('challenge_prev')}
             </button>
@@ -388,26 +410,29 @@ export const WeeklyChallengeWidget: React.FC<WeeklyChallengeWidgetProps> = ({
 
             {activeQuestionIndex < dayQuestions.length - 1 ? (
               <button
+                type="button"
                 onClick={handleNext}
-                className="px-4 py-1.5 bg-white text-black border-2 border-white text-xs font-black uppercase hover:bg-rose-600 hover:text-white transition-colors flex items-center gap-1"
+                className="px-4 py-1.5 min-h-[44px] bg-white text-black border-2 border-white text-xs font-black uppercase hover:bg-rose-600 hover:text-white transition-colors flex items-center gap-1"
               >
                 {t('challenge_next')} <ChevronRight size={14} />
               </button>
             ) : dayProgress.isFullyDone ? (
               <button
+                type="button"
                 onClick={handleShareDay}
-                className="px-4 py-1.5 bg-emerald-500 text-black border-2 border-black text-xs font-black uppercase hover:bg-white transition-colors flex items-center gap-1"
+                className="px-4 py-1.5 min-h-[44px] bg-emerald-500 text-black border-2 border-black text-xs font-black uppercase hover:bg-white transition-colors flex items-center gap-1"
               >
                 <Share2 size={13} /> {t('challenge_share_day')}
               </button>
             ) : (
               <button
+                type="button"
                 onClick={() => {
                   // Find first unanswered in day
                   const nextUnanswered = dayQuestions.findIndex(q => !answers[q.id]);
                   if (nextUnanswered !== -1) setActiveQuestionIndex(nextUnanswered);
                 }}
-                className="px-4 py-1.5 bg-amber-400 text-black border-2 border-black text-xs font-black uppercase hover:bg-white transition-colors"
+                className="px-4 py-1.5 min-h-[44px] bg-amber-400 text-black border-2 border-black text-xs font-black uppercase hover:bg-white transition-colors"
               >
                 {t('challenge_find_unanswered')}
               </button>
@@ -428,16 +453,19 @@ export const WeeklyChallengeWidget: React.FC<WeeklyChallengeWidgetProps> = ({
         <div className="flex items-center gap-2 w-full sm:w-auto">
           {onOpenModal && (
             <button
+              type="button"
               onClick={onOpenModal}
-              className="flex-1 sm:flex-none px-3 py-2 border-2 border-white/40 text-white text-xs font-black uppercase hover:bg-neutral-800 transition-colors"
+              aria-haspopup="dialog"
+              className="flex-1 sm:flex-none px-3 py-2 min-h-[44px] border-2 border-white/40 text-white text-xs font-black uppercase hover:bg-neutral-800 transition-colors"
             >
               {t('challenge_modal_view')}
             </button>
           )}
 
           <button
+            type="button"
             onClick={() => navigate('/challenge')}
-            className="flex-1 sm:flex-none px-5 py-2.5 bg-rose-600 text-white font-black text-xs uppercase tracking-wider border-2 border-white hover:bg-rose-500 transition-all flex items-center justify-center gap-2 shadow-[2px_2px_0px_0px_#fff]"
+            className="flex-1 sm:flex-none px-5 py-2.5 min-h-[44px] bg-rose-600 text-white font-black text-xs uppercase tracking-wider border-2 border-white hover:bg-rose-500 transition-all flex items-center justify-center gap-2 shadow-[2px_2px_0px_0px_#fff]"
           >
             <span>{t('challenge_open_all_50')}</span>
             <ArrowRight size={14} strokeWidth={2.5} />

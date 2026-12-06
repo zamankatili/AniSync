@@ -78,6 +78,13 @@ export const SnakeGame = () => {
   // Klavye kontrolleri
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        target.closest('input, textarea, select, [contenteditable="true"]')
+      ) {
+        return;
+      }
       const key = event.key.toLowerCase();
       if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(key)) {
         event.preventDefault();
@@ -87,6 +94,9 @@ export const SnakeGame = () => {
         if (key === 'arrowright' || key === 'd') queueDir(1, 0);
       }
       if ((key === 'enter' || key === ' ') && status !== 'running') {
+        // Let a focused control (e.g. back button, start button) handle
+        // Enter/Space natively instead of hijacking the activation.
+        if (target instanceof HTMLElement && target.closest('button, a[href]')) return;
         event.preventDefault();
         start();
       }
@@ -211,22 +221,29 @@ export const SnakeGame = () => {
       </div>
 
       <div className="relative border-4 border-white neo-shadow-white bg-black">
-        <canvas ref={canvasRef} width={SIZE} height={SIZE} className="block w-[min(320px,80vw)] h-auto" />
+        <canvas
+          ref={canvasRef}
+          width={SIZE}
+          height={SIZE}
+          role="img"
+          aria-label={t('snake_title')}
+          className="block w-[min(320px,80vw)] h-auto"
+        />
 
         {status !== 'running' && (
           <div className="absolute inset-0 bg-black/80 flex flex-col items-center justify-center gap-3 text-center p-4">
             {status === 'over' && (
-              <>
+              <div role="status" aria-live="polite" className="flex flex-col items-center gap-3">
                 <p className="text-2xl font-black uppercase tracking-tighter text-rose-500">{t('game_over')}</p>
                 <p className="text-xs font-black uppercase tracking-widest text-neutral-300">
                   {t('score')}: {score}
                 </p>
-              </>
+              </div>
             )}
             <button
               type="button"
               onClick={start}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-white text-black border-2 border-white font-black uppercase text-xs tracking-wider hover:bg-rose-600 hover:text-white transition-colors"
+              className="inline-flex min-h-[44px] items-center gap-2 px-4 py-2 bg-white text-black border-2 border-white font-black uppercase text-xs tracking-wider hover:bg-rose-600 hover:text-white transition-colors"
             >
               <Play size={14} /> {status === 'over' ? t('restart') : t('start_game')}
             </button>

@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { 
   Sparkles, Compass, Check, ArrowRight, ArrowLeft, X, 
   Brain, Shield, Flame, Heart, Zap, Award, Film, Bookmark 
@@ -13,6 +13,7 @@ import { getJikanMedia } from '../lib/api/jikan';
 import { TASTE_LOOP_EVENTS, trackEvent } from '../lib/analytics';
 import { Anime } from '../types';
 import { useDialogA11y } from '../hooks/useDialogA11y';
+import { useModalStore } from '../store/useModalStore';
 
 interface TasteProfileSurveyModalProps {
   isOpen: boolean;
@@ -106,6 +107,18 @@ export const TasteProfileSurveyModal: React.FC<TasteProfileSurveyModalProps> = (
   const [addingId, setAddingId] = useState<number | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   useDialogA11y(panelRef, { active: isOpen, onClose });
+
+  // Merkezi modal kaydına kendini yazdır; her açılışta adımı/sonucu sıfırla
+  // (bileşen üst bileşende unmount edilmeden yaşayabildiği için eski sonuç kalmaz).
+  useEffect(() => {
+    if (!isOpen) return;
+    setStep(1);
+    setResult(null);
+    useModalStore.getState().open('taste');
+    return () => {
+      useModalStore.getState().close('taste');
+    };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -205,8 +218,8 @@ export const TasteProfileSurveyModal: React.FC<TasteProfileSurveyModalProps> = (
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in">
-      <div ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('taste_header_badge')} className="w-full max-w-xl bg-white border-4 border-black neo-shadow flex flex-col max-h-[92vh] overflow-hidden outline-none">
+    <div onClick={(e) => { if (e.target === e.currentTarget) onClose(); }} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in">
+      <div ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="taste-survey-title" className="w-full max-w-xl bg-white border-4 border-black neo-shadow flex flex-col max-h-[92vh] overflow-hidden outline-none">
         
         {/* Header */}
         <div className="p-3.5 bg-neutral-950 text-white border-b-4 border-black flex items-center justify-between">
@@ -215,7 +228,7 @@ export const TasteProfileSurveyModal: React.FC<TasteProfileSurveyModalProps> = (
               <Compass size={18} strokeWidth={2.5} />
             </div>
             <div>
-              <h3 className="font-black text-xs uppercase tracking-wider text-amber-400">
+              <h3 id="taste-survey-title" className="font-black text-xs uppercase tracking-wider text-amber-400">
                 {t('taste_header_badge')}
               </h3>
               <p className="text-[10px] text-neutral-400 font-bold uppercase">
@@ -261,7 +274,7 @@ export const TasteProfileSurveyModal: React.FC<TasteProfileSurveyModalProps> = (
                           aria-pressed={isSelected}
                           onClick={() => toggleGenre(g.id)}
                           className={cn(
-                            "p-3 border-2 border-black font-black text-xs uppercase text-left flex items-center justify-between transition-all cursor-pointer shadow-[2px_2px_0px_0px_#000]",
+                            "min-h-[44px] p-3 border-2 border-black font-black text-xs uppercase text-left flex items-center justify-between transition-all cursor-pointer shadow-[2px_2px_0px_0px_#000]",
                             isSelected ? "bg-amber-400 text-black" : "bg-neutral-50 text-black hover:bg-neutral-100"
                           )}
                         >
@@ -299,7 +312,7 @@ export const TasteProfileSurveyModal: React.FC<TasteProfileSurveyModalProps> = (
                           aria-pressed={isSelected}
                           onClick={() => setSelectedPacing(p.id)}
                           className={cn(
-                            "w-full p-3.5 border-2 border-black text-left font-black transition-all cursor-pointer shadow-[2px_2px_0px_0px_#000]",
+                            "w-full min-h-[44px] p-3.5 border-2 border-black text-left font-black transition-all cursor-pointer shadow-[2px_2px_0px_0px_#000]",
                             isSelected ? "bg-rose-600 text-white" : "bg-neutral-50 text-black hover:bg-neutral-100"
                           )}
                         >
@@ -339,7 +352,7 @@ export const TasteProfileSurveyModal: React.FC<TasteProfileSurveyModalProps> = (
                           aria-pressed={isSelected}
                           onClick={() => setSelectedArchetype(a.id)}
                           className={cn(
-                            "w-full p-3.5 border-2 border-black text-left font-black transition-all cursor-pointer shadow-[2px_2px_0px_0px_#000]",
+                            "w-full min-h-[44px] p-3.5 border-2 border-black text-left font-black transition-all cursor-pointer shadow-[2px_2px_0px_0px_#000]",
                             isSelected ? "bg-amber-400 text-black" : "bg-neutral-50 text-black hover:bg-neutral-100"
                           )}
                         >
@@ -411,10 +424,11 @@ export const TasteProfileSurveyModal: React.FC<TasteProfileSurveyModalProps> = (
                         </div>
 
                         <button
+                          type="button"
                           onClick={() => handleQuickAdd(rec)}
                           disabled={isAlreadySaved || addingId === rec.mal_id}
                           className={cn(
-                            "px-3 py-1.5 border border-black font-black text-[10px] uppercase flex items-center gap-1 shrink-0 cursor-pointer disabled:cursor-wait",
+                            "min-h-[44px] px-3 py-1.5 border border-black font-black text-[10px] uppercase flex items-center gap-1 shrink-0 cursor-pointer disabled:cursor-wait",
                             isAlreadySaved ? "bg-emerald-400 text-black" : "bg-white text-black hover:bg-amber-400"
                           )}
                         >
@@ -435,8 +449,9 @@ export const TasteProfileSurveyModal: React.FC<TasteProfileSurveyModalProps> = (
 
               <div className="flex justify-end pt-2">
                 <button
+                  type="button"
                   onClick={onClose}
-                  className="px-6 py-2.5 bg-black text-white hover:bg-neutral-800 border-2 border-black font-black text-xs uppercase cursor-pointer neo-shadow"
+                  className="min-h-[44px] px-6 py-2.5 bg-black text-white hover:bg-neutral-800 border-2 border-black font-black text-xs uppercase cursor-pointer neo-shadow"
                 >
                   {t('taste_save_complete')}
                 </button>
@@ -452,7 +467,7 @@ export const TasteProfileSurveyModal: React.FC<TasteProfileSurveyModalProps> = (
               <button
                 type="button"
                 onClick={() => setStep(prev => prev - 1)}
-                className="px-4 py-2 bg-white hover:bg-neutral-200 border-2 border-black font-black text-xs uppercase flex items-center gap-1 cursor-pointer"
+                className="min-h-[44px] px-4 py-2 bg-white hover:bg-neutral-200 border-2 border-black font-black text-xs uppercase flex items-center gap-1 cursor-pointer"
               >
                 <ArrowLeft size={14} />
                 <span>{t('taste_back')}</span>
@@ -463,7 +478,7 @@ export const TasteProfileSurveyModal: React.FC<TasteProfileSurveyModalProps> = (
               <button
                 type="button"
                 onClick={() => setStep(prev => prev + 1)}
-                className="px-5 py-2 bg-black hover:bg-neutral-800 text-white border-2 border-black font-black text-xs uppercase flex items-center gap-1.5 cursor-pointer neo-shadow"
+                className="min-h-[44px] px-5 py-2 bg-black hover:bg-neutral-800 text-white border-2 border-black font-black text-xs uppercase flex items-center gap-1.5 cursor-pointer neo-shadow"
               >
                 <span>{t('taste_next')}</span>
                 <ArrowRight size={14} />
@@ -472,7 +487,7 @@ export const TasteProfileSurveyModal: React.FC<TasteProfileSurveyModalProps> = (
               <button
                 type="button"
                 onClick={handleFinishSurvey}
-                className="px-6 py-2 bg-amber-400 hover:bg-amber-300 text-black border-2 border-black font-black text-xs uppercase flex items-center gap-1.5 cursor-pointer neo-shadow shadow-[2px_2px_0px_0px_#000]"
+                className="min-h-[44px] px-6 py-2 bg-amber-400 hover:bg-amber-300 text-black border-2 border-black font-black text-xs uppercase flex items-center gap-1.5 cursor-pointer neo-shadow shadow-[2px_2px_0px_0px_#000]"
               >
                 <Sparkles size={14} />
                 <span>{t('taste_create')}</span>

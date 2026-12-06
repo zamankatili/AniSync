@@ -126,6 +126,9 @@ export const DailyModalManager = () => {
       if (document.querySelector('[role="dialog"]')) return false;
       const id = pendingDaily;
       useModalStore.getState().setPendingDaily(null);
+      // Sıraya alınan challenge da bugünle açılmalı (kalıcı seçimden bağımsız);
+      // anlık yolda selectDay çağrılıyor, kuyruk yolunda atlanıyordu.
+      if (id === 'dailyChallenge') selectDay(getTodayIndex());
       openDaily(
         id === 'dailyPoll' ? 'poll' : id === 'dailyChallenge' ? 'challenge' : 'taste',
         `anisync_daily_modal_shown_${getLocalDateKey()}`

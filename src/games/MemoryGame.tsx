@@ -154,6 +154,7 @@ export const MemoryGame = () => {
                 key={card.id}
                 type="button"
                 onClick={() => handleClick(index)}
+                aria-pressed={revealed}
                 aria-label={revealed ? card.emoji : t('memory_card')}
                 className={`aspect-square border-2 flex items-center justify-center text-2xl sm:text-3xl transition-all duration-150 ${
                   card.matched
@@ -172,17 +173,17 @@ export const MemoryGame = () => {
         {status !== 'running' && (
           <div className="absolute inset-0 bg-black/85 flex flex-col items-center justify-center gap-3 text-center p-4">
             {status === 'won' && (
-              <>
+              <div role="status" aria-live="polite" className="flex flex-col items-center gap-3">
                 <p className="text-2xl font-black uppercase tracking-tighter text-emerald-400">{t('game_clear')}</p>
                 <p className="text-xs font-black uppercase tracking-widest text-neutral-300">
                   {t('moves')}: {moves} {'·'} {seconds}s
                 </p>
-              </>
+              </div>
             )}
             <button
               type="button"
               onClick={start}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-white text-black border-2 border-white font-black uppercase text-xs tracking-wider hover:bg-rose-600 hover:text-white transition-colors"
+              className="inline-flex min-h-[44px] items-center gap-2 px-4 py-2 bg-white text-black border-2 border-white font-black uppercase text-xs tracking-wider hover:bg-rose-600 hover:text-white transition-colors"
             >
               {status === 'won' ? <RotateCcw size={14} /> : <Play size={14} />}
               {status === 'won' ? t('restart') : t('start_game')}

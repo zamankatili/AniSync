@@ -284,6 +284,7 @@ export const TextAdventure = () => {
                 />
                 <button
                   type="submit"
+                  aria-label={t('ta_send')}
                   className="px-3 md:px-4 bg-emerald-400 text-black border-2 border-black font-black uppercase text-[10px] tracking-widest flex items-center gap-1.5 min-h-[44px] hover:bg-white transition-colors cursor-pointer"
                 >
                   <Send size={15} strokeWidth={2.5} />
@@ -331,7 +332,7 @@ export const TextAdventure = () => {
               <button
                 type="button"
                 onClick={() => runFromButton('load')}
-                className="w-full border-2 border-amber-400 bg-amber-400/10 px-3 py-2.5 text-left hover:bg-amber-400 hover:text-black transition-colors cursor-pointer"
+                className="w-full min-h-[44px] border-2 border-amber-400 bg-amber-400/10 px-3 py-2.5 text-left hover:bg-amber-400 hover:text-black transition-colors cursor-pointer"
               >
                 <span className="block text-[9px] font-black uppercase tracking-widest text-amber-300">
                   {t('ta_save_found')}
@@ -352,7 +353,7 @@ export const TextAdventure = () => {
                 <button
                   type="button"
                   onClick={() => runFromButton('restart')}
-                  className="mt-3 w-full flex items-center justify-center gap-1.5 px-2 py-2 bg-amber-400 text-black border-2 border-black font-black text-[10px] uppercase tracking-widest hover:bg-white transition-colors cursor-pointer"
+                  className="mt-3 w-full min-h-[44px] flex items-center justify-center gap-1.5 px-2 py-2 bg-amber-400 text-black border-2 border-black font-black text-[10px] uppercase tracking-widest hover:bg-white transition-colors cursor-pointer"
                 >
                   <RotateCcw size={13} /> {t('ta_restart_story')}
                 </button>
@@ -430,7 +431,7 @@ export const TextAdventure = () => {
               <button
                 type="button"
                 onClick={() => runFromButton('hint')}
-                className="mt-2 w-full flex items-center justify-center gap-1.5 px-2 py-2 border-2 border-white/30 text-[10px] font-black uppercase tracking-widest hover:border-emerald-400 hover:text-emerald-300 transition-colors cursor-pointer"
+                className="mt-2 w-full min-h-[44px] flex items-center justify-center gap-1.5 px-2 py-2 border-2 border-white/30 text-[10px] font-black uppercase tracking-widest hover:border-emerald-400 hover:text-emerald-300 transition-colors cursor-pointer"
               >
                 <Lightbulb size={13} /> {t('ta_show_hint')}
               </button>

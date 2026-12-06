@@ -8,6 +8,7 @@ import { doc, getDoc, setDoc, collection, increment, runTransaction } from 'fire
 import { db } from '../firebase';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 import { useDialogA11y } from '../hooks/useDialogA11y';
+import { useModalStore } from '../store/useModalStore';
 
 interface DailyPollModalProps {
   isOpen: boolean;
@@ -26,6 +27,17 @@ export const DailyPollModal: React.FC<DailyPollModalProps> = ({ isOpen, onClose 
   const { t } = useAppTranslation();
   const panelRef = useRef<HTMLDivElement>(null);
   useDialogA11y(panelRef, { active: isOpen, onClose });
+
+  // Merkezi modal kaydına kendini yazdır: manuel (Home) açılışlar da
+  // DailyModalManager'ın kuyruğunu kilitler; manager zaten açtıysa open() tekilleştirir.
+  const pollRegistered = isOpen && !!activePoll;
+  useEffect(() => {
+    if (!pollRegistered) return;
+    useModalStore.getState().open('dailyPoll');
+    return () => {
+      useModalStore.getState().close('dailyPoll');
+    };
+  }, [pollRegistered]);
 
   useEffect(() => {
     if (!activePoll) return;
@@ -125,7 +137,7 @@ export const DailyPollModal: React.FC<DailyPollModalProps> = ({ isOpen, onClose 
       }
       // Yazım başarısız: kilidi ve sayacı geri al; kullanıcı tekrar deneyebilsin.
       rollback();
-      addToast(t('poll_vote_failed', { defaultValue: 'Oyun kaydedilemedi. Tekrar dene.' }), 'error');
+      addToast(t('poll_vote_failed'), 'error');
       return;
     } finally {
       setIsSubmitting(false);
@@ -191,7 +203,7 @@ export const DailyPollModal: React.FC<DailyPollModalProps> = ({ isOpen, onClose 
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             role="dialog"
             aria-modal="true"
-            aria-label={t('poll_title')}
+            aria-labelledby="daily-poll-title"
             className="relative w-full max-w-lg max-h-[90vh] flex flex-col bg-white border-4 border-black overflow-hidden neo-shadow outline-none"
           >
             <div className="relative shrink-0 h-32 bg-rose-500 border-b-4 border-black p-6 flex flex-col justify-end overflow-hidden">
@@ -209,7 +221,7 @@ export const DailyPollModal: React.FC<DailyPollModalProps> = ({ isOpen, onClose 
               
               <div className="relative z-10 flex items-center gap-3 text-black">
                 <Sparkles size={28} strokeWidth={2.5} />
-                <h2 className="text-2xl md:text-3xl font-black uppercase tracking-widest">{t('poll_title')}</h2>
+                <h2 id="daily-poll-title" className="text-2xl md:text-3xl font-black uppercase tracking-widest">{t('poll_title')}</h2>
               </div>
             </div>
 
@@ -217,8 +229,8 @@ export const DailyPollModal: React.FC<DailyPollModalProps> = ({ isOpen, onClose 
               {isSuggestMode ? (
                 <div className="flex flex-col h-full animate-in fade-in slide-in-from-bottom-2 duration-300">
                   <div className="flex items-center justify-between mb-4">
-                    <h3 className="text-xl font-black text-black uppercase tracking-widest">{t('poll_suggest_title')}</h3>
-                    <button onClick={() => setIsSuggestMode(false)} className="text-sm font-black text-black/50 hover:text-black uppercase tracking-widest transition-colors">
+                    <h3 id="daily-poll-suggest-title" className="text-xl font-black text-black uppercase tracking-widest">{t('poll_suggest_title')}</h3>
+                    <button type="button" onClick={() => setIsSuggestMode(false)} className="inline-flex min-h-[44px] items-center px-2 text-sm font-black text-black/50 hover:text-black uppercase tracking-widest transition-colors">
                       {t('poll_cancel')}
                     </button>
                   </div>
@@ -226,7 +238,9 @@ export const DailyPollModal: React.FC<DailyPollModalProps> = ({ isOpen, onClose 
                     {t('poll_suggest_desc')}
                   </p>
                   <form onSubmit={submitSuggestion} className="flex flex-col gap-4">
-                    <textarea 
+                    <textarea
+                      autoFocus
+                      aria-labelledby="daily-poll-suggest-title"
                       value={suggestionQuestion}
                       onChange={(e) => setSuggestionQuestion(e.target.value)}
                       placeholder={t('poll_suggest_placeholder')}
@@ -240,7 +254,7 @@ export const DailyPollModal: React.FC<DailyPollModalProps> = ({ isOpen, onClose 
                     <button 
                       type="submit"
                       disabled={isSubmitting}
-                      className="w-full bg-black hover:bg-rose-500 text-white font-black py-3 sm:py-4 uppercase tracking-widest text-base sm:text-lg border-4 border-black transition-colors flex items-center justify-center gap-3 neo-shadow-white hover:shadow-none translate-x-[4px] translate-y-[4px] hover:translate-x-0 hover:translate-y-0 disabled:opacity-50"
+                      className="w-full min-h-[44px] bg-black hover:bg-rose-500 text-white font-black py-3 sm:py-4 uppercase tracking-widest text-base sm:text-lg border-4 border-black transition-colors flex items-center justify-center gap-3 neo-shadow-white hover:shadow-none translate-x-[4px] translate-y-[4px] hover:translate-x-0 hover:translate-y-0 disabled:opacity-50"
                     >
                       {isSubmitting ? t('poll_submitting') : t('poll_submit_suggestion')}
                     </button>
@@ -271,10 +285,12 @@ export const DailyPollModal: React.FC<DailyPollModalProps> = ({ isOpen, onClose 
                       return (
                         <button
                           key={option.id}
+                          type="button"
+                          aria-pressed={isSelected}
                           onClick={() => handleSelect(option.id)}
                           disabled={hasVoted}
                           className={cn(
-                            "w-full relative overflow-hidden border-4 transition-all flex items-center gap-3 text-left p-2 sm:p-3",
+                            "w-full min-h-[44px] relative overflow-hidden border-4 transition-all flex items-center gap-3 text-left p-2 sm:p-3",
                             hasVoted 
                               ? isSelected 
                                 ? 'border-black bg-rose-500 text-white neo-shadow-white' 
@@ -325,9 +341,11 @@ export const DailyPollModal: React.FC<DailyPollModalProps> = ({ isOpen, onClose 
                       animate={{ opacity: 1, y: 0 }}
                       className="mt-6 shrink-0"
                     >
-                      <button 
+                      <button
+                        type="button"
                         onClick={confirmVote}
-                        className="w-full bg-black hover:bg-rose-500 text-white font-black py-3 sm:py-4 uppercase tracking-widest text-base sm:text-lg border-4 border-black transition-colors flex items-center justify-center gap-3 neo-shadow-white hover:shadow-none translate-x-[4px] translate-y-[4px] hover:translate-x-0 hover:translate-y-0"
+                        disabled={isSubmitting}
+                        className="w-full min-h-[44px] bg-black hover:bg-rose-500 text-white font-black py-3 sm:py-4 uppercase tracking-widest text-base sm:text-lg border-4 border-black transition-colors flex items-center justify-center gap-3 neo-shadow-white hover:shadow-none translate-x-[4px] translate-y-[4px] hover:translate-x-0 hover:translate-y-0 disabled:opacity-50"
                       >
                         <CheckCircle2 size={24} strokeWidth={3} /> {t('poll_cast_vote')}
                       </button>
@@ -346,8 +364,9 @@ export const DailyPollModal: React.FC<DailyPollModalProps> = ({ isOpen, onClose 
                       
                       <div className="flex flex-col gap-3">
                         <button
+                          type="button"
                           onClick={suggestPoll}
-                          className="flex-1 bg-white hover:bg-black hover:text-white text-black font-black py-3 border-4 border-black flex items-center justify-center gap-3 transition-colors text-xs sm:text-sm uppercase tracking-widest neo-shadow hover:translate-x-[4px] hover:translate-y-[4px] hover:shadow-none"
+                          className="flex-1 min-h-[44px] bg-white hover:bg-black hover:text-white text-black font-black py-3 border-4 border-black flex items-center justify-center gap-3 transition-colors text-xs sm:text-sm uppercase tracking-widest neo-shadow hover:translate-x-[4px] hover:translate-y-[4px] hover:shadow-none"
                         >
                           <Sparkles size={20} strokeWidth={2.5} /> {t('poll_suggest_title')}
                         </button>

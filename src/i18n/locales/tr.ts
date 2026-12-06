@@ -1593,6 +1593,8 @@ export default {
       "voice_duel_best_score": "EN İYİ SKOR: {{score}} XP",
       "voice_duel_round_complete": "TUR TAMAMLANDI",
       "voice_duel_correct": "DOĞRU",
+      "gameB_correct_answer": "Doğru! Cevap: {{name}}",
+      "gameB_wrong_answer": "Yanlış! Doğru cevap: {{name}}",
       "voice_duel_accuracy": "İSABET",
       "voice_duel_played": "OYNANAN",
       "voice_duel_new_record": "Yeni rekor!",

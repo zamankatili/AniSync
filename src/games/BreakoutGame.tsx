@@ -91,6 +91,13 @@ export const BreakoutGame = ({ onFinish }: BreakoutGameProps) => {
 
   useEffect(() => {
     const down = (event: KeyboardEvent) => {
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        target.closest('input, textarea, select, [contenteditable="true"]')
+      ) {
+        return;
+      }
       const key = event.key.toLowerCase();
       if (key === 'arrowleft' || key === 'a') {
         event.preventDefault();
@@ -101,6 +108,9 @@ export const BreakoutGame = ({ onFinish }: BreakoutGameProps) => {
         keysRef.current.right = true;
       }
       if ((key === 'enter' || key === ' ') && status !== 'running') {
+        // Let a focused control handle Enter/Space natively instead of
+        // hijacking activation (e.g. the arcade back button).
+        if (target instanceof HTMLElement && target.closest('button, a[href]')) return;
         event.preventDefault();
         start();
       }
@@ -293,6 +303,8 @@ export const BreakoutGame = ({ onFinish }: BreakoutGameProps) => {
           ref={canvasRef}
           width={W}
           height={H}
+          role="img"
+          aria-label={t('breakout_title')}
           onPointerMove={handlePointerMove}
           className="block w-[min(360px,80vw)] h-auto touch-none"
         />
@@ -300,19 +312,19 @@ export const BreakoutGame = ({ onFinish }: BreakoutGameProps) => {
         {status !== 'running' && (
           <div className="absolute inset-0 bg-black/80 flex flex-col items-center justify-center gap-3 text-center p-4">
             {status !== 'idle' && (
-              <>
+              <div role="status" aria-live="polite" className="flex flex-col items-center gap-3">
                 <p className="text-2xl font-black uppercase tracking-tighter text-rose-500">
                   {status === 'won' ? t('game_you_win') : t('game_over')}
                 </p>
                 <p className="text-xs font-black uppercase tracking-widest text-neutral-300">
                   {t('score')}: {score}
                 </p>
-              </>
+              </div>
             )}
             <button
               type="button"
               onClick={start}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-white text-black border-2 border-white font-black uppercase text-xs tracking-wider hover:bg-rose-600 hover:text-white transition-colors"
+              className="inline-flex min-h-[44px] items-center gap-2 px-4 py-2 bg-white text-black border-2 border-white font-black uppercase text-xs tracking-wider hover:bg-rose-600 hover:text-white transition-colors"
             >
               <Play size={14} /> {status === 'idle' ? t('start_game') : t('restart')}
             </button>

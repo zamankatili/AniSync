@@ -126,6 +126,7 @@ export const IconicScenes = () => {
           <button
             key={cat}
             type="button"
+            aria-pressed={category === cat}
             onClick={() => setCategory((current) => (current === cat ? 'all' : cat))}
             className={cn(
               'border-2 p-3 text-center uppercase font-black text-[10px] tracking-widest cursor-pointer transition-colors',
@@ -160,7 +161,7 @@ export const IconicScenes = () => {
               <button
                 type="button"
                 onClick={() => setQuery('')}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-white p-1"
+                className="absolute right-0 top-1/2 -translate-y-1/2 flex min-h-[44px] min-w-[44px] items-center justify-center text-neutral-400 hover:text-white"
                 aria-label={t('clear')}
               >
                 <X size={16} />
@@ -170,9 +171,10 @@ export const IconicScenes = () => {
           <div className="flex items-center gap-1.5 flex-wrap">
             <button
               type="button"
+              aria-pressed={category === 'all'}
               onClick={() => setCategory('all')}
               className={cn(
-                'px-3 py-2 border-2 font-black text-[10px] uppercase tracking-widest cursor-pointer',
+                'min-h-[44px] px-3 py-2 border-2 font-black text-[10px] uppercase tracking-widest cursor-pointer',
                 category === 'all' ? 'bg-white text-black border-white' : 'text-neutral-400 border-white/20',
               )}
             >
@@ -182,9 +184,10 @@ export const IconicScenes = () => {
               <button
                 key={cat}
                 type="button"
+                aria-pressed={category === cat}
                 onClick={() => setCategory(category === cat ? 'all' : cat)}
                 className={cn(
-                  'px-3 py-2 border-2 font-black text-[10px] uppercase tracking-widest cursor-pointer',
+                  'min-h-[44px] px-3 py-2 border-2 font-black text-[10px] uppercase tracking-widest cursor-pointer',
                   category === cat ? 'bg-white text-black border-white' : 'text-neutral-400 border-white/20',
                 )}
               >
@@ -256,8 +259,9 @@ export const IconicScenes = () => {
               <div className="mt-auto flex items-center justify-between gap-2 pt-2 border-t border-white/20">
                 <button
                   type="button"
+                  aria-pressed={visible(scene)}
                   onClick={() => toggleReveal(scene.id)}
-                  className="inline-flex items-center gap-1 text-[9px] font-black uppercase tracking-widest text-white/60 hover:text-white"
+                  className="inline-flex min-h-[44px] items-center gap-1 px-1 text-[9px] font-black uppercase tracking-widest text-white/60 hover:text-white"
                 >
                   {visible(scene) ? <EyeOff size={11} /> : <Eye size={11} />}
                   {visible(scene) ? t('scenes_spoiler_hide') : t('scenes_spoiler_show')}
@@ -265,7 +269,7 @@ export const IconicScenes = () => {
                 <button
                   type="button"
                   onClick={() => openDetail(scene)}
-                  className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-black bg-amber-400 hover:bg-white border-2 border-black px-2.5 py-1.5 transition-colors"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-black bg-amber-400 hover:bg-white border-2 border-black px-2.5 py-1.5 transition-colors"
                 >
                   <Flame size={12} strokeWidth={2.5} /> {t('scenes_open_modal')}
                 </button>
@@ -281,7 +285,7 @@ export const IconicScenes = () => {
           className="fixed inset-0 z-[80] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
-          aria-label={pickLang(openScene.title, lang)}
+          aria-labelledby="iconic-scene-dialog-title"
           onClick={() => setOpenScene(null)}
         >
           <div
@@ -295,14 +299,14 @@ export const IconicScenes = () => {
                 <p className="font-mono text-[9px] uppercase tracking-[0.3em] text-amber-400 truncate">
                   {openScene.series}
                 </p>
-                <h3 className="font-black text-white text-lg leading-tight">
+                <h3 id="iconic-scene-dialog-title" className="font-black text-white text-lg leading-tight">
                   {pickLang(openScene.title, lang)}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setOpenScene(null)}
-                className="p-2 border-2 border-white text-white hover:bg-white hover:text-black transition-colors cursor-pointer"
+                className="flex min-h-[44px] min-w-[44px] items-center justify-center border-2 border-white text-white hover:bg-white hover:text-black transition-colors cursor-pointer"
                 aria-label={t('close')}
               >
                 <X size={18} strokeWidth={2.5} />

@@ -1593,6 +1593,8 @@ export default {
       "voice_duel_best_score": "BEST SCORE: {{score}} XP",
       "voice_duel_round_complete": "ROUND COMPLETE",
       "voice_duel_correct": "CORRECT",
+      "gameB_correct_answer": "Correct! The answer is {{name}}",
+      "gameB_wrong_answer": "Wrong! The correct answer is {{name}}",
       "voice_duel_accuracy": "ACCURACY",
       "voice_duel_played": "PLAYED",
       "voice_duel_new_record": "New record!",
