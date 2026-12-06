@@ -86,25 +86,15 @@ export const AnimeRadioPlayer: React.FC = () => {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 20, scale: 0.95 }}
               className={cn(
-                "bg-black border-4 border-white neo-shadow-white p-4 w-76 sm:w-88 mb-3 flex flex-col gap-3 radio-rgb-frame isolate",
-                isPlaying && !streamError && "radio-rgb-live"
+                "bg-black border-4 border-white neo-shadow-white p-4 w-76 sm:w-88 mb-3 flex flex-col gap-3 radio-strip",
+                isPlaying && !streamError && "radio-strip-live"
               )}
             >
               {/* Boombox Deck Header */}
               <div className="flex items-center justify-between border-b-2 border-white/20 pb-2">
                 <div className="flex items-center gap-2">
-                  <div className="relative w-8 h-8 shrink-0 rounded-full border border-white bg-black overflow-hidden flex items-center justify-center" aria-hidden="true">
-                    <span
-                      className={cn(
-                        "absolute inset-0 rounded-full",
-                        isPlaying && !streamError ? "radio-vinyl-spin opacity-80" : "opacity-35"
-                      )}
-                      style={{
-                        background:
-                          "conic-gradient(from 0deg, #ff004c, #ff8a00, #ffee00, #00e676, #00cfff, #7a00ff, #ff004c)",
-                      }}
-                    />
-                    <Disc3 size={16} className="relative text-white" />
+                  <div className="w-7 h-7 border border-white bg-rose-600 flex items-center justify-center text-white">
+                    <Disc3 size={16} className={cn(isPlaying && "animate-spin")} />
                   </div>
                   <div>
                     <h4 className="text-xs font-black text-white uppercase tracking-wider">
@@ -266,8 +256,8 @@ export const AnimeRadioPlayer: React.FC = () => {
         {!isPlayerOpen && (
           <div
             className={cn(
-              "flex items-center gap-1.5 bg-black border-2 border-white neo-shadow-white p-1.5 pr-3 hover:border-amber-400 transition-colors group cursor-pointer radio-rgb-frame isolate",
-              isPlaying && !streamError && "radio-rgb-live"
+              "flex items-center gap-1.5 bg-black border-2 border-white neo-shadow-white p-1.5 pr-3 hover:border-amber-400 transition-colors group cursor-pointer radio-strip radio-strip-sm",
+              isPlaying && !streamError && "radio-strip-live"
             )}
           >
             <button

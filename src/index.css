@@ -147,63 +147,54 @@ html[data-time-theme="light"], body[data-time-theme="light"] {
   animation: none !important;
 }
 
-/* Anime Radyosu RGB aydınlatması: dönen conic-gradient çerçeve + parıltı.
-   Animasyon yalnızca çalma durumunda (.radio-rgb-live) çalışır; duraklatınca
-   degrade statik kalır. @property desteklenmeyen tarayıcılarda degrade
-   sabit açıyla görünür (animasyon atlanır). */
+/* Anime Radyosu şerit ışığı: eski kenar çerçevesinin hemen dışından geçen,
+   kenar boyunca gezinen ışıklı bölüm (LED şerit etkisi). Yalnızca çalma
+   durumunda (.radio-strip-live) hareket eder; duraklatınca şerit gizlidir
+   ve eski tasarım aynen görünür. */
 @property --radio-angle {
   syntax: '<angle>';
   initial-value: 0deg;
   inherits: false;
 }
 
-@keyframes radioRgbSpin {
+@keyframes radioStripSpin {
   to {
     --radio-angle: 360deg;
   }
 }
 
-.radio-rgb-frame {
+.radio-strip {
   position: relative;
+  --strip-w: 4px;
 }
 
-.radio-rgb-frame::before,
-.radio-rgb-frame::after {
+.radio-strip-sm {
+  --strip-w: 2px;
+}
+
+.radio-strip::after {
   content: "";
   position: absolute;
+  inset: calc(var(--strip-w) * -1);
+  padding: var(--strip-w);
   pointer-events: none;
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+}
+
+.radio-strip-live::after {
   background: conic-gradient(
     from var(--radio-angle),
-    #ff004c, #ff8a00, #ffee00, #00e676, #00cfff, #7a00ff, #ff004c
+    transparent 0deg,
+    transparent 282deg,
+    #00e5ff 304deg,
+    #ff004c 328deg,
+    #ffee00 348deg,
+    transparent 360deg
   );
-}
-
-.radio-rgb-frame::before {
-  inset: -7px;
-  filter: blur(10px);
-  opacity: 0.45;
-  z-index: -1;
-}
-
-.radio-rgb-frame::after {
-  inset: -3px;
-  z-index: -1;
-}
-
-.radio-rgb-live::before,
-.radio-rgb-live::after {
-  animation: radioRgbSpin 4s linear infinite;
-}
-
-/* Plak ışıltısı: dönen degrade dilimi */
-@keyframes radioVinylSpin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.radio-vinyl-spin {
-  animation: radioVinylSpin 2.4s linear infinite;
+  animation: radioStripSpin 3s linear infinite;
 }
 
 /* Atmospheric Ambient Time Themes */
