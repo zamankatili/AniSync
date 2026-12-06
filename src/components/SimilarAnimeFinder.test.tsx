@@ -7,6 +7,7 @@ import type { UnifiedMedia } from '../types/unified';
 const mocks = vi.hoisted(() => ({
   fetchSimilarAnime: vi.fn(async (_malId: number) => [] as unknown[]),
   searchAniList: vi.fn(async () => ({ items: [] as UnifiedMedia[] })),
+  searchJikan: vi.fn(async () => ({ items: [] as UnifiedMedia[], page: 1, hasNextPage: false, kind: 'anime' as const, source: 'jikan' as const })),
   navigate: vi.fn(),
 }));
 
@@ -45,6 +46,10 @@ vi.mock('../lib/api/anilist', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../lib/api/anilist')>();
   return { ...actual, searchAniList: mocks.searchAniList };
 });
+
+vi.mock('../lib/api/jikan', () => ({
+  searchJikan: mocks.searchJikan,
+}));
 
 import { SimilarAnimeFinder } from './SimilarAnimeFinder';
 

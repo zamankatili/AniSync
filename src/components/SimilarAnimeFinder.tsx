@@ -1,11 +1,10 @@
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useCallback, useRef, useState, useEffect } from 'react';
 import { Anime } from '../types';
 import { useAnimeData } from '../hooks/useAnimeData';
 import { useWatchlist } from '../hooks/useAppStoreSelectors';
 import { POPULAR_PRESETS } from '../data/animeRecommendations';
 import type { SimilarRecommendation } from '../lib/similarAnime';
-import { toLegacyAnime } from '../lib/api/animeBridge';
-import { searchAniList } from '../lib/api/anilist';
+import { searchAnimeForPicker } from '../lib/similarSearch';
 import { AnimeCard } from './AnimeCard';
 import {
   NO_COMBOBOX_ACTIVE,
@@ -46,11 +45,13 @@ export const SimilarAnimeFinder: React.FC = () => {
   const [searchStatus, setSearchStatus] = useState<SimilarSearchStatus>('idle');
   const [activeSearchIndex, setActiveSearchIndex] = useState(NO_COMBOBOX_ACTIVE);
   const searchFormRef = useRef<HTMLFormElement>(null);
+  const searchSeqRef = useRef(0);
 
   const isSearchOpen = searchStatus !== 'idle';
   const safeActiveSearchIndex = clampComboboxActiveIndex(activeSearchIndex, searchResults.length);
 
   const closeSearchPanel = () => {
+    searchSeqRef.current += 1;
     setSearchStatus('idle');
     setSearchResults([]);
     setActiveSearchIndex(NO_COMBOBOX_ACTIVE);
@@ -98,32 +99,42 @@ export const SimilarAnimeFinder: React.FC = () => {
     };
   }, [selectedAnime.mal_id, fetchSimilarAnime, retryToken]);
 
-  // Live search for anime
-  const handleSearch = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const query = searchQuery.trim();
-    if (!query || isSearching) return;
-
+  // Canlı arama: yazarken debounce ile arar; gönder (Enter/buton) anında arar.
+  // Varyant zinciri (aksansız/önek/Jikan yedeği) uzun Japonca başlıkları bulur.
+  const runSearch = useCallback(async (rawQuery: string) => {
+    const query = rawQuery.trim();
+    if (!query) return;
+    const seq = ++searchSeqRef.current;
     setIsSearching(true);
     setSearchStatus('idle');
     setActiveSearchIndex(NO_COMBOBOX_ACTIVE);
     try {
-      // MAL kimliği olmayan kayıtlar öneri motorunda kullanılamaz; filtre sonrası
-      // liste boş kalmasın diye 6 değil 12 kayıt istenip 6'ya kırpılır.
-      const result = await searchAniList({ kind: 'anime', query, page: 1, perPage: 12 });
-      const mapped = result.items
-        .filter((item) => typeof item.externalIds?.mal === 'number' && Number(item.externalIds.mal) > 0)
-        .map((item) => toLegacyAnime(item, item.externalIds!.mal as number))
-        .slice(0, 6);
+      const mapped = await searchAnimeForPicker(query);
+      if (seq !== searchSeqRef.current) return;
       setSearchResults(mapped);
       setSearchStatus(mapped.length > 0 ? 'results' : 'empty');
     } catch (err) {
+      if (seq !== searchSeqRef.current) return;
       console.warn('Search error:', err);
       setSearchResults([]);
       setSearchStatus('error');
     } finally {
-      setIsSearching(false);
+      if (seq === searchSeqRef.current) setIsSearching(false);
     }
+  }, []);
+
+  useEffect(() => {
+    const query = searchQuery.trim();
+    if (query.length < 2) return;
+    const timer = window.setTimeout(() => {
+      void runSearch(query);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery, runSearch]);
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    void runSearch(searchQuery);
   };
 
   const selectSearchResult = (item: Anime) => {
