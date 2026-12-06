@@ -16,6 +16,7 @@ export type ModalId =
   | 'globalSearch'
   | 'errorConsole'
   | 'report'
+  | 'createWatchParty'
   | 'globalChat';
 
 interface ModalState {

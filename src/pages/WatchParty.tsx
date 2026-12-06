@@ -42,6 +42,7 @@ export const WatchParty: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [roomCodeInput, setRoomCodeInput] = useState('');
   const [copiedRoomCode, setCopiedRoomCode] = useState(false);
+  const [isJoiningByCode, setIsJoiningByCode] = useState(false);
 
   // Detay sayfasındaki "Birlikte izle" butonundan gelen anime bilgisi.
   const initialAnime = useMemo(() => {
@@ -126,7 +127,7 @@ export const WatchParty: React.FC = () => {
   const handleJoinByCode = async (e: React.FormEvent) => {
     e.preventDefault();
     const code = roomCodeInput.trim();
-    if (!code) return;
+    if (!code || isJoiningByCode) return;
     const found = rooms.find(
       r => r.roomCode.toLowerCase() === code.toLowerCase()
     );
@@ -134,18 +135,36 @@ export const WatchParty: React.FC = () => {
       navigate(`/watch-party/${found.id}`);
       return;
     }
-    // Yüklenen 30 odada yoksa sunucuda kodla ara.
+    // Yüklenen 30 odada yoksa sunucuda kodla ara. Kodlar büyük harfle saklanır;
+    // giriş kutusunun CSS uppercase'i değeri değiştirmez, sorguyu normalize et.
+    setIsJoiningByCode(true);
     try {
-      const snap = await getDocs(query(collection(db, 'watchPartyRooms'), where('roomCode', '==', code), limit(1)));
+      const snap = await getDocs(query(collection(db, 'watchPartyRooms'), where('roomCode', '==', code.toUpperCase()), limit(1)));
       const match = snap.docs[0];
       if (match) {
         navigate(`/watch-party/${match.id}`);
         return;
       }
     } catch (err) {
+      // Sorgu hatası "bulunamadı" değildir; dürüstçe ayrılır.
       console.warn('Room code lookup failed:', err);
+      addToast(t('wp_room_code_lookup_failed'), 'error');
+      return;
+    } finally {
+      setIsJoiningByCode(false);
     }
     addToast(t('watch_party_room_not_found_by_code'), 'error');
+  };
+
+  const copyInviteLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+    } catch {
+      addToast(t('wp_copy_link_failed'), 'error');
+      return;
+    }
+    setCopiedRoomCode(true);
+    setTimeout(() => setCopiedRoomCode(false), 2000);
   };
 
   const handleQuickAddWatchlist = async (animeTitle: string, animeId: number) => {
@@ -174,7 +193,7 @@ export const WatchParty: React.FC = () => {
       if (roomsLoading) {
         return (
           <div className="max-w-4xl mx-auto py-16 text-center px-4">
-            <p className="text-sm text-neutral-600 font-black uppercase">{t('loading')}</p>
+            <p role="status" className="text-sm text-neutral-600 font-black uppercase">{t('loading')}</p>
           </div>
         );
       }
@@ -187,13 +206,13 @@ export const WatchParty: React.FC = () => {
             <div className="flex items-center justify-center gap-3">
               <button
                 onClick={retryRooms}
-                className="px-6 py-2.5 bg-black text-white border-4 border-black font-black uppercase text-xs neo-shadow-white cursor-pointer"
+                className="min-h-[44px] px-6 py-2.5 bg-black text-white border-4 border-black font-black uppercase text-xs neo-shadow-white cursor-pointer"
               >
                 {t('retry')}
               </button>
               <button
                 onClick={() => navigate('/watch-party')}
-                className="px-6 py-2.5 bg-amber-400 hover:bg-amber-300 text-black border-4 border-black font-black uppercase text-xs neo-shadow cursor-pointer"
+                className="min-h-[44px] px-6 py-2.5 bg-amber-400 hover:bg-amber-300 text-black border-4 border-black font-black uppercase text-xs neo-shadow cursor-pointer"
               >
                 {t('watch_party_back_to_lobby')}
               </button>
@@ -210,7 +229,7 @@ export const WatchParty: React.FC = () => {
           </p>
           <button
             onClick={() => navigate('/watch-party')}
-            className="px-6 py-2.5 bg-amber-400 hover:bg-amber-300 text-black border-4 border-black font-black uppercase text-xs neo-shadow cursor-pointer"
+            className="min-h-[44px] px-6 py-2.5 bg-amber-400 hover:bg-amber-300 text-black border-4 border-black font-black uppercase text-xs neo-shadow cursor-pointer"
           >
             {t('watch_party_back_to_lobby')}
           </button>
@@ -228,8 +247,9 @@ export const WatchParty: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-3 bg-white border-4 border-black neo-shadow p-3">
           <div className="flex items-center gap-3">
             <button
+              type="button"
               onClick={() => navigate('/watch-party')}
-              className="p-1.5 bg-neutral-100 hover:bg-amber-400 border-2 border-black font-black text-xs uppercase flex items-center gap-1 transition-colors cursor-pointer"
+              className="flex min-h-[44px] min-w-[44px] items-center justify-center p-1.5 bg-neutral-100 hover:bg-amber-400 border-2 border-black font-black text-xs uppercase gap-1 transition-colors cursor-pointer"
             >
               <ArrowLeft size={14} />
               <span>{t('watch_party_lobby')}</span>
@@ -257,16 +277,16 @@ export const WatchParty: React.FC = () => {
             </div>
 
             <button
-              onClick={() => {
-                navigator.clipboard.writeText(window.location.href);
-                setCopiedRoomCode(true);
-                setTimeout(() => setCopiedRoomCode(false), 2000);
-              }}
-              className="px-3 py-1 bg-amber-400 hover:bg-amber-300 border-2 border-black font-black text-xs uppercase text-black flex items-center gap-1 cursor-pointer shadow-[2px_2px_0px_0px_#000]"
+              type="button"
+              onClick={() => void copyInviteLink()}
+              className="min-h-[44px] px-3 py-1 bg-amber-400 hover:bg-amber-300 border-2 border-black font-black text-xs uppercase text-black flex items-center gap-1 cursor-pointer shadow-[2px_2px_0px_0px_#000]"
             >
               {copiedRoomCode ? <Check size={12} /> : <Share2 size={12} />}
               <span>{copiedRoomCode ? t('watch_party_copied') : t('watch_party_invite')}</span>
             </button>
+            <span role="status" aria-live="polite" className="sr-only">
+              {copiedRoomCode ? t('watch_party_copied') : ''}
+            </span>
           </div>
         </div>
 
@@ -293,9 +313,10 @@ export const WatchParty: React.FC = () => {
                     {currentRoom.animeTitle}
                   </h4>
                   <button
+                    type="button"
                     onClick={() => handleQuickAddWatchlist(currentRoom.animeTitle, currentRoom.animeId)}
                     className={cn(
-                      "px-3 py-1.5 border-2 border-black font-black text-xs uppercase flex items-center gap-1.5 transition-transform active:translate-y-0.5 cursor-pointer shadow-[2px_2px_0px_0px_#000]",
+                      "min-h-[44px] px-3 py-1.5 border-2 border-black font-black text-xs uppercase flex items-center gap-1.5 transition-transform active:translate-y-0.5 cursor-pointer shadow-[2px_2px_0px_0px_#000]",
                       isAlreadyInList
                         ? "bg-emerald-400 text-black"
                         : "bg-rose-500 hover:bg-rose-400 text-white"
@@ -351,7 +372,7 @@ export const WatchParty: React.FC = () => {
               <Tv2 size={14} /> {t('watch_party_live_rooms')}
             </span>
             <span className="bg-white text-black font-black text-xs px-2 py-0.5 border border-black uppercase flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
+              <span aria-hidden="true" className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
               {t('watch_party_sync_playback')}
             </span>
           </div>
@@ -366,8 +387,9 @@ export const WatchParty: React.FC = () => {
 
           <div className="flex flex-wrap items-center gap-3 mt-5">
             <button
+              type="button"
               onClick={() => setIsCreateModalOpen(true)}
-              className="px-5 py-2.5 bg-black hover:bg-neutral-800 text-white font-black text-xs uppercase flex items-center gap-2 border-2 border-black transition-transform active:translate-y-0.5 cursor-pointer shadow-[3px_3px_0px_0px_#fff]"
+              className="min-h-[44px] px-5 py-2.5 bg-black hover:bg-neutral-800 text-white font-black text-xs uppercase flex items-center gap-2 border-2 border-black transition-transform active:translate-y-0.5 cursor-pointer shadow-[3px_3px_0px_0px_#fff]"
             >
               <Plus size={16} />
               <span>{t('watch_party_create_room')}</span>
@@ -380,11 +402,15 @@ export const WatchParty: React.FC = () => {
                 value={roomCodeInput}
                 onChange={(e) => setRoomCodeInput(e.target.value)}
                 placeholder={t('watch_party_room_code_placeholder')}
-                className="px-3 py-2 bg-white text-black border-2 border-black border-r-0 font-mono font-bold text-xs uppercase focus:outline-none w-32"
+                aria-label={t('watch_party_room_code_label')}
+                disabled={isJoiningByCode}
+                autoComplete="off"
+                className="min-h-[44px] px-3 py-2 bg-white text-black border-2 border-black border-r-0 font-mono font-bold text-xs uppercase focus:outline-none w-32 disabled:opacity-60"
               />
               <button
                 type="submit"
-                className="px-3 py-2 bg-rose-600 hover:bg-rose-500 text-white border-2 border-black font-black text-xs uppercase cursor-pointer"
+                disabled={isJoiningByCode || !roomCodeInput.trim()}
+                className="min-h-[44px] px-3 py-2 bg-rose-600 hover:bg-rose-500 disabled:bg-neutral-400 text-white border-2 border-black font-black text-xs uppercase cursor-pointer disabled:cursor-not-allowed"
               >
                 {t('watch_party_join_by_code')}
               </button>
@@ -393,7 +419,7 @@ export const WatchParty: React.FC = () => {
         </div>
 
         {/* Decorative corner icon */}
-        <Film size={180} className="absolute -right-10 -bottom-10 text-black/10 pointer-events-none" />
+        <Film size={180} aria-hidden="true" className="absolute -right-10 -bottom-10 text-black/10 pointer-events-none" />
       </div>
 
       {/* Filters and Search Bar */}
@@ -408,10 +434,12 @@ export const WatchParty: React.FC = () => {
             { id: 'bolum-tartisma', label: t('watch_party_category_episode_analysis') }
           ].map((cat) => (
             <button
+              type="button"
               key={cat.id}
               onClick={() => setSelectedCategory(cat.id)}
+              aria-pressed={selectedCategory === cat.id}
               className={cn(
-                "px-3 py-1.5 border-2 border-black font-black text-[11px] uppercase whitespace-nowrap cursor-pointer transition-colors",
+                "min-h-[44px] px-3 py-1.5 border-2 border-black font-black text-[11px] uppercase whitespace-nowrap cursor-pointer transition-colors",
                 selectedCategory === cat.id
                   ? "bg-black text-amber-400 neo-shadow"
                   : "bg-neutral-100 hover:bg-neutral-200 text-black"
@@ -429,9 +457,10 @@ export const WatchParty: React.FC = () => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={t('watch_party_search_placeholder')}
-            className="w-full px-3 py-1.5 pl-8 border-2 border-black font-bold text-xs bg-neutral-50 focus:bg-white focus:outline-none"
+            aria-label={t('watch_party_search_placeholder')}
+            className="w-full min-h-[44px] px-3 py-1.5 pl-8 border-2 border-black font-bold text-xs bg-neutral-50 focus:bg-white focus:outline-none"
           />
-          <Search size={14} className="absolute left-2.5 top-2.5 text-neutral-500" />
+          <Search size={14} aria-hidden="true" className="absolute left-2.5 top-3.5 text-neutral-500" />
         </div>
       </div>
 
@@ -443,7 +472,16 @@ export const WatchParty: React.FC = () => {
           return (
           <div
             key={r.id}
+            tabIndex={0}
+            role="button"
+            aria-label={r.title}
             onClick={() => navigate(`/watch-party/${r.id}`)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                navigate(`/watch-party/${r.id}`);
+              }
+            }}
             className="group bg-white border-4 border-black neo-shadow hover:translate-x-1 hover:-translate-y-1 transition-all cursor-pointer flex flex-col justify-between overflow-hidden"
           >
             {/* Room Card Thumbnail */}
@@ -456,7 +494,7 @@ export const WatchParty: React.FC = () => {
 
               {/* Status Pill Top Left */}
               <div className="absolute top-2 left-2 flex items-center gap-1 bg-black/90 text-white px-2 py-0.5 border border-white/30 text-[9px] font-black uppercase">
-                <span className={cn("w-1.5 h-1.5 rounded-full", isStaleRoom ? "bg-neutral-500" : "bg-emerald-400 animate-ping")} />
+                <span aria-hidden="true" className={cn("w-1.5 h-1.5 rounded-full", isStaleRoom ? "bg-neutral-500" : "bg-emerald-400 animate-ping")} />
                 <span>{isStaleRoom ? t('data_stale_badge') : t('watch_party_live')}</span>
               </div>
 
@@ -486,7 +524,9 @@ export const WatchParty: React.FC = () => {
                 </p>
               </div>
 
-              {/* Footer row */}
+              {/* Footer row — katılımcı sayısı burada gösterilmez: alan
+                  (participantCount) oluşturulurken 1 yazılır ve hiç
+                  güncellenmez; uydurma sayaç yerine etiket hiç konmadı. */}
               <div className="pt-2 border-t-2 border-black flex items-center justify-between text-[10px] font-black uppercase">
                 <div className="flex items-center gap-1 text-neutral-600">
                   <Crown size={11} className="text-amber-500" />
@@ -505,7 +545,7 @@ export const WatchParty: React.FC = () => {
 
       {filteredRooms.length === 0 && roomsLoading && (
         <div className="bg-white border-4 border-black neo-shadow p-12 text-center max-w-lg mx-auto">
-          <p className="text-sm text-neutral-600 font-black uppercase">{t('loading')}</p>
+          <p role="status" className="text-sm text-neutral-600 font-black uppercase">{t('loading')}</p>
         </div>
       )}
 
@@ -515,7 +555,7 @@ export const WatchParty: React.FC = () => {
           <p className="text-xs text-neutral-600 font-bold">{t('data_load_error_desc')}</p>
           <button
             onClick={retryRooms}
-            className="px-6 py-2.5 bg-black text-white border-4 border-black font-black uppercase text-xs neo-shadow-white cursor-pointer"
+            className="min-h-[44px] px-6 py-2.5 bg-black text-white border-4 border-black font-black uppercase text-xs neo-shadow-white cursor-pointer"
           >
             {t('retry')}
           </button>
@@ -531,7 +571,7 @@ export const WatchParty: React.FC = () => {
           </p>
           <button
             onClick={() => setIsCreateModalOpen(true)}
-            className="px-4 py-2 bg-amber-400 hover:bg-amber-300 text-black border-2 border-black font-black text-xs uppercase neo-shadow cursor-pointer"
+            className="min-h-[44px] px-4 py-2 bg-amber-400 hover:bg-amber-300 text-black border-2 border-black font-black text-xs uppercase neo-shadow cursor-pointer"
           >
             {t('watch_party_create_first')}
           </button>

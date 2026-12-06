@@ -1,5 +1,5 @@
 import React from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { FloatingReaction } from '../../data/watchPartySeed';
 
 interface FloatingReactionLayerProps {
@@ -7,6 +7,10 @@ interface FloatingReactionLayerProps {
 }
 
 export const FloatingReactionLayer: React.FC<FloatingReactionLayerProps> = ({ reactions }) => {
+  // Dekoratif katman: reduced-motion'da framer animasyonu da tamamen kapanır
+  // (global CSS kuralı yalnız CSS animasyonlarını durdurur, JS motion'ı değil).
+  const reduceMotion = useReducedMotion();
+  if (reduceMotion) return null;
   const seededRotate = (id: string, salt: number): number => {
     let hash = salt;
     for (let i = 0; i < id.length; i += 1) hash = (hash * 31 + id.charCodeAt(i)) | 0;

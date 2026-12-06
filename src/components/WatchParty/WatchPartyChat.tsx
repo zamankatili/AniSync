@@ -7,6 +7,7 @@ import { WatchPartyRoomData, WatchPartyMessage, formatVideoTime } from '../../da
 import { useWatchPartyStore } from '../../store/useWatchPartyStore';
 import { cn } from '../../lib/utils';
 import { useAppTranslation } from '../../hooks/useAppTranslation';
+import { useToastStore } from '../../store/useToastStore';
 
 interface WatchPartyChatProps {
   room: WatchPartyRoomData;
@@ -27,49 +28,107 @@ export const WatchPartyChat: React.FC<WatchPartyChatProps> = ({
   const [activeTab, setActiveTab] = useState<'chat' | 'participants'>('chat');
   const [attachTimestamp, setAttachTimestamp] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [sendError, setSendError] = useState('');
+  const [isSending, setIsSending] = useState(false);
+  const { addToast } = useToastStore();
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // Gerçek katılımcılar: oda sahibi + sen + odada mesaj yazmış kullanıcılar.
+  // Misafir uid Firestore kurallarıyla yazamaz; form en baştan kapalı tutulur.
+  const isGuest = !currentUser.uid || currentUser.uid.startsWith('guest-');
+
+  // Bilinen katılımcılar (presence/sessiz izleyici takibi YOK): oda sahibi +
+  // sen + bu odada mesaj yazmış kullanıcılar. Etiket bunu dürüstçe söyler.
   const participants = useMemo(() => {
     const map = new Map<string, { uid: string; name: string; isHost: boolean }>();
-    map.set(room.hostId, { uid: room.hostId, name: room.hostName, isHost: true });
-    map.set(currentUser.uid, { uid: currentUser.uid, name: currentUser.displayName || 'You', isHost: currentUser.uid === room.hostId });
+    map.set(room.hostId, { uid: room.hostId, name: room.hostName || t('watch_party_chat_room_host'), isHost: true });
+    map.set(currentUser.uid, { uid: currentUser.uid, name: currentUser.displayName || t('watch_party_you'), isHost: currentUser.uid === room.hostId });
     for (const m of messages) {
       if (!map.has(m.uid)) map.set(m.uid, { uid: m.uid, name: m.userName, isHost: m.uid === room.hostId });
     }
     return Array.from(map.values());
-  }, [room.hostId, room.hostName, currentUser.uid, currentUser.displayName, messages]);
+  }, [room.hostId, room.hostName, currentUser.uid, currentUser.displayName, messages, t]);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const reduceMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    messagesEndRef.current?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' });
   }, [messages]);
 
   const handleSend = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if (!inputText.trim()) return;
+    const text = inputText.trim();
+    if (!text || isGuest || isSending) return;
+
+    // Store sendMessage void döner ve hatayı kendi içinde yutar; başarı,
+    // mesajın listede gerçekten belirmesiyle doğrulanır (erken başarı yok).
+    // Başarıda iyimser mesaj + dinleyici mesajı aynı metni tek kez taşır;
+    // başarısızlıkta iyimser mesaj geri alınır, sayaç artmaz.
+    const countMatching = () =>
+      useWatchPartyStore.getState().messages.filter((m) => m.uid === currentUser.uid && m.text === text).length;
+    const beforeCount = countMatching();
 
     const timeToSend = attachTimestamp ? currentVideoTime : undefined;
-    await sendMessage(room.id, currentUser, inputText, timeToSend);
-    setInputText('');
-    setAttachTimestamp(false);
+    setIsSending(true);
+    setSendError('');
+    try {
+      await sendMessage(room.id, currentUser, text, timeToSend);
+    } catch {
+      setSendError(t('wp_chat_send_failed'));
+      setIsSending(false);
+      return;
+    }
+    setIsSending(false);
+
+    if (countMatching() > beforeCount) {
+      setInputText('');
+      setAttachTimestamp(false);
+    } else {
+      // Metin korunur; kullanıcı tekrar deneyebilir.
+      setSendError(t('wp_chat_send_failed'));
+    }
   };
 
-  const copyRoomLink = () => {
-    const url = window.location.href;
-    navigator.clipboard.writeText(url);
+  const copyRoomLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+    } catch {
+      addToast(t('wp_copy_link_failed'), 'error');
+      return;
+    }
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2000);
+  };
+
+  const handleTabKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    e.preventDefault();
+    const next =
+      activeTab === 'chat'
+        ? 'participants'
+        : 'chat';
+    setActiveTab(next);
+    window.requestAnimationFrame(() => {
+      document.getElementById(next === 'chat' ? 'wp-tab-chat' : 'wp-tab-participants')?.focus();
+    });
   };
 
   return (
     <div className="flex flex-col h-full bg-white border-4 border-black neo-shadow flex-1 min-h-[460px]">
       {/* Chat / Tab Header */}
       <div className="bg-neutral-900 border-b-4 border-black p-2 flex items-center justify-between text-white">
-        <div className="flex items-center gap-1.5">
+        <div role="tablist" aria-label={t('wp_chat_tabs_label')} onKeyDown={handleTabKeyDown} className="flex items-center gap-1.5">
           <button
+            type="button"
+            id="wp-tab-chat"
+            role="tab"
+            aria-selected={activeTab === 'chat'}
+            aria-controls="wp-panel-chat"
+            tabIndex={activeTab === 'chat' ? 0 : -1}
             onClick={() => setActiveTab('chat')}
             className={cn(
-              "px-3 py-1 text-xs font-black uppercase tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer",
+              "min-h-[44px] px-3 py-1 text-xs font-black uppercase tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer",
               activeTab === 'chat'
                 ? "bg-amber-400 text-black border-2 border-black neo-shadow"
                 : "text-neutral-300 hover:text-white"
@@ -80,9 +139,15 @@ export const WatchPartyChat: React.FC<WatchPartyChatProps> = ({
           </button>
 
           <button
+            type="button"
+            id="wp-tab-participants"
+            role="tab"
+            aria-selected={activeTab === 'participants'}
+            aria-controls="wp-panel-participants"
+            tabIndex={activeTab === 'participants' ? 0 : -1}
             onClick={() => setActiveTab('participants')}
             className={cn(
-              "px-3 py-1 text-xs font-black uppercase tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer",
+              "min-h-[44px] px-3 py-1 text-xs font-black uppercase tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer",
               activeTab === 'participants'
                 ? "bg-amber-400 text-black border-2 border-black neo-shadow"
                 : "text-neutral-300 hover:text-white"
@@ -95,8 +160,10 @@ export const WatchPartyChat: React.FC<WatchPartyChatProps> = ({
 
         {/* Share Room Button */}
         <button
+          type="button"
           onClick={copyRoomLink}
-          className="p-1.5 bg-neutral-800 hover:bg-neutral-700 text-neutral-300 hover:text-white border border-white/30 text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer"
+          aria-label={t('watch_party_chat_copy_link')}
+          className="flex min-h-[44px] min-w-[44px] items-center justify-center p-1.5 bg-neutral-800 hover:bg-neutral-700 text-neutral-300 hover:text-white border border-white/30 text-xs font-bold gap-1 transition-colors cursor-pointer"
           title={t('watch_party_chat_copy_link')}
         >
           {copiedLink ? <Check size={13} className="text-emerald-400" /> : <Share2 size={13} />}
@@ -108,9 +175,9 @@ export const WatchPartyChat: React.FC<WatchPartyChatProps> = ({
 
       {/* Content Area */}
       {activeTab === 'chat' ? (
-        <div className="flex flex-col flex-1 min-h-0 bg-neutral-50">
+        <div role="tabpanel" id="wp-panel-chat" aria-labelledby="wp-tab-chat" className="flex flex-col flex-1 min-h-0 bg-neutral-50">
           {/* Messages List */}
-          <div className="flex-1 overflow-y-auto p-3 space-y-2.5">
+          <div role="log" aria-live="polite" aria-relevant="additions" className="flex-1 overflow-y-auto p-3 space-y-2.5">
             {/* System welcome notice */}
             <div className="p-2.5 bg-amber-50 border-2 border-amber-300 text-amber-900 text-xs font-bold">
               <span className="font-black uppercase flex items-center gap-1 mb-0.5">
@@ -161,9 +228,11 @@ export const WatchPartyChat: React.FC<WatchPartyChatProps> = ({
                       {/* Video timestamp tag if present */}
                       {msg.videoTimestamp !== undefined && (
                         <button
+                          type="button"
                           onClick={() => onJumpToTime(msg.videoTimestamp!)}
+                          aria-label={t('wp_chat_jump_label', { time: formatVideoTime(msg.videoTimestamp) })}
                           className={cn(
-                            "inline-flex items-center gap-1 text-[9px] font-mono font-black px-1.5 py-0.5 border border-black mb-1 mr-1.5 cursor-pointer uppercase",
+                            "inline-flex min-h-[44px] items-center gap-1 text-[9px] font-mono font-black px-1.5 py-0.5 border border-black mb-1 mr-1.5 cursor-pointer uppercase",
                             isMe ? "bg-white text-black hover:bg-neutral-200" : "bg-neutral-900 text-amber-400 hover:bg-black"
                           )}
                           title={t('watch_party_chat_jump_to_time')}
@@ -188,8 +257,10 @@ export const WatchPartyChat: React.FC<WatchPartyChatProps> = ({
               <button
                 type="button"
                 onClick={() => setAttachTimestamp(!attachTimestamp)}
+                aria-pressed={attachTimestamp}
+                disabled={isGuest}
                 className={cn(
-                  "text-[10px] font-black uppercase px-2 py-0.5 border border-black flex items-center gap-1 cursor-pointer transition-colors",
+                  "min-h-[44px] text-[10px] font-black uppercase px-2 py-0.5 border border-black flex items-center gap-1 cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed",
                   attachTimestamp
                     ? "bg-rose-600 text-white shadow-[1px_1px_0px_0px_#000]"
                     : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"
@@ -208,50 +279,49 @@ export const WatchPartyChat: React.FC<WatchPartyChatProps> = ({
               <input
                 type="text"
                 value={inputText}
-                onChange={(e) => setInputText(e.target.value)}
+                onChange={(e) => { setInputText(e.target.value); if (sendError) setSendError(''); }}
                 placeholder={t('watch_party_chat_placeholder')}
+                aria-label={t('watch_party_chat_placeholder')}
+                aria-describedby={isGuest ? 'wp-guest-hint' : sendError ? 'wp-send-error' : undefined}
+                disabled={isGuest || isSending}
                 maxLength={300}
-                className="flex-1 px-3 py-2 border-2 border-black font-bold text-xs bg-neutral-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-400"
+                className="flex-1 min-h-[44px] px-3 py-2 border-2 border-black font-bold text-xs bg-neutral-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-400 disabled:opacity-60 disabled:cursor-not-allowed"
               />
               <button
                 type="submit"
-                disabled={!inputText.trim()}
-                className="px-3.5 py-2 bg-amber-400 hover:bg-amber-300 disabled:bg-neutral-300 text-black border-2 border-black font-black text-xs uppercase flex items-center justify-center transition-transform active:translate-y-0.5 cursor-pointer shadow-[2px_2px_0px_0px_#000]"
+                disabled={!inputText.trim() || isGuest || isSending}
+                aria-label={t('wp_chat_send_label')}
+                title={t('wp_chat_send_label')}
+                className="min-h-[44px] min-w-[44px] px-3.5 py-2 bg-amber-400 hover:bg-amber-300 disabled:bg-neutral-300 text-black border-2 border-black font-black text-xs uppercase flex items-center justify-center transition-transform active:translate-y-0.5 cursor-pointer shadow-[2px_2px_0px_0px_#000]"
               >
                 <Send size={14} />
               </button>
             </div>
+
+            {isGuest && (
+              <p id="wp-guest-hint" className="text-[11px] font-bold text-neutral-600">
+                {t('wp_chat_guest_cannot_write')}
+              </p>
+            )}
+            {sendError && (
+              <p id="wp-send-error" role="alert" className="text-[11px] font-black text-rose-700">
+                {sendError}
+              </p>
+            )}
           </form>
         </div>
       ) : (
         /* Participants Tab */
-        <div className="flex-1 p-3 bg-neutral-50 overflow-y-auto space-y-2">
-          <div className="text-xs font-black uppercase text-neutral-500 mb-2">
-            {t('watch_party_chat_present', { count: participants.length })}
+        <div role="tabpanel" id="wp-panel-participants" aria-labelledby="wp-tab-participants" className="flex-1 p-3 bg-neutral-50 overflow-y-auto space-y-2">
+          <div className="text-xs font-black uppercase text-neutral-500">
+            {t('wp_chat_participants_known_title', { count: participants.length })}
           </div>
+          <p className="text-[11px] font-bold text-neutral-500">
+            {t('wp_chat_participants_note')}
+          </p>
 
-          {/* Host Card */}
-          <div className="p-2.5 bg-amber-100 border-2 border-black flex items-center justify-between shadow-[2px_2px_0px_0px_#000]">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-full bg-amber-400 border border-black flex items-center justify-center font-black text-sm text-black">
-                {room.hostName.charAt(0)}
-              </div>
-              <div>
-                <div className="flex items-center gap-1.5">
-                  <span className="font-black text-xs text-black">{room.hostName}</span>
-                  <span className="bg-black text-amber-400 text-[9px] font-black px-1.5 py-0.2 flex items-center gap-0.5">
-                    <Crown size={9} /> {t('watch_party_chat_room_host')}
-                  </span>
-                </div>
-                <span className="text-[10px] text-neutral-600 font-bold">
-                  {t('watch_party_chat_manages_player')}
-                </span>
-              </div>
-            </div>
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-          </div>
-
-          {/* Gerçek katılımcılar (oda sahibi + sen + sohbet edenler) */}
+          {/* Bilinen katılımcılar: oda sahibi (listede ilk) + sen + bu odada yazanlar.
+              Host ayrıca listelenir; ayrı kartta yinelenmez. */}
           {participants.map((part) => {
             const isMe = part.uid === currentUser.uid;
             return (
@@ -264,7 +334,7 @@ export const WatchPartyChat: React.FC<WatchPartyChatProps> = ({
               >
                 <div className="flex items-center gap-2">
                   <div className="w-7 h-7 rounded-full bg-neutral-200 border border-black flex items-center justify-center font-bold text-xs">
-                    {part.name.charAt(0).toUpperCase()}
+                    {(part.name || '?').charAt(0).toUpperCase()}
                   </div>
                   <div>
                     <span className="font-bold text-xs text-black">

@@ -40,6 +40,10 @@ export const VideoPlayerDeck: React.FC<VideoPlayerDeckProps> = ({
   const [syncStatus, setSyncStatus] = useState<'synced' | 'syncing' | 'drift'>('synced');
   const [lastActionToast, setLastActionToast] = useState<string | null>(null);
   const [duration, setDuration] = useState(0);
+  // Oynatma durumu değişimlerini ekran okuyucuya duyuran canlı bölge metni.
+  const [playbackAnnouncement, setPlaybackAnnouncement] = useState('');
+  // Misafir uid Firestore kurallarıyla yazamaz; kontroller baştan kapanır.
+  const isGuest = !currentUser.uid || currentUser.uid.startsWith('guest-');
 
   const containerRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -188,6 +192,14 @@ export const VideoPlayerDeck: React.FC<VideoPlayerDeckProps> = ({
     sendReaction(room.id, currentUser, typeId);
   };
 
+  // İlk değer duyurulmaz; sonraki oynat/duraklat değişimleri canlı bölgede söylenir.
+  const prevIsPlayingRef = useRef(isPlaying);
+  useEffect(() => {
+    if (prevIsPlayingRef.current === isPlaying) return;
+    prevIsPlayingRef.current = isPlaying;
+    setPlaybackAnnouncement(isPlaying ? t('wp_player_now_playing') : t('wp_player_now_paused'));
+  }, [isPlaying, t]);
+
   const handleMuteToggle = () => {
     setIsMuted(prev => !prev);
   };
@@ -196,6 +208,41 @@ export const VideoPlayerDeck: React.FC<VideoPlayerDeckProps> = ({
     setVolume(value);
     if (isMuted && value > 0) setIsMuted(false);
   };
+
+  // Klavye kısayolları: Space/K oynat-duraklat, ←/→ ±10sn.
+  // Snake/Breakout deseni: odak bir buton/bağlantı/input üzerindeyse kısayol
+  // devreye girmez; kontrolün kendi tuş davranışı (örn. slider okları) korunur.
+  const playToggleRef = useRef(handlePlayToggle);
+  playToggleRef.current = handlePlayToggle;
+  const seekRef = useRef(handleSeek);
+  seekRef.current = handleSeek;
+  const localTimeRef = useRef(localTime);
+  localTimeRef.current = localTime;
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        target.closest('input, textarea, select, [contenteditable="true"]')
+      ) {
+        return;
+      }
+      if (target instanceof HTMLElement && target.closest('button, a[href]')) return;
+      if (event.key === ' ' || event.key === 'k' || event.key === 'K') {
+        event.preventDefault();
+        void playToggleRef.current();
+      } else if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        void seekRef.current(localTimeRef.current - 10);
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        void seekRef.current(localTimeRef.current + 10);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   return (
     <div ref={containerRef} className="flex flex-col bg-black border-4 border-black neo-shadow select-none relative">
@@ -224,7 +271,7 @@ export const VideoPlayerDeck: React.FC<VideoPlayerDeckProps> = ({
             onClick={handleForceSync}
             title={t('watch_party_player_force_sync')}
             className={cn(
-              "flex items-center gap-1 px-2 py-0.5 border border-white/40 transition-colors cursor-pointer",
+              "flex min-h-[44px] items-center gap-1 px-2 py-0.5 border border-white/40 transition-colors cursor-pointer",
               syncStatus === 'synced' ? "bg-emerald-950 text-emerald-400 border-emerald-500" : "bg-neutral-800 text-amber-300 border-amber-400"
             )}
           >
@@ -244,7 +291,7 @@ export const VideoPlayerDeck: React.FC<VideoPlayerDeckProps> = ({
           <iframe
             ref={iframeRef}
             src={embedSrc}
-            title={room.title}
+            title={room.title || room.animeTitle || 'YouTube'}
             onLoad={handleIframeLoad}
             className="w-full h-full border-0 pointer-events-auto"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
@@ -261,10 +308,12 @@ export const VideoPlayerDeck: React.FC<VideoPlayerDeckProps> = ({
 
         {/* Action Toast notification */}
         {lastActionToast && (
-          <div className="absolute top-4 left-1/2 -translate-x-1/2 bg-amber-400 text-black border-2 border-black font-black text-xs px-3 py-1.5 shadow-[3px_3px_0px_0px_#000] z-40 animate-in fade-in slide-in-from-top-2">
+          <div role="status" aria-live="polite" className="absolute top-4 left-1/2 -translate-x-1/2 bg-amber-400 text-black border-2 border-black font-black text-xs px-3 py-1.5 shadow-[3px_3px_0px_0px_#000] z-40 animate-in fade-in slide-in-from-top-2">
             {lastActionToast}
           </div>
         )}
+        {/* Oynatma durumu değişimleri ekran okuyucuya duyurulur */}
+        <span role="status" aria-live="polite" className="sr-only">{playbackAnnouncement}</span>
       </div>
 
       {/* Synced Control Bar */}
@@ -278,13 +327,14 @@ export const VideoPlayerDeck: React.FC<VideoPlayerDeckProps> = ({
             <input
               type="range"
               aria-label={t('watch_party_seek_label')}
+              aria-valuetext={formatVideoTime(localTime)}
               min="0"
               max={duration > 0 ? Math.floor(duration) : 0}
               value={duration > 0 ? Math.min(localTime, Math.floor(duration)) : 0}
               onChange={(e) => handleSeek(parseFloat(e.target.value))}
               disabled={!canControl || duration <= 0}
               className={cn(
-                "w-full h-2 accent-rose-600 bg-neutral-800 rounded-none border border-white/30 cursor-pointer",
+                "w-full min-h-[44px] h-2 accent-rose-600 bg-neutral-800 rounded-none border border-white/30 cursor-pointer",
                 (!canControl || duration <= 0) && "cursor-not-allowed opacity-75"
               )}
             />
@@ -301,7 +351,7 @@ export const VideoPlayerDeck: React.FC<VideoPlayerDeckProps> = ({
             <button
               onClick={handlePlayToggle}
               className={cn(
-                "px-3 py-1.5 font-black text-xs uppercase flex items-center gap-1.5 border-2 border-black transition-transform active:translate-y-0.5 cursor-pointer shadow-[2px_2px_0px_0px_#fff]",
+                "min-h-[44px] px-3 py-1.5 font-black text-xs uppercase flex items-center gap-1.5 border-2 border-black transition-transform active:translate-y-0.5 cursor-pointer shadow-[2px_2px_0px_0px_#fff]",
                 isPlaying ? "bg-rose-600 text-white hover:bg-rose-500" : "bg-amber-400 text-black hover:bg-amber-300"
               )}
             >
@@ -335,8 +385,9 @@ export const VideoPlayerDeck: React.FC<VideoPlayerDeckProps> = ({
             {isHost && (
               <button
                 onClick={() => toggleLock(room.id, !room.isLocked)}
+                aria-pressed={room.isLocked}
                 className={cn(
-                  "px-2 py-1 border text-[10px] font-black uppercase flex items-center gap-1 transition-colors cursor-pointer",
+                  "min-h-[44px] px-2 py-1 border text-[10px] font-black uppercase flex items-center gap-1 transition-colors cursor-pointer",
                   room.isLocked
                     ? "bg-rose-950 text-rose-300 border-rose-500"
                     : "bg-neutral-900 text-neutral-300 border-white/20 hover:border-white/50"
@@ -354,7 +405,7 @@ export const VideoPlayerDeck: React.FC<VideoPlayerDeckProps> = ({
             <button
               type="button"
               onClick={handleMuteToggle}
-              aria-label={t('als_volume')}
+              aria-label={t('wp_player_mute_toggle')}
               aria-pressed={isMuted}
               className="flex min-h-[44px] min-w-[44px] items-center justify-center text-neutral-400 hover:text-white transition-colors cursor-pointer"
             >
@@ -363,12 +414,13 @@ export const VideoPlayerDeck: React.FC<VideoPlayerDeckProps> = ({
             <input
               type="range"
               aria-label={t('als_volume')}
+              aria-valuetext={`${isMuted ? 0 : Math.round(volume * 100)}%`}
               min="0"
               max="1"
               step="0.05"
               value={isMuted ? 0 : volume}
               onChange={(e) => handleVolumeChange(parseFloat(e.target.value))}
-              className="w-16 accent-amber-400 h-1 bg-neutral-800 cursor-pointer hidden sm:inline-block"
+              className="w-16 min-h-[44px] accent-amber-400 h-1 bg-neutral-800 cursor-pointer hidden sm:inline-block"
             />
 
             {/* Fullscreen */}
@@ -388,17 +440,26 @@ export const VideoPlayerDeck: React.FC<VideoPlayerDeckProps> = ({
 
       {/* Floating Reactions Toolbar */}
       <div className="bg-neutral-900 border-t-2 border-white/20 p-2 px-3 flex items-center justify-between gap-2 overflow-x-auto">
-        <span className="text-[10px] font-black text-amber-400 uppercase tracking-wider shrink-0 flex items-center gap-1">
-          <Sparkles size={12} />
-          {t('watch_party_player_live_reaction')}
-        </span>
+        <div className="shrink-0">
+          <span className="text-[10px] font-black text-amber-400 uppercase tracking-wider flex items-center gap-1">
+            <Sparkles size={12} />
+            {t('watch_party_player_live_reaction')}
+          </span>
+          {isGuest && (
+            <span className="block text-[10px] font-bold text-neutral-400 normal-case mt-0.5 max-w-[180px]">
+              {t('wp_player_guest_reactions_off')}
+            </span>
+          )}
+        </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
           {REACTION_TYPES.map((type) => (
             <button
               key={type.id}
               onClick={() => handleReactionClick(type.id)}
-              className="flex min-h-[44px] items-center px-3 py-1 bg-black hover:bg-neutral-800 text-white border border-white/30 hover:border-white font-black text-xs transition-transform active:scale-90 cursor-pointer shadow-[1px_1px_0px_0px_#fff]"
+              disabled={isGuest}
+              aria-label={`${type.label} ${t('watch_party_player_reaction_throw')}`}
+              className="flex min-h-[44px] items-center px-3 py-1 bg-black hover:bg-neutral-800 text-white border border-white/30 hover:border-white font-black text-xs transition-transform active:scale-90 cursor-pointer shadow-[1px_1px_0px_0px_#fff] disabled:opacity-50 disabled:cursor-not-allowed"
               title={`${type.label} ${t('watch_party_player_reaction_throw')}`}
             >
               <span className="text-sm">{type.emoji}</span>

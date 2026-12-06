@@ -13,7 +13,8 @@
   currentTime: number; // in seconds
   updatedAt: string;
   createdAt: string;
-  participantCount: number;
+  /** Eski kayıtlarda kalabilir; yeni odalarda yazılmaz, UI'da gösterilmez. */
+  participantCount?: number;
   isLocked: boolean; // only host can seek/play
   isPrivate: boolean;
   roomCode: string;
@@ -56,10 +57,48 @@ export const REACTION_TYPES = [
 
 export function extractYouTubeId(url: string): string {
   if (!url) return '';
-  // Match youtube.com/watch?v=..., youtu.be/..., youtube.com/embed/...
-  const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
-  const match = url.match(regExp);
-  return (match && match[2].length === 11) ? match[2] : url.trim();
+  const trimmed = url.trim();
+  if (!trimmed) return '';
+
+  const isValidId = (value: string): boolean => /^[A-Za-z0-9_-]{11}$/.test(value);
+  if (isValidId(trimmed)) return trimmed;
+
+  // Host doğrulaması: youtube.com / youtu.be olmayan bir URL'deki `v=`
+  // parametresi geçerli sayılmaz. Önce URL olarak ayrıştır (şema yoksa ekle).
+  const candidate = /^[a-z][a-z\d+.-]*:\/\//i.test(trimmed) || trimmed.startsWith('//')
+    ? trimmed
+    : `https://${trimmed}`;
+  try {
+    const parsed = new URL(candidate);
+    const host = parsed.hostname.toLowerCase();
+    const isYouTubeHost =
+      host === 'youtube.com' || host.endsWith('.youtube.com') ||
+      host === 'youtu.be' ||
+      host === 'youtube-nocookie.com' || host.endsWith('.youtube-nocookie.com');
+    if (!isYouTubeHost) return '';
+
+    const fromQuery = parsed.searchParams.get('v');
+    if (fromQuery && isValidId(fromQuery)) return fromQuery;
+
+    const segments = parsed.pathname.split('/').filter(Boolean);
+    let idSegment: string | undefined;
+    if (host === 'youtu.be') {
+      idSegment = segments[0];
+    } else if (segments[0] === 'u') {
+      idSegment = segments[2];
+    } else if (segments[0] && ['embed', 'shorts', 'live', 'v'].includes(segments[0])) {
+      idSegment = segments[1];
+    }
+    return idSegment && isValidId(idSegment) ? idSegment : '';
+  } catch {
+    // URL olarak ayrıştırılamayan eski biçimler (örn. `/watch?v=...`) için
+    // miras desenine düş; yine de ID karakter kümesi zorunludur.
+  }
+
+  const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|shorts\/|watch\?v=|&v=)([^#&?]*).*/;
+  const match = trimmed.match(regExp);
+  const legacyId = match?.[2] ?? '';
+  return isValidId(legacyId) ? legacyId : '';
 }
 
 export function formatVideoTime(seconds: number): string {

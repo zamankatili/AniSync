@@ -14,6 +14,10 @@ import {
   setDoc,
   updateDoc,
   getDoc,
+  getDocs,
+  deleteDoc,
+  query,
+  where,
   serverTimestamp,
 } from 'firebase/firestore';
 
@@ -360,6 +364,232 @@ describe('siteVisits — kaba ülke kodu', () => {
       addDoc(collection(db, 'siteVisits'), { at: serverTimestamp(), country: 'TR', ip: '1.2.3.4' })
     );
     await assertFails(addDoc(collection(db, 'siteVisits'), { at: serverTimestamp(), country: 'XX' }));
+  });
+});
+
+describe('watchPartyRooms — create/senkron/kilit/özel oda', () => {
+  // İstemcinin createRoom payload'uyla bire bir aynı alan kümesi (19 alan).
+  const validRoom = (overrides: Record<string, unknown> = {}) => ({
+    title: 'Test Odası',
+    animeTitle: 'Test Anime',
+    animeImage: 'https://example.com/cover.jpg',
+    animeId: 0,
+    videoUrl: 'https://www.youtube.com/watch?v=4d_Jd2zY3jY',
+    youtubeId: '4d_Jd2zY3jY',
+    hostId: 'alice',
+    hostName: 'Alice',
+    hostAvatar: 'Alice',
+    isPlaying: false,
+    currentTime: 0,
+    updatedAt: new Date().toISOString(),
+    createdAt: new Date().toISOString(),
+    participantCount: 1,
+    isLocked: false,
+    isPrivate: false,
+    roomCode: 'ANM-123456',
+    category: 'fragman',
+    description: 'açıklama',
+    ...overrides,
+  });
+
+  const validMessage = (overrides: Record<string, unknown> = {}) => ({
+    roomId: 'room1',
+    uid: 'alice',
+    userName: 'Alice',
+    userAvatar: 'Alice',
+    text: 'selam köşe',
+    videoTimestamp: 42,
+    createdAt: serverTimestamp(),
+    isHost: true,
+    ...overrides,
+  });
+
+  const validReaction = (overrides: Record<string, unknown> = {}) => ({
+    id: 'react-1',
+    roomId: 'room1',
+    uid: 'alice',
+    userName: 'Alice',
+    emoji: '🔥',
+    label: 'SUGOI!',
+    color: '#f97316',
+    createdAt: Date.now(),
+    xOffset: 50,
+    serverTime: serverTimestamp(),
+    ...overrides,
+  });
+
+  it('istemci payload kümesiyle oda oluşturmayı kabul eder; isLocked=true da yazılabilir', async () => {
+    const db = aliceCtx().firestore();
+    await assertSucceeds(setDoc(doc(db, 'watchPartyRooms', 'room1'), validRoom()));
+    await assertSucceeds(
+      setDoc(doc(db, 'watchPartyRooms', 'room-locked'), validRoom({ roomCode: 'ANM-654321', isLocked: true }))
+    );
+  });
+
+  it('sahte hostId, isPrivate=true, istemci zaman damgası, fazla alan ve 200+ başlığı reddeder; participantCount serbesttir', async () => {
+    const db = aliceCtx().firestore();
+    await assertFails(setDoc(doc(db, 'watchPartyRooms', 'r-spoof'), validRoom({ hostId: 'bob' })));
+    // R2 (yumuşak geçiş): participantCount artık zorunlu değil; eski istemcilerin
+    // gönderdiği değer de 1'e eşit olmasa bile kabul edilir, yeni istemci yazmaz.
+    await assertSucceeds(setDoc(doc(db, 'watchPartyRooms', 'r-count'), validRoom({ participantCount: 5 })));
+    const withoutCount = validRoom({ roomCode: 'ANM-222222' }) as Record<string, unknown>;
+    delete withoutCount.participantCount;
+    await assertSucceeds(setDoc(doc(db, 'watchPartyRooms', 'r-nocount'), withoutCount));
+    // R1: liste sorgusu kaçağını kapatmak için özel oda oluşturulamaz.
+    await assertFails(setDoc(doc(db, 'watchPartyRooms', 'r-priv'), validRoom({ isPrivate: true })));
+    await assertFails(setDoc(doc(db, 'watchPartyRooms', 'r-ts'), validRoom({ createdAt: serverTimestamp() })));
+    await assertFails(setDoc(doc(db, 'watchPartyRooms', 'r-extra'), validRoom({ admin: true })));
+    await assertFails(setDoc(doc(db, 'watchPartyRooms', 'r-long'), validRoom({ title: 'x'.repeat(201) })));
+    await assertFails(
+      setDoc(doc(anonCtx().firestore(), 'watchPartyRooms', 'r-anon'), validRoom())
+    );
+  });
+
+  it('host her alanı güncelleyebilir; non-host yalnız senkron alanlarını değiştirebilir', async () => {
+    await seed('watchPartyRooms/room1', validRoom());
+    const aliceDb = aliceCtx().firestore();
+    await assertSucceeds(
+      updateDoc(doc(aliceDb, 'watchPartyRooms', 'room1'), { title: 'Yeni Başlık', isLocked: true })
+    );
+    await seed('watchPartyRooms/room1', validRoom());
+
+    const bobDb = bobCtx().firestore();
+    await assertSucceeds(
+      updateDoc(doc(bobDb, 'watchPartyRooms', 'room1'), {
+        isPlaying: true,
+        currentTime: 30,
+        updatedAt: new Date().toISOString(),
+      })
+    );
+    await assertFails(updateDoc(doc(bobDb, 'watchPartyRooms', 'room1'), { youtubeId: 'dQw4w9WgXcQ' }));
+    await assertFails(updateDoc(doc(bobDb, 'watchPartyRooms', 'room1'), { videoUrl: 'https://x' }));
+    await assertFails(updateDoc(doc(bobDb, 'watchPartyRooms', 'room1'), { title: 'Kurcalandı' }));
+    await assertFails(updateDoc(doc(bobDb, 'watchPartyRooms', 'room1'), { isLocked: true }));
+    await assertFails(updateDoc(doc(bobDb, 'watchPartyRooms', 'room1'), { participantCount: 2 }));
+    await assertFails(updateDoc(doc(bobDb, 'watchPartyRooms', 'room1'), { currentTime: 90_000 }));
+    await assertFails(updateDoc(doc(bobDb, 'watchPartyRooms', 'room1'), { currentTime: 12.5 }));
+  });
+
+  it('kilitliyken non-host senkron reddedilir, host senkronu kabul edilir', async () => {
+    await seed('watchPartyRooms/room1', validRoom({ isLocked: true }));
+    await assertFails(
+      updateDoc(doc(bobCtx().firestore(), 'watchPartyRooms', 'room1'), {
+        isPlaying: true,
+        currentTime: 10,
+        updatedAt: new Date().toISOString(),
+      })
+    );
+    await assertSucceeds(
+      updateDoc(doc(aliceCtx().firestore(), 'watchPartyRooms', 'room1'), {
+        isPlaying: true,
+        currentTime: 10,
+        updatedAt: new Date().toISOString(),
+      })
+    );
+  });
+
+  it('mesaj: geçerli ve videoTimestamp\'siz kabul; sahte uid, uzun metin, kötü timestamp reddi', async () => {
+    await seed('watchPartyRooms/room1', validRoom());
+    const aliceDb = aliceCtx().firestore();
+    await assertSucceeds(
+      setDoc(doc(aliceDb, 'watchPartyRooms', 'room1', 'messages', 'm1'), validMessage())
+    );
+    const withoutTs = validMessage() as Record<string, unknown>;
+    delete withoutTs.videoTimestamp;
+    await assertSucceeds(
+      setDoc(doc(aliceDb, 'watchPartyRooms', 'room1', 'messages', 'm2'), withoutTs)
+    );
+
+    const bobDb = bobCtx().firestore();
+    await assertFails(
+      setDoc(doc(bobDb, 'watchPartyRooms', 'room1', 'messages', 'm3'), validMessage())
+    );
+    await assertFails(
+      setDoc(doc(aliceDb, 'watchPartyRooms', 'room1', 'messages', 'm4'), validMessage({ text: 'x'.repeat(501) }))
+    );
+    await assertFails(
+      setDoc(doc(aliceDb, 'watchPartyRooms', 'room1', 'messages', 'm5'), validMessage({ videoTimestamp: -1 }))
+    );
+    await assertFails(
+      setDoc(doc(aliceDb, 'watchPartyRooms', 'room1', 'messages', 'm6'), validMessage({ videoTimestamp: 1.5 }))
+    );
+    await assertFails(
+      setDoc(doc(aliceDb, 'watchPartyRooms', 'room1', 'messages', 'm7'), validMessage({ extra: 1 }))
+    );
+    await assertFails(
+      setDoc(doc(aliceDb, 'watchPartyRooms', 'room1', 'messages', 'm8'), validMessage({ videoTimestamp: 86401 }))
+    );
+    await assertFails(
+      setDoc(doc(aliceDb, 'watchPartyRooms', 'room1', 'messages', 'm9'), validMessage({ createdAt: new Date() }))
+    );
+  });
+
+  it('reaksiyon: serverTime==request.time zorunlu; sahte uid reddedilir', async () => {
+    await seed('watchPartyRooms/room1', validRoom());
+    const aliceDb = aliceCtx().firestore();
+    await assertSucceeds(
+      setDoc(doc(aliceDb, 'watchPartyRooms', 'room1', 'reactions', 'r1'), validReaction())
+    );
+    await assertFails(
+      setDoc(doc(aliceDb, 'watchPartyRooms', 'room1', 'reactions', 'r2'), validReaction({ serverTime: new Date() }))
+    );
+    await assertFails(
+      setDoc(doc(bobCtx().firestore(), 'watchPartyRooms', 'room1', 'reactions', 'r3'), validReaction())
+    );
+  });
+
+  it('özel oda: host ve bootstrap admin okur; yabancı ve anonim okuyamaz (oda + mesaj)', async () => {
+    await seed('watchPartyRooms/room1', validRoom({ isPrivate: true }));
+    await seed('watchPartyRooms/room1/messages/m1', {
+      roomId: 'room1', uid: 'alice', userName: 'Alice', userAvatar: '', text: 'gizli',
+      createdAt: new Date(), isHost: true,
+    });
+
+    await assertSucceeds(getDoc(doc(aliceCtx().firestore(), 'watchPartyRooms', 'room1')));
+    await assertSucceeds(getDoc(doc(bootstrapAdminCtx().firestore(), 'watchPartyRooms', 'room1')));
+    await assertFails(getDoc(doc(bobCtx().firestore(), 'watchPartyRooms', 'room1')));
+    await assertFails(getDoc(doc(anonCtx().firestore(), 'watchPartyRooms', 'room1')));
+
+    await assertSucceeds(
+      getDoc(doc(aliceCtx().firestore(), 'watchPartyRooms', 'room1', 'messages', 'm1'))
+    );
+    await assertFails(
+      getDoc(doc(bobCtx().firestore(), 'watchPartyRooms', 'room1', 'messages', 'm1'))
+    );
+  });
+
+  it('oda kodu/liste sorgusu özel odayı sızdırıyor — GÜNCEL KURAL KAÇIĞI pinlenir', async () => {
+    // getDoc (tekil okuma) özel odada reddedilirken liste sorguları dokümanı
+    // döndürüyor. Bu test mevcut davranışı belgeler; kurallar düzeltilince
+    // (örn. isPrivate sorgu kısıtı zorunluluğu) bu test de güncellenmeli.
+    await seed('watchPartyRooms/room1', validRoom({ isPrivate: true }));
+    const bobDb = bobCtx().firestore();
+
+    const byCode = await getDocs(
+      query(collection(bobDb, 'watchPartyRooms'), where('roomCode', '==', 'ANM-123456'))
+    );
+    expect(byCode.size).toBe(1);
+
+    const lobby = await getDocs(collection(bobDb, 'watchPartyRooms'));
+    expect(lobby.size).toBe(1);
+  });
+
+  it('silme: mesajda yazar, odada host; başkası silemez', async () => {
+    await seed('watchPartyRooms/room1', validRoom());
+    await seed('watchPartyRooms/room1/messages/m1', {
+      roomId: 'room1', uid: 'alice', userName: 'Alice', userAvatar: '', text: 'selam',
+      createdAt: new Date(), isHost: true,
+    });
+
+    await assertFails(
+      deleteDoc(doc(bobCtx().firestore(), 'watchPartyRooms', 'room1', 'messages', 'm1'))
+    );
+    await assertSucceeds(
+      deleteDoc(doc(aliceCtx().firestore(), 'watchPartyRooms', 'room1', 'messages', 'm1'))
+    );
+
+    await assertFails(deleteDoc(doc(bobCtx().firestore(), 'watchPartyRooms', 'room1')));
+    await assertSucceeds(deleteDoc(doc(aliceCtx().firestore(), 'watchPartyRooms', 'room1')));
   });
 });
 

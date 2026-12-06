@@ -431,15 +431,19 @@ service cloud.firestore {
 
     // ─── İzleme partisi odaları ────────────────────────────────
     match /watchPartyRooms/{id} {
-      // `isPrivate` alanı UI'da açılmıyor; yine de gelecekte yanlışlıkla true
-      // yazılırsa oda yalnız host/admin tarafından okunabilir.
+      // `isPrivate` UI'da açılmıyor ve create'te false'a ZORLANIYOR (aşağıda):
+      // üyelik modeli olmadan liste sorguları özel dokümanları herkese
+      // döndürürdü (emülatörle doğrulandı). Alan yalnız geriye dönük
+      // koruma olarak read tarafında kalır.
       allow read: if resource.data.get('isPrivate', false) != true
         || isAdmin()
         || (isSignedIn() && resource.data.hostId == request.auth.uid);
       allow create: if canWrite()
         && request.resource.data.keys().hasOnly(['title', 'animeTitle', 'animeImage', 'animeId', 'videoUrl', 'youtubeId', 'hostId', 'hostName', 'hostAvatar', 'isPlaying', 'currentTime', 'updatedAt', 'createdAt', 'participantCount', 'isLocked', 'isPrivate', 'roomCode', 'category', 'description'])
         && request.resource.data.hostId == request.auth.uid
-        && request.resource.data.participantCount == 1
+        && request.resource.data.isPrivate == false
+        && request.resource.data.createdAt is string
+        && request.resource.data.updatedAt is string
         && request.resource.data.title is string && request.resource.data.title.size() <= 200
         && request.resource.data.animeTitle is string && request.resource.data.animeTitle.size() <= 200;
       // Oynatma senkronu: host/admin her alanı; diğer imzalı kullanıcılar yalnız
@@ -461,9 +465,10 @@ service cloud.firestore {
         allow create: if canWrite()
           && request.resource.data.keys().hasOnly(['roomId', 'uid', 'userName', 'userAvatar', 'text', 'videoTimestamp', 'createdAt', 'isHost'])
           && request.resource.data.uid == request.auth.uid
+          && request.resource.data.createdAt == request.time
           && request.resource.data.text is string && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 500
           && (!request.resource.data.keys().hasAny(['videoTimestamp'])
-              || (request.resource.data.videoTimestamp is int && request.resource.data.videoTimestamp >= 0));
+              || (request.resource.data.videoTimestamp is int && request.resource.data.videoTimestamp >= 0 && request.resource.data.videoTimestamp <= 86400));
         allow delete: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
       }
       match /reactions/{rid} {

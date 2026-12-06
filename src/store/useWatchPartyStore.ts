@@ -10,6 +10,38 @@ import {
   REACTION_TYPES, extractYouTubeId
 } from '../data/watchPartySeed';
 
+const ROOM_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+
+/**
+ * Oda kodu: ANM- + 6 karakter (31^6 ≈ 887M kombinasyon; eski 100-999 aralığı
+ * yalnız 900 olasılık veriyordu). Belirsiz karakterler (0/O/1/I/L) dışlandı.
+ * crypto.getRandomValues yoksa Math.random'a düşülür (güvenli bağlam dışı).
+ */
+function generateRoomCode(): string {
+  const length = 6;
+  let code = '';
+  const cryptoObj = globalThis.crypto;
+  if (cryptoObj && typeof cryptoObj.getRandomValues === 'function') {
+    // Modulo yanlılığı olmasın diye reddetme örneklemesi: 256 % 31 = 8 artık
+    // verdiği için 248 üstü baytlar atlanır.
+    const limit = 256 - (256 % ROOM_CODE_ALPHABET.length);
+    while (code.length < length) {
+      const bytes = new Uint8Array(16);
+      cryptoObj.getRandomValues(bytes);
+      for (const byte of bytes) {
+        if (byte >= limit) continue;
+        code += ROOM_CODE_ALPHABET[byte % ROOM_CODE_ALPHABET.length];
+        if (code.length === length) break;
+      }
+    }
+  } else {
+    while (code.length < length) {
+      code += ROOM_CODE_ALPHABET[Math.floor(Math.random() * ROOM_CODE_ALPHABET.length)];
+    }
+  }
+  return `ANM-${code}`;
+}
+
 interface WatchPartyState {
   rooms: WatchPartyRoomData[];
   activeRoom: WatchPartyRoomData | null;
@@ -31,6 +63,13 @@ interface WatchPartyState {
   sendMessage: (roomId: string, user: { uid: string; displayName?: string | null; photoURL?: string | null }, text: string, currentVideoTime?: number) => Promise<void>;
   sendReaction: (roomId: string, user: { uid: string; displayName?: string | null }, reactionId: string) => Promise<void>;
   syncWithHost: (hostTime: number) => void;
+}
+
+/** Kural (non-host senkron): currentTime int ve 0..86400 aralığında olmalı. */
+function clampSyncTime(value: number): number {
+  const floored = Math.floor(value);
+  if (!Number.isFinite(floored)) return 0;
+  return Math.max(0, Math.min(86400, floored));
 }
 
 export const useWatchPartyStore = create<WatchPartyState>((set, get) => ({
@@ -57,7 +96,11 @@ export const useWatchPartyStore = create<WatchPartyState>((set, get) => ({
 
       const firestoreRooms: WatchPartyRoomData[] = [];
       snapshot.forEach((d) => {
-        firestoreRooms.push({ id: d.id, ...d.data() } as WatchPartyRoomData);
+        const room = { id: d.id, ...d.data() } as WatchPartyRoomData;
+        // Savunma katmanı: kurallar create'te isPrivate=false zorluyor; yine de
+        // özel işaretli (eski/hatalı) kayıtlar lobide herkese listelenmez.
+        if (room.isPrivate === true) return;
+        firestoreRooms.push(room);
       });
 
       set({ rooms: firestoreRooms, isLoading: false, roomsError: false });
@@ -136,10 +179,11 @@ export const useWatchPartyStore = create<WatchPartyState>((set, get) => ({
       throw new Error('LOGIN_REQUIRED');
     }
     const youtubeId = extractYouTubeId(roomData.videoUrl || '');
-    const randomCode = 'ANM-' + Math.floor(100 + Math.random() * 900);
+    const randomCode = generateRoomCode();
     const newRoom: Omit<WatchPartyRoomData, 'id'> = {
-      title: roomData.title || 'Anime Birlikte İzleme Odası',
-      animeTitle: roomData.animeTitle || 'Seçili Anime',
+      // Kural: title/animeTitle <= 200 karakter; payload burada garanti edilir.
+      title: (roomData.title || 'Anime Birlikte İzleme Odası').slice(0, 200),
+      animeTitle: (roomData.animeTitle || 'Seçili Anime').slice(0, 200),
       animeImage: roomData.animeImage || FALLBACK_ANIME_COVER,
       animeId: roomData.animeId ?? 0,
       videoUrl: roomData.videoUrl || 'https://www.youtube.com/watch?v=4d_Jd2zY3jY',
@@ -151,8 +195,10 @@ export const useWatchPartyStore = create<WatchPartyState>((set, get) => ({
       currentTime: 0,
       updatedAt: new Date().toISOString(),
       createdAt: new Date().toISOString(),
-      participantCount: 1,
-      isLocked: false,
+      // participantCount yazılmaz: alan hep 1 kalıyordu (bayat sayaç); kurallar
+      // artık zorunlu tutmuyor, eski istemcilerin alanı hâlâ kabul edilir.
+      // Modal'daki kilit seçeneği önceden yok sayılıyordu (hep false yazılıyordu).
+      isLocked: roomData.isLocked || false,
       isPrivate: roomData.isPrivate || false,
       roomCode: randomCode,
       category: roomData.category || 'fragman',
@@ -174,11 +220,13 @@ export const useWatchPartyStore = create<WatchPartyState>((set, get) => ({
     const roomRef = doc(db, 'watchPartyRooms', roomId);
     const updateData = {
       isPlaying,
-      currentTime: Math.floor(currentTime),
+      currentTime: clampSyncTime(currentTime),
       updatedAt: new Date().toISOString()
     };
 
-    // Optimistic update
+    // Optimistic update; yazım reddedilirse geri al (örn. kilitli oda) —
+    // yoksa yerel oynatıcı sunucudan kopuk "senkron" sanılır.
+    const prevRoom = get().activeRoom?.id === roomId ? get().activeRoom : null;
     set((state) => {
       if (state.activeRoom && state.activeRoom.id === roomId) {
         return { activeRoom: { ...state.activeRoom, ...updateData } };
@@ -189,17 +237,19 @@ export const useWatchPartyStore = create<WatchPartyState>((set, get) => ({
     try {
       await updateDoc(roomRef, updateData);
     } catch (err) {
-      console.warn('Firestore togglePlay error (handled optimistically):', err);
+      if (prevRoom) set({ activeRoom: prevRoom });
+      console.warn('Firestore togglePlay error:', err);
     }
   },
 
   seekTo: async (roomId: string, newTime: number) => {
     const roomRef = doc(db, 'watchPartyRooms', roomId);
     const updateData = {
-      currentTime: Math.floor(newTime),
+      currentTime: clampSyncTime(newTime),
       updatedAt: new Date().toISOString()
     };
 
+    const prevRoom = get().activeRoom?.id === roomId ? get().activeRoom : null;
     set((state) => {
       if (state.activeRoom && state.activeRoom.id === roomId) {
         return { activeRoom: { ...state.activeRoom, ...updateData } };
@@ -210,12 +260,14 @@ export const useWatchPartyStore = create<WatchPartyState>((set, get) => ({
     try {
       await updateDoc(roomRef, updateData);
     } catch (err) {
-      console.warn('Firestore seek error (handled optimistically):', err);
+      if (prevRoom) set({ activeRoom: prevRoom });
+      console.warn('Firestore seek error:', err);
     }
   },
 
   toggleLock: async (roomId: string, isLocked: boolean) => {
     const roomRef = doc(db, 'watchPartyRooms', roomId);
+    const prevRoom = get().activeRoom?.id === roomId ? get().activeRoom : null;
     set((state) => {
       if (state.activeRoom && state.activeRoom.id === roomId) {
         return { activeRoom: { ...state.activeRoom, isLocked } };
@@ -225,6 +277,7 @@ export const useWatchPartyStore = create<WatchPartyState>((set, get) => ({
     try {
       await updateDoc(roomRef, { isLocked });
     } catch (err) {
+      if (prevRoom) set({ activeRoom: prevRoom });
       console.warn('Firestore toggleLock error:', err);
     }
   },
@@ -241,7 +294,9 @@ export const useWatchPartyStore = create<WatchPartyState>((set, get) => ({
       userAvatar: user.photoURL || user.displayName || 'Otaku',
       text: text.trim(),
       // Firestore SDK `undefined` alanı reddeder; alan yoksa hiç gönderme.
-      ...(currentVideoTime != null ? { videoTimestamp: Math.floor(currentVideoTime) } : {}),
+      ...(currentVideoTime != null
+        ? { videoTimestamp: Math.min(86400, Math.max(0, Math.floor(currentVideoTime))) }
+        : {}),
       createdAt: new Date().toISOString(),
       isHost: get().activeRoom?.hostId === user.uid
     };
