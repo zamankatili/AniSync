@@ -99,13 +99,26 @@ export const TodayAiringWidget: React.FC = () => {
       </div>
 
       <div className="space-y-3">
+        {todayAnime.length === 0 && (
+          <p className="text-[10px] font-black uppercase tracking-widest text-neutral-500 border border-white/15 bg-neutral-950 px-3 py-4 text-center">
+            {t('airing_empty_title')}
+          </p>
+        )}
         {todayAnime.map(anime => {
           const isSet = isReminderSet(anime.mal_id);
 
           return (
-            <div 
+            <div
               key={anime.id}
+              tabIndex={0}
+              aria-label={anime.title_english || anime.title}
               onClick={() => goToAnime(anime)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  goToAnime(anime);
+                }
+              }}
               className={cn(
                 "flex items-center gap-3 p-2 bg-neutral-900 border transition-colors cursor-pointer group",
                 isSet ? "border-amber-400 bg-neutral-950" : "border-white/20 hover:border-amber-400"
@@ -133,9 +146,12 @@ export const TodayAiringWidget: React.FC = () => {
 
               {/* Quick Reminder Bell Button */}
               <button
+                type="button"
                 onClick={(e) => handleToggleReminder(e, anime)}
+                aria-label={isSet ? t('reminder_set_title') : t('reminder_set_hint')}
+                aria-pressed={isSet}
                 className={cn(
-                  "p-2 border transition-all shrink-0 cursor-pointer",
+                  "flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center border transition-all cursor-pointer",
                   isSet
                     ? "bg-amber-400 text-black border-black hover:bg-rose-600 hover:text-white"
                     : "bg-black text-white border-white/20 hover:border-amber-400 hover:text-amber-400"

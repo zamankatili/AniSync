@@ -5,6 +5,7 @@ import { db, auth } from '../firebase';
 import { doc, setDoc, deleteDoc, getDocs, collection } from 'firebase/firestore';
 import i18n from '../i18n';
 import { playReminderChime } from '../lib/gentleAudio';
+import { useModalStore } from './useModalStore';
 
 const tr = (key: string, options?: Record<string, unknown>): string =>
   String(i18n.t(key, options));
@@ -91,10 +92,12 @@ export const useReminderStore = create<ReminderState>((set, get) => {
 
     openScheduleModal: (tab = 'schedule') => {
       set({ isScheduleModalOpen: true, modalInitialTab: tab });
+      useModalStore.getState().open('airingSchedule');
     },
 
     closeScheduleModal: () => {
       set({ isScheduleModalOpen: false });
+      useModalStore.getState().close('airingSchedule');
     },
 
     initReminders: async () => {

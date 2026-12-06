@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Trophy, Plus, Star, Heart, Flame, LayoutList, Calendar, TrendingUp, Compass, Clapperboard, BookOpen } from 'lucide-react';
 import { useAnimeData } from '../hooks/useAnimeData';
+import { useInViewOnce } from '../hooks/useInViewOnce';
 import { db } from '../firebase';
 import { collection, query, orderBy, limit, getDocs, updateDoc, doc, arrayUnion, arrayRemove, increment } from 'firebase/firestore';
 import { CustomList, Anime } from '../types';
@@ -19,33 +20,31 @@ import { animeDetailPath } from '../lib/mediaLinks';
 import type { UnifiedMedia } from '../types/unified';
 
 const MiniAnimeList = ({ title, icon: Icon, spec, path }: { title: string; icon: any; spec: AniListListSpec; path: string }) => {
-  const { fetchAnimeList } = useAnimeData();
   const { t } = useAppTranslation();
   const [data, setData] = useState<Anime[] | null>(null);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
+  const { ref: rootRef, inView } = useInViewOnce<HTMLDivElement>();
 
   const loadData = async () => {
     setLoading(true);
     try {
-      // AniList birincil: aynı anda 8 kart Jikan'ın 3 istek/sn sınırını aşıyordu.
+      // AniList birincil ve tek kaynak: boşsa kart dürüstçe boş kalır,
+      // 8 kart birden Jikan'a düşüp kuyruğu kilitlemesin.
       const media = await fetchAniListList(spec).catch(() => []);
-      if (media.length > 0) {
-        setData(media.map((item) => toLegacyAnime(item)));
-        return;
-      }
-      setData(await fetchAnimeList(path));
+      setData(media.map((item) => toLegacyAnime(item)));
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    loadData();
-  }, [path]);
+    if (inView) loadData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [path, inView]);
 
   return (
-    <div className="space-y-4">
+    <div ref={rootRef} className="space-y-4">
       <div className="flex items-center gap-3 border-b-4 border-black pb-2">
         <Icon size={24} className="text-white" strokeWidth={2.5} />
         <h2 className="text-xl font-black text-white uppercase tracking-tighter">{title}</h2>
@@ -107,6 +106,7 @@ const MiniMangaList = ({ title, icon: Icon, kind }: { title: string; icon: any; 
   const [data, setData] = useState<UnifiedMedia[] | null>(null);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
+  const { ref: rootRef, inView } = useInViewOnce<HTMLDivElement>();
 
   const loadData = () => {
     setLoading(true);
@@ -117,11 +117,12 @@ const MiniMangaList = ({ title, icon: Icon, kind }: { title: string; icon: any; 
   };
 
   useEffect(() => {
-    loadData();
-  }, [kind]);
+    if (inView) loadData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kind, inView]);
 
   return (
-    <div className="space-y-4">
+    <div ref={rootRef} className="space-y-4">
       <div className="flex items-center gap-3 border-b-4 border-black pb-2">
         <Icon size={24} className="text-white" strokeWidth={2.5} />
         <h2 className="text-xl font-black text-white uppercase tracking-tighter">{title}</h2>

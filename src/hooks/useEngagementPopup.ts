@@ -15,6 +15,7 @@ import {
   type EngagementPopupPayload,
   type EngagementStorage,
 } from '../lib/engagementPopup';
+import { useModalStore } from '../store/useModalStore';
 
 const CHECK_INTERVAL_MS = 15_000;
 
@@ -71,7 +72,7 @@ export function useEngagementPopup() {
       scheduleNext();
       return;
     }
-    if (hasBlockingModal(document)) {
+    if (useModalStore.getState().stack.length > 0 || hasBlockingModal(document)) {
       scheduleNext();
       return;
     }

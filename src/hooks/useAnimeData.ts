@@ -195,8 +195,8 @@ export const useAnimeData = (): UseAnimeResult => {
     setLoading(true);
     setError(null);
     try {
-      const seasonal = await fetchSeasonalTrendingAnime(12);
-      const items = seasonal.items.map((item) => toLegacyAnime(item));
+      const seasonal = await fetchSeasonalTrendingAnime(24);
+      const items = seasonal.items.slice(0, 12).map((item) => toLegacyAnime(item));
       if (items.length > 0) {
         setData(items);
         setError(null);

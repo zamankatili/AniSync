@@ -80,7 +80,7 @@ export const FeedPost: React.FC<FeedPostProps> = ({ post, index }) => {
     <motion.div 
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: index * 0.05 }}
+      transition={{ delay: Math.min(index, 8) * 0.05 }}
       className="bg-black p-5 border-2 border-white/20 neo-shadow mb-6 hover:border-white transition-all group/post"
     >
       <div className="flex gap-4">

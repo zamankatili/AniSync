@@ -16,6 +16,8 @@ import { AnimeErrorCard } from '../components/AnimeErrorCard';
 import { MultiMediaHub } from '../components/MultiMediaHub';
 import { DonghuaShelf } from '../components/DonghuaShelf';
 import { localizeGenre } from '../lib/genreNames';
+import { LazyMount } from '../components/LazyMount';
+import { useInViewOnce } from '../hooks/useInViewOnce';
 
 const GENRES = [
   { id: 1, name: 'Action', emoji: '⚔️' },
@@ -58,11 +60,14 @@ export const Discover = () => {
     fetchTop();
   }, [fetchTop]);
 
-  // Varsayılan bölge Japonya: ilk açılışta JP kataloğunu yükle.
+  // Varsayılan bölge Japonya: fetch'i bölge bölümü görünür olunca başlat.
+  const { ref: regionSectionRef, inView: regionInView } = useInViewOnce<HTMLElement>('200px');
   useEffect(() => {
-    selectRegion('JP');
+    if (regionInView && regionState === 'loading' && regionItems.length === 0) {
+      selectRegion('JP');
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [regionInView]);
 
   /**
    * Bölge seçimi — o bölgenin popüler yapımları AniList `countryOfOrigin`
@@ -403,7 +408,7 @@ export const Discover = () => {
       </section>
 
       {/* Bölgesel Keşif — Çin (donghua) dahil menşe ülke filtresi */}
-      <section>
+      <section ref={regionSectionRef}>
         <div className="flex items-start justify-between mb-8 pb-4 border-b-4 border-white/20 gap-4 flex-wrap">
           <div>
             <h2 className="text-3xl font-black text-white uppercase tracking-tighter flex items-center gap-4 flex-wrap">
@@ -496,22 +501,30 @@ export const Discover = () => {
 
       {/* NEW FEATURE: Similar Anime Recommendation Engine */}
       <section>
-        <SimilarAnimeFinder />
+        <LazyMount>
+          <SimilarAnimeFinder />
+        </LazyMount>
       </section>
 
       {/* Recharts Genre Data Visualization Section */}
       <section>
-        <GenreTrendingVisualization />
+        <LazyMount>
+          <GenreTrendingVisualization />
+        </LazyMount>
       </section>
 
       {/* Multi-Media (Manga, Novel, Games) & Waifu/Husbando Character Shrine */}
       <section>
-        <MultiMediaHub />
+        <LazyMount>
+          <MultiMediaHub />
+        </LazyMount>
       </section>
 
       {/* Community Social Feed Section */}
       <section className="pt-4">
-        <SocialFeedSection />
+        <LazyMount>
+          <SocialFeedSection />
+        </LazyMount>
       </section>
     </div>
   );

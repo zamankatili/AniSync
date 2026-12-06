@@ -31,6 +31,7 @@ import { computeOtakuLevel } from '../lib/otakuLevel';
 import { useXpStore, selectActiveSnapshot } from '../store/useXpStore';
 import { localizeLevelTitle } from '../lib/badgeLocalization';
 import { useQuizStore } from '../store/useQuizStore';
+import { useModalStore } from '../store/useModalStore';
 import {
   canAnonSend,
   recordAnonSend,
@@ -137,7 +138,7 @@ export const GlobalChat = () => {
   // Topluluk odaları + bekleyen istek sayısı — yalnız panel/tam sayfa açıkken.
   useEffect(() => {
     if (!isOpen) return;
-    const roomsQuery = query(collection(db, 'chatRooms'), orderBy('createdAt', 'desc'), limit(40));
+    const roomsQuery = query(collection(db, 'chatRooms'), orderBy('createdAt', 'desc'), limit(100));
     const unsubscribeRooms = onSnapshot(
       roomsQuery,
       (snap) => {
@@ -158,23 +159,32 @@ export const GlobalChat = () => {
       },
     );
 
-    const requestsQuery = query(
-      collection(db, 'roomRequests'),
-      where('status', '==', 'pending'),
-      orderBy('createdAt', 'desc'),
-      limit(60),
-    );
-    const unsubscribeRequests = onSnapshot(
-      requestsQuery,
-      (snap) => setPendingRoomCount(snap.size),
-      (err) => console.warn('roomRequests count listener error', err),
-    );
-
     return () => {
       unsubscribeRooms();
-      unsubscribeRequests();
     };
   }, [isOpen, retryNonce]);
+
+  // Bekleyen oda istekleri sayısı: listener yerine agregasyon (60 sn'de bir).
+  useEffect(() => {
+    if (!isOpen) return;
+    let alive = true;
+    const loadCount = async () => {
+      try {
+        const snap = await getCountFromServer(
+          query(collection(db, 'roomRequests'), where('status', '==', 'pending'))
+        );
+        if (alive) setPendingRoomCount(snap.data().count);
+      } catch (err) {
+        console.warn('roomRequests count error', err);
+      }
+    };
+    void loadCount();
+    const id = window.setInterval(() => void loadCount(), 60_000);
+    return () => {
+      alive = false;
+      window.clearInterval(id);
+    };
+  }, [isOpen, retryNonce, queueOpen]);
 
   // Admin/moderatör rolü (bootstrap e-posta ile de tanınır).
   // Rol çözümü asenkron; senkron setState ile gereksiz ara render yapılmaz.
@@ -206,13 +216,14 @@ export const GlobalChat = () => {
   }, [currentUser]);
 
   // Misafir mesajları yalnız bu cihazda; Firestore'a yazılmaz.
+  // Giriş yapmışken yüklenmez: eski misafir mesajları "benim" gibi görünmesin.
   const anonLocalMessages = useMemo(
     () => {
       // anonLoadKey yalnızca yeniden okuma tetikleyicisidir.
       void anonLoadKey;
-      return loadAnonMessages(activeRoomId);
+      return currentUser ? [] : loadAnonMessages(activeRoomId);
     },
-    [activeRoomId, anonLoadKey],
+    [activeRoomId, anonLoadKey, currentUser],
   );
 
   const allMessages = useMemo(() => {
@@ -313,7 +324,7 @@ export const GlobalChat = () => {
       setChatError(false);
       const rows: ChatMessage[] = [];
       snapshot.forEach((docSnap) => {
-        const data = docSnap.data() as Record<string, unknown>;
+        const data = docSnap.data({ serverTimestamps: 'estimate' }) as Record<string, unknown>;
         const msgRoom = typeof data.roomId === 'string' ? data.roomId : 'genel';
         if (msgRoom !== activeRoomId) return;
         rows.push({
@@ -332,7 +343,7 @@ export const GlobalChat = () => {
     };
 
     const runFallback = () => {
-      const fallbackQuery = query(chatRef, orderBy('createdAt', 'desc'), limit(50));
+      const fallbackQuery = query(chatRef, orderBy('createdAt', 'desc'), limit(searchOpen ? 200 : 50));
       unsubscribe = onSnapshot(
         fallbackQuery,
         applySnapshot,
@@ -349,7 +360,8 @@ export const GlobalChat = () => {
         chatRef,
         where('roomId', '==', activeRoomId),
         orderBy('createdAt', 'desc'),
-        limit(50),
+        // Arama açıkken pencereyi genişlet (son 200 mesajda ara).
+        limit(searchOpen ? 200 : 50),
       );
       unsubscribe = onSnapshot(
         roomQuery,
@@ -368,7 +380,7 @@ export const GlobalChat = () => {
       alive = false;
       unsubscribe?.();
     };
-  }, [isOpen, activeRoomId, retryNonce]);
+  }, [isOpen, activeRoomId, retryNonce, searchOpen]);
 
   // Oda listesi için son 200 mesaj: okunmamış sayısı + son mesaj önizlemesi.
   // Kapalıyken de dinlenir: FAB rozeti güncel kalsın.
@@ -379,7 +391,7 @@ export const GlobalChat = () => {
       (snapshot) => {
         const rows: ChatMessage[] = [];
         snapshot.forEach((docSnap) => {
-          const data = docSnap.data() as Record<string, unknown>;
+          const data = docSnap.data({ serverTimestamps: 'estimate' }) as Record<string, unknown>;
           rows.push({
             ...(data as unknown as ChatMessage),
             id: docSnap.id,
@@ -395,29 +407,25 @@ export const GlobalChat = () => {
       },
     );
     return () => unsubscribe();
-  }, [isOpen, retryNonce]);
+  }, [retryNonce]);
 
-  // RSVP — yalnız etkinlik bandı görünürken.
+  // RSVP — etkinlik bandı görünürken canlı dinle (sayı + kendi durumu tek kaynaktan).
   useEffect(() => {
     if (!eventVisible || !isOpen) return;
-    let alive = true;
-    (async () => {
-      try {
-        const countSnap = await getCountFromServer(collection(db, 'chatEventRsvps'));
-        if (alive) setEventAttendees(countSnap.data().count);
-        if (currentUser) {
-          const mine = await getDoc(doc(db, 'chatEventRsvps', currentUser.uid));
-          if (alive) setEventJoined(mine.exists());
-        }
-      } catch (err) {
-        console.warn('RSVP load error:', err);
-        if (alive) setEventAttendees(0);
+    const myUid = currentUser?.uid ?? null;
+    const unsubscribe = onSnapshot(
+      collection(db, 'chatEventRsvps'),
+      (snap) => {
+        setEventAttendees(snap.size);
+        if (myUid) setEventJoined(snap.docs.some((d) => d.id === myUid));
+      },
+      (err) => {
+        console.warn('RSVP listener error:', err);
+        setEventAttendees(null);
       }
-    })();
-    return () => {
-      alive = false;
-    };
-  }, [eventVisible, isOpen, currentUser]);
+    );
+    return () => unsubscribe();
+  }, [eventVisible, isOpen, currentUser?.uid]);
 
   const handleToggleEvent = async () => {
     if (!eventVisible || rsvpBusy) return;
@@ -431,12 +439,10 @@ export const GlobalChat = () => {
       if (eventJoined) {
         await deleteDoc(mineRef);
         setEventJoined(false);
-        setEventAttendees((count) => (typeof count === 'number' ? Math.max(0, count - 1) : count));
         addToast(t('chat_event_left'), 'info');
       } else {
         await setDoc(mineRef, { uid: currentUser.uid, createdAt: new Date().toISOString() });
         setEventJoined(true);
-        setEventAttendees((count) => (typeof count === 'number' ? count + 1 : count));
         addToast(t('chat_event_joined'), 'success');
       }
     } catch (err) {
@@ -458,6 +464,7 @@ export const GlobalChat = () => {
     setDraft(readChatDraft(activeRoomId));
     setLoading(true);
     setIsOpen(true);
+    useModalStore.getState().open('globalChat');
     setFocusSignal((signal) => signal + 1);
   };
 
@@ -465,6 +472,7 @@ export const GlobalChat = () => {
     setIsOpen(false);
     setFullScreen(false);
     setRoomPickerOpen(false);
+    useModalStore.getState().close('globalChat');
     window.setTimeout(() => fabTriggerRef.current?.focus(), 0);
   };
 

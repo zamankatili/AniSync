@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { BookOpen, Compass, Sparkles, Users, X, ChevronRight, ChevronLeft, ArrowUpRight } from 'lucide-react';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 import { useHowItWorksStore } from '../store/useHowItWorksStore';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 
 type Step = {
   icon: React.ComponentType<{ size?: number; strokeWidth?: number }>;
@@ -59,37 +60,11 @@ export const HowItWorksModal: React.FC = () => {
   const closeRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
 
+  useDialogA11y(dialogRef, { active: isOpen, onClose: close });
+
   useEffect(() => {
-    if (!isOpen) {
-      setStep(0);
-      return;
-    }
-    closeRef.current?.focus();
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        close();
-        return;
-      }
-      if (e.key === 'Tab' && dialogRef.current) {
-        const focusable = dialogRef.current.querySelectorAll<HTMLElement>(
-          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
-        );
-        if (focusable.length === 0) return;
-        const first = focusable[0];
-        const last = focusable[focusable.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        }
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, close]);
+    if (!isOpen) setStep(0);
+  }, [isOpen]);
 
   const current = STEPS[step];
   const Icon = current.icon;
@@ -114,13 +89,14 @@ export const HowItWorksModal: React.FC = () => {
           />
           <motion.div
             ref={dialogRef}
+            tabIndex={-1}
             initial={{ opacity: 0, scale: 0.96, y: 16 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 16 }}
             role="dialog"
             aria-modal="true"
             aria-labelledby="how-it-works-title"
-            className="relative w-full max-w-xl max-h-[90dvh] overflow-y-auto bg-white text-black border-4 border-black neo-shadow"
+            className="relative w-full max-w-xl max-h-[90dvh] overflow-y-auto bg-white text-black border-4 border-black neo-shadow outline-none"
           >
             <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b-4 border-black bg-black px-4 py-3 text-white">
               <p className="text-[10px] font-black uppercase tracking-[0.35em] text-amber-400">{t('how_it_works_badge')}</p>

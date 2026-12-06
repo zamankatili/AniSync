@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, LogIn, Mail, Lock } from 'lucide-react';
 import { useAppStore } from '../context/AppStore';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 import { authMethods } from '../lib/authMethods';
 import { authErrorMessage, isAuthCancellation } from '../lib/authErrors';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -48,6 +49,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
 
   const isLoading = pendingMethod !== null;
   const emailEnabled = authMethods.emailPassword;
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialogA11y(panelRef, { active: isOpen, onClose });
 
   useEffect(() => {
     if (!isOpen) {
@@ -55,15 +58,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
       setMessage(null);
       setPassword('');
       setPendingMethod(null);
-      return;
     }
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   const handleGoogleLogin = async () => {
     if (isLoading) return;
@@ -166,6 +162,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
             className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-start sm:items-center justify-center p-4 overflow-y-auto"
           >
             <motion.div
+              ref={panelRef}
+              tabIndex={-1}
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
@@ -173,13 +171,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
               role="dialog"
               aria-modal="true"
               aria-labelledby="auth-modal-title"
-              className="bg-white border-4 border-black w-full max-w-md neo-shadow relative my-4 sm:my-8 max-h-[calc(100vh-2rem)] overflow-y-auto"
+              className="bg-white border-4 border-black w-full max-w-md neo-shadow relative my-4 sm:my-8 max-h-[calc(100vh-2rem)] overflow-y-auto outline-none"
             >
               <button
                 type="button"
                 onClick={onClose}
                 aria-label={t('close_label')}
-                className="absolute top-4 right-4 text-black hover:text-rose-500 transition-colors p-1 z-10"
+                className="absolute top-4 right-4 flex min-h-[44px] min-w-[44px] items-center justify-center text-black hover:text-rose-500 transition-colors z-10"
               >
                 <X size={24} strokeWidth={3} />
               </button>

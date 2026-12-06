@@ -32,6 +32,8 @@ import { OnlineNow } from '../components/OnlineNow';
 import { MultiMediaHub } from '../components/MultiMediaHub';
 import { useWeeklyChallengeStore } from '../store/useWeeklyChallengeStore';
 import { useAppTranslation } from '../hooks/useAppTranslation';
+import { useIsLargeScreen } from '../lib/useMediaQuery';
+import { LazyMount } from '../components/LazyMount';
 
 /** Sekme sırası — klavye (ok tuşları) gezinmesi ve roving tabindex bunu kullanır. */
 const HOME_TAB_IDS = ['feed', 'activity', 'multimedia', 'memes', 'news'] as const;
@@ -39,6 +41,7 @@ type HomeTabId = (typeof HOME_TAB_IDS)[number];
 
 export const Home = () => {
   const { t } = useAppTranslation();
+  const isLargeScreen = useIsLargeScreen();
   const navigate = useNavigate();
   const { addForumPost, userProfile, currentUser, activePoll } = useAppStore();
   const { addToast } = useToastStore();
@@ -300,7 +303,7 @@ export const Home = () => {
           </button>
         </div>
 
-        <OnlineNow variant="compact" className="lg:hidden mb-6" />
+        {!isLargeScreen && <OnlineNow variant="compact" className="mb-6" />}
 
         <div
           role="tabpanel"
@@ -352,7 +355,7 @@ export const Home = () => {
             <CommunityPulse />
 
             {/* Compact Recent Activity Feed showing community list additions */}
-            <RecentActivityFeed compact={true} />
+            <RecentActivityFeed compact={true} maxItems={3} />
 
             {/* Günün Önerisi — popup tetikleyicisi */}
             {picksState === 'ready' && todayPick && (
@@ -385,8 +388,10 @@ export const Home = () => {
             {/* Zevke göre öneri, küratör seçkisi ve rastgele keşif */}
             <UnifiedRecommendationHub />
 
-            {/* Aynı türleri seçen herkese açık profiller */}
-            <TasteMatchSection />
+            {/* Aynı türleri seçen herkese açık profiller — fetch'i görünür olunca */}
+            <LazyMount>
+              <TasteMatchSection />
+            </LazyMount>
 
           </motion.div>
         ) : activeTab === 'activity' ? (
@@ -457,7 +462,7 @@ export const Home = () => {
           </button>
         </div>
 
-        <OnlineNow />
+        {isLargeScreen && <OnlineNow />}
 
         {/* Daily Poll Widget */}
         {activePoll ? (
@@ -558,7 +563,7 @@ export const Home = () => {
         </div>
 
         {/* Today's Airing Anime Widget */}
-        <TodayAiringWidget />
+        {isLargeScreen && <TodayAiringWidget />}
 
         {/* Weekly 50-Challenge Loop Widget */}
         <div className="bg-black p-5 border-4 border-rose-600 neo-shadow-white relative overflow-hidden group">

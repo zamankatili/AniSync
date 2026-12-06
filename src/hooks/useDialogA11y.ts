@@ -1,12 +1,12 @@
 import { useEffect, useRef, type RefObject } from 'react';
 
 /**
- * Modal/dialog davranışı sözleşmesi (Wave C):
- * - Esc ile kapatma (varsa onClose)
- * - Tab odağını dialog içinde tutma (focus trap)
+ * Modal/dialog davranışı sözleşmesi:
+ * - Esc ile kapatma (varsa onClose) — yalnız stack'in en üst dialog'u yanıt verir
+ * - Tab odağını dialog içinde tutma (focus trap; odak dışarıdaysa içeri çeker)
  * - Açılışta ilk odaklanabilir öğeye odaklanma
  * - Kapanışta odağı açan öğeye geri verme
- * - Body scroll kilidi
+ * - Body scroll kilidi (ref-count'lu; üst üste modallarda kilit erken açılmaz)
  *
  * Kullanım: panel öğesine `ref` + `role="dialog" aria-modal="true"` verin,
  * `active` olarak dialogun açık olma durumunu geçirin. Hook bileşen içinde
@@ -15,6 +15,26 @@ import { useEffect, useRef, type RefObject } from 'react';
  * Z-index sözleşmesi: sayfa modalları z-50, tam ekran sayfalar (KÖŞE)
  * z-[70], kritik/üst katmanlar (arama, toast) z-[100]+ kullanır.
  */
+
+const dialogStack: object[] = [];
+let scrollLockCount = 0;
+let previousBodyOverflow = '';
+
+function acquireScrollLock(): void {
+  if (scrollLockCount === 0) {
+    previousBodyOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+  }
+  scrollLockCount += 1;
+}
+
+function releaseScrollLock(): void {
+  scrollLockCount = Math.max(0, scrollLockCount - 1);
+  if (scrollLockCount === 0) {
+    document.body.style.overflow = previousBodyOverflow;
+  }
+}
+
 export function useDialogA11y(
   ref: RefObject<HTMLElement | null>,
   options: { active?: boolean; onClose?: () => void } = {}
@@ -22,23 +42,28 @@ export function useDialogA11y(
   const { active = true, onClose } = options;
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+  const instanceRef = useRef<object | null>(null);
+  if (instanceRef.current === null) {
+    instanceRef.current = {};
+  }
 
   useEffect(() => {
     if (!active) return;
     const el = ref.current;
     if (!el) return;
+    const token = instanceRef.current as object;
+    dialogStack.push(token);
 
     const previouslyFocused =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    acquireScrollLock();
 
     const focusable = (): HTMLElement[] =>
       Array.from(
         el.querySelectorAll<HTMLElement>(
           'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
         )
-      ).filter((node) => node.offsetParent !== null || node === document.activeElement);
+      ).filter((node) => node.getClientRects().length > 0 || node === document.activeElement);
 
     const raf = window.requestAnimationFrame(() => {
       const first = focusable()[0];
@@ -46,6 +71,8 @@ export function useDialogA11y(
     });
 
     const onKeyDown = (event: KeyboardEvent) => {
+      // Yalnız en üstteki dialog Esc/Tab'a yanıt verir.
+      if (dialogStack[dialogStack.length - 1] !== token) return;
       if (event.key === 'Escape') {
         event.preventDefault();
         onCloseRef.current?.();
@@ -60,10 +87,14 @@ export function useDialogA11y(
       }
       const first = items[0];
       const last = items[items.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
+      const activeEl = document.activeElement;
+      if (!(activeEl instanceof Node) || !el.contains(activeEl)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      } else if (event.shiftKey && activeEl === first) {
         event.preventDefault();
         last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
+      } else if (!event.shiftKey && activeEl === last) {
         event.preventDefault();
         first.focus();
       }
@@ -73,7 +104,9 @@ export function useDialogA11y(
     return () => {
       window.cancelAnimationFrame(raf);
       window.removeEventListener('keydown', onKeyDown, true);
-      document.body.style.overflow = previousOverflow;
+      const idx = dialogStack.indexOf(token);
+      if (idx >= 0) dialogStack.splice(idx, 1);
+      releaseScrollLock();
       previouslyFocused?.focus?.();
     };
   }, [active, ref]);

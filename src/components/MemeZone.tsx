@@ -79,10 +79,12 @@ export const MemeZone = () => {
            <h2 className="text-2xl font-black text-white uppercase tracking-tighter">{t('home_tab_memes')}</h2>
            <p className="text-sm font-bold text-neutral-400 uppercase tracking-widest mt-1">{t('meme_subtitle')}</p>
          </div>
-         <button 
-           onClick={fetchMemes} 
+         <button
+           type="button"
+           onClick={fetchMemes}
            disabled={loading}
-           className="bg-cyan-500 text-white border-2 border-white p-2 hover:bg-white hover:text-black transition-colors disabled:opacity-50 relative group"
+           aria-label={t('refresh')}
+           className="flex min-h-[44px] min-w-[44px] items-center justify-center bg-cyan-500 text-white border-2 border-white hover:bg-white hover:text-black transition-colors disabled:opacity-50 relative group shrink-0"
          >
            <RefreshCw size={20} strokeWidth={3} className={loading ? "animate-spin" : ""} />
            <span className="absolute top-full right-0 mt-2 bg-black border-2 border-white text-white text-[10px] uppercase font-black px-2 py-1 opacity-0 group-hover:opacity-100 whitespace-nowrap pointer-events-none">{t('refresh')}</span>
@@ -111,7 +113,7 @@ export const MemeZone = () => {
             <motion.div 
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: idx * 0.05 }}
+              transition={{ delay: Math.min(idx, 8) * 0.05 }}
               key={meme.id} 
               className="break-inside-avoid bg-black border-4 border-white neo-shadow overflow-hidden group relative"
             >
@@ -127,7 +129,7 @@ export const MemeZone = () => {
                 referrerPolicy="no-referrer" 
                 onError={handleImageError} decoding="async" />
               
-              <div className="absolute opacity-0 group-hover:opacity-100 inset-0 bg-black/60 transition-opacity flex flex-col items-center justify-center p-4 gap-4 backdrop-blur-sm">
+              <div className="absolute inset-0 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:static [@media(hover:none)]:opacity-100 [@media(hover:none)]:bg-black [@media(hover:none)]:py-3 bg-black/60 transition-opacity flex flex-col items-center justify-center p-4 gap-4 backdrop-blur-sm">
                  <button 
                    onClick={() => handleShareToFeed(meme)}
                    className="w-full max-w-[200px] flex items-center justify-center gap-2 bg-rose-600 text-white font-black uppercase tracking-widest py-3 border-2 border-white hover:bg-white hover:text-rose-600 transition-colors neo-shadow"

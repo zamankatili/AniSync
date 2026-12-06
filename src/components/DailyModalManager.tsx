@@ -8,6 +8,7 @@ import { DailyChallengeModal } from './DailyChallengeModal';
 import { TasteProfileSurveyModal } from './TasteProfileSurveyModal';
 import { useLocation } from 'react-router-dom';
 import { useHowItWorksStore } from '../store/useHowItWorksStore';
+import { useModalStore, type ModalId } from '../store/useModalStore';
 
 /**
  * Günlük Modal Orkestratörü — günde 1 kez, sayfaya yerleştikten ~4 saniye sonra
@@ -18,6 +19,8 @@ import { useHowItWorksStore } from '../store/useHowItWorksStore';
  * localStorage'da `anisync_daily_modal_shown_YYYY-MM-DD` anahtarı yazılır;
  * manuel butonlarla istendiğinde her zaman açılabilir. Admin sayfasında açmaz.
  */
+const BLOCKED_PREFIXES = ['/admin', '/anime-life-sim', '/music-quiz', '/arcade', '/onboarding'];
+
 export const DailyModalManager = () => {
   const { activePoll, currentUser, authLoading, userProfile } = useAppStore();
   const { getDayProgress, selectDay } = useWeeklyChallengeStore();
@@ -26,20 +29,43 @@ export const DailyModalManager = () => {
   const howItWorksSeen = useHowItWorksStore((s) => s.hasSeen);
 
   const [which, setWhich] = useState<'none' | 'poll' | 'challenge' | 'taste'>('none');
+  const [shownKey, setShownKey] = useState<string | null>(null);
+  const modalStackLength = useModalStore((s) => s.stack.length);
+  const pendingDaily = useModalStore((s) => s.pendingDaily);
+
+  const modalIdFor = (w: 'poll' | 'challenge' | 'taste'): ModalId =>
+    w === 'poll' ? 'dailyPoll' : w === 'challenge' ? 'dailyChallenge' : 'taste';
+
+  const openDaily = (w: 'poll' | 'challenge' | 'taste', key: string) => {
+    setShownKey(key);
+    setWhich(w);
+    useModalStore.getState().open(modalIdFor(w));
+  };
+
+  const handleCloseCurrent = () => {
+    if (shownKey) markShown(shownKey);
+    if (which !== 'none') useModalStore.getState().close(modalIdFor(which));
+    setWhich('none');
+    setShownKey(null);
+  };
+
+  const isBlockedNow = (): boolean => {
+    const how = useHowItWorksStore.getState();
+    if (how.isOpen || !how.hasSeen) return true;
+    if (useModalStore.getState().stack.length > 0) return true;
+    if (document.querySelector('[role="dialog"]')) return true;
+    return BLOCKED_PREFIXES.some((prefix) => window.location.pathname.startsWith(prefix));
+  };
 
   useEffect(() => {
     if (authLoading) return;
     // İlk ziyaret rehberi açıkken veya henüz görülmediyse günlük modalları sıraya alma
     if (howItWorksOpen || !howItWorksSeen) return;
+    // Başka modal açıkken de sıraya al (pendingDaily kapanınca açılır)
+    if (modalStackLength > 0) return;
     // Yönetim ve tam-ekran oyun ekranlarını rahatsız etme
     const path = location.pathname;
-    if (
-      path.startsWith('/admin') ||
-      path.startsWith('/anime-life-sim') ||
-      path.startsWith('/music-quiz') ||
-      path.startsWith('/arcade') ||
-      path.startsWith('/onboarding')
-    ) {
+    if (BLOCKED_PREFIXES.some((prefix) => path.startsWith(prefix))) {
       return;
     }
 
@@ -50,17 +76,23 @@ export const DailyModalManager = () => {
     const decide = async () => {
       // 1) Günün Anketi
       if (activePoll && !(await hasVotedPoll(activePoll.id, currentUser?.uid))) {
-        markShown(dailyKey);
-        setWhich('poll');
+        if (isBlockedNow()) {
+          useModalStore.getState().setPendingDaily('dailyPoll');
+          return;
+        }
+        openDaily('poll', dailyKey);
         return;
       }
       // 2) Günün Meydan Okuması (bugünkü gün tamamlanmadıysa)
       const todayIdx = getTodayIndex();
       const progress = getDayProgress(todayIdx);
       if (!progress.isFullyDone) {
+        if (isBlockedNow()) {
+          useModalStore.getState().setPendingDaily('dailyChallenge');
+          return;
+        }
         selectDay(todayIdx); // modal bugün açılsın (persisted seçimden bağımsız)
-        markShown(dailyKey);
-        setWhich('challenge');
+        openDaily('challenge', dailyKey);
         return;
       }
       // 3) Otaku DNA (gerçek bir zevk profili yoksa). Hesaplı kullanıcıda
@@ -69,8 +101,11 @@ export const DailyModalManager = () => {
         (userProfile.favoriteGenres?.length ?? 0) >= 2 ||
         !!localStorage.getItem('anisync_user_taste_dna');
       if (!hasTasteProfile) {
-        markShown(dailyKey);
-        setWhich('taste');
+        if (isBlockedNow()) {
+          useModalStore.getState().setPendingDaily('taste');
+          return;
+        }
+        openDaily('taste', dailyKey);
       }
     };
 
@@ -78,16 +113,43 @@ export const DailyModalManager = () => {
     const timer = window.setTimeout(() => void decide(), 4500);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activePoll, currentUser, authLoading, location.pathname, userProfile.favoriteGenres?.length, howItWorksOpen, howItWorksSeen]);
+  }, [activePoll, currentUser, authLoading, location.pathname, userProfile.favoriteGenres?.length, howItWorksOpen, howItWorksSeen, modalStackLength]);
+
+  // Sıraya alınan günlük modal: başka modal kalmayınca aç.
+  useEffect(() => {
+    if (!pendingDaily || which !== 'none' || authLoading) return;
+    if (howItWorksOpen || !howItWorksSeen) return;
+    if (BLOCKED_PREFIXES.some((prefix) => location.pathname.startsWith(prefix))) return;
+
+    const tryOpen = (): boolean => {
+      if (useModalStore.getState().stack.length > 0) return false;
+      if (document.querySelector('[role="dialog"]')) return false;
+      const id = pendingDaily;
+      useModalStore.getState().setPendingDaily(null);
+      openDaily(
+        id === 'dailyPoll' ? 'poll' : id === 'dailyChallenge' ? 'challenge' : 'taste',
+        `anisync_daily_modal_shown_${getLocalDateKey()}`
+      );
+      return true;
+    };
+
+    if (tryOpen()) return;
+    const interval = window.setInterval(() => {
+      if (tryOpen()) window.clearInterval(interval);
+    }, 1000);
+    return () => window.clearInterval(interval);
+    // openDaily bileşen gövdesinde tanımlı; davranış state'e bağlı.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingDaily, which, authLoading, howItWorksOpen, howItWorksSeen, location.pathname]);
 
   if (which === 'poll') {
-    return <DailyPollModal isOpen={true} onClose={() => setWhich('none')} />;
+    return <DailyPollModal isOpen={true} onClose={handleCloseCurrent} />;
   }
   if (which === 'challenge') {
-    return <DailyChallengeModal isOpen={true} onClose={() => setWhich('none')} />;
+    return <DailyChallengeModal isOpen={true} onClose={handleCloseCurrent} />;
   }
   if (which === 'taste') {
-    return <TasteProfileSurveyModal isOpen={true} onClose={() => setWhich('none')} />;
+    return <TasteProfileSurveyModal isOpen={true} onClose={handleCloseCurrent} />;
   }
   return null;
 };

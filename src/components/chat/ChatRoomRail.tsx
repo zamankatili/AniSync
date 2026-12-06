@@ -160,9 +160,9 @@ export const ChatRoomRail: React.FC<ChatRoomRailProps> = ({
   const pinnedSet = new Set(pinnedRoomIds);
   const vibeRoomIds = new Set(['uykusuzlar-kulubu', 'gece-kuslari', 'sabahci-kahvesi']);
   const pinnedRooms = rooms.filter((room) => pinnedSet.has(room.id));
-  const official = rooms.filter((room) => room.isOfficial && !vibeRoomIds.has(room.id));
-  const vibeRooms = rooms.filter((room) => room.isOfficial && vibeRoomIds.has(room.id));
-  const community = rooms.filter((room) => !room.isOfficial);
+  const official = rooms.filter((room) => room.isOfficial && !vibeRoomIds.has(room.id) && !pinnedSet.has(room.id));
+  const vibeRooms = rooms.filter((room) => room.isOfficial && vibeRoomIds.has(room.id) && !pinnedSet.has(room.id));
+  const community = rooms.filter((room) => !room.isOfficial && !pinnedSet.has(room.id));
 
   const select = (roomId: string) => {
     onSelect(roomId);

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Flag, X, Loader2 } from 'lucide-react';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 import { useToastStore } from '../store/useToastStore';
@@ -6,6 +6,7 @@ import { useAppStore } from '../context/AppStore';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../firebase';
 import { cn } from '../lib/utils';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 
 export interface ReportTarget {
   /** Firestore yolu (örn. `recentActivities/abc123` veya `animeComments/xyz`) */
@@ -34,6 +35,8 @@ export const ReportButton: React.FC<Props> = ({ target, className, compact }) =>
   const [busy, setBusy] = useState(false);
   const { addToast } = useToastStore();
   const { currentUser } = useAppStore();
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialogA11y(panelRef, { active: open, onClose: () => setOpen(false) });
 
   useEffect(() => {
     if (!open) { setReason('spam'); setNote(''); }
@@ -104,16 +107,19 @@ export const ReportButton: React.FC<Props> = ({ target, className, compact }) =>
       </button>
       {open && (
         <div className="fixed inset-0 z-[120] bg-black/80 flex items-center justify-center p-4" role="dialog" aria-modal="true" onClick={() => setOpen(false)}>
-          <div className="max-w-sm w-full bg-neutral-950 border-2 border-white p-5 space-y-4" onClick={(e) => e.stopPropagation()}>
+          <div ref={panelRef} tabIndex={-1} className="max-w-sm w-full bg-neutral-950 border-2 border-white p-5 space-y-4 outline-none" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-black uppercase text-white">{t('report_title', { defaultValue: 'Şikayet et' })}</h3>
-              <button onClick={() => setOpen(false)} className="p-1 text-neutral-400 hover:text-white" aria-label={t('close')}><X size={16} /></button>
+              <button type="button" onClick={() => setOpen(false)} className="flex min-h-[44px] min-w-[44px] items-center justify-center text-neutral-400 hover:text-white" aria-label={t('close')}><X size={16} /></button>
             </div>
             {target.targetLabel && <p className="text-[11px] text-neutral-500 font-mono break-all">{target.targetLabel}</p>}
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t('report')}>
               {REASON_KEYS.map((r) => (
                 <button
                   key={r}
+                  type="button"
+                  role="radio"
+                  aria-checked={reason === r}
                   onClick={() => setReason(r)}
                   className={cn(
                     'p-2 border-2 text-[10px] font-black uppercase text-left transition-colors',
@@ -126,6 +132,7 @@ export const ReportButton: React.FC<Props> = ({ target, className, compact }) =>
             </div>
             <textarea
               value={note}
+              aria-label={t('report_note_placeholder', { defaultValue: 'Açıklama (isteğe bağlı)…' })}
               maxLength={500}
               onChange={(e) => setNote(e.target.value)}
               placeholder={t('report_note_placeholder', { defaultValue: 'Açıklama (isteğe bağlı)…' })}

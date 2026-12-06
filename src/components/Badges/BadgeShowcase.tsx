@@ -354,10 +354,11 @@ export const BadgeShowcase: React.FC<BadgeShowcaseProps> = ({
 
               {/* Actions */}
               <div className="w-full flex items-center gap-2 pt-2">
-                {isOwnProfile && selectedBadgeModal.isUnlocked && (
+                {isOwnProfile && onSelectFeaturedBadge && selectedBadgeModal.isUnlocked && (
                   <button
+                    type="button"
                     onClick={() => handleSelectFeatured(selectedBadgeModal.badge)}
-                    className="flex-1 py-2 bg-amber-400 hover:bg-amber-300 text-black border-2 border-black font-black text-xs uppercase flex items-center justify-center gap-1.5 cursor-pointer shadow-[2px_2px_0px_0px_#000]"
+                    className="flex-1 min-h-[44px] py-2 bg-amber-400 hover:bg-amber-300 text-black border-2 border-black font-black text-xs uppercase flex items-center justify-center gap-1.5 cursor-pointer shadow-[2px_2px_0px_0px_#000]"
                   >
                     <Star size={14} />
                     <span>{t('choose_profile_badge')}</span>

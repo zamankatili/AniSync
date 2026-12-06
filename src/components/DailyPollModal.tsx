@@ -1,6 +1,6 @@
 import React, { useRef, useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, CheckCircle2, TrendingUp, Sparkles, MessageCircle } from 'lucide-react';
+import { X, CheckCircle2, TrendingUp, Sparkles } from 'lucide-react';
 import { useToastStore } from '../store/useToastStore';
 import { useAppStore } from '../context/AppStore';
 import { getSafeImageUrl, cn, handleImageError } from '../lib/utils';
@@ -344,18 +344,12 @@ export const DailyPollModal: React.FC<DailyPollModalProps> = ({ isOpen, onClose 
                         <CheckCircle2 size={20} className="text-black shrink-0" strokeWidth={3} /> {t('poll_results_saved')}
                       </p>
                       
-                      <div className="flex flex-col sm:flex-row gap-3">
-                        <button 
+                      <div className="flex flex-col gap-3">
+                        <button
                           onClick={suggestPoll}
                           className="flex-1 bg-white hover:bg-black hover:text-white text-black font-black py-3 border-4 border-black flex items-center justify-center gap-3 transition-colors text-xs sm:text-sm uppercase tracking-widest neo-shadow hover:translate-x-[4px] hover:translate-y-[4px] hover:shadow-none"
                         >
                           <Sparkles size={20} strokeWidth={2.5} /> {t('poll_suggest_title')}
-                        </button>
-                        <button 
-                          onClick={() => addToast(t('poll_comment_wip'), 'info')}
-                          className="flex-1 bg-black hover:bg-rose-500 text-white font-black py-3 border-4 border-black flex items-center justify-center gap-3 transition-colors text-xs sm:text-sm uppercase tracking-widest neo-shadow-white hover:translate-x-[4px] hover:translate-y-[4px] hover:shadow-none"
-                        >
-                          <MessageCircle size={20} strokeWidth={2.5} /> {t('poll_comment')}
                         </button>
                       </div>
                     </motion.div>

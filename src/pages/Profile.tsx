@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, lazy, Suspense } from 'react';
 import { useAppStore } from '../context/AppStore';
 import { useToastStore } from '../store/useToastStore';
 import { Settings, Play, CheckCircle, Heart, Clock, BarChart3, Navigation as NavigationIcon, ChevronRight, LogOut, PieChart as PieChartIcon, Grid3X3, FileUp, Compass, Download, Trash2 } from 'lucide-react';
@@ -7,8 +7,15 @@ import { cn, getSafeImageUrl } from '../lib/utils';
 import { resolveAvatar } from '../lib/avatar';
 import { animeDetailPath } from '../lib/mediaLinks';
 import { AnimeCard } from '../components/AnimeCard';
-import { MonthlyActivityChart } from '../components/MonthlyActivityChart';
-import { ProfileAnalyticsDashboard } from '../components/ProfileAnalyticsDashboard';
+import { LazyMount } from '../components/LazyMount';
+import { useMediaQuery } from '../lib/useMediaQuery';
+
+const ProfileAnalyticsDashboardLazy = lazy(() =>
+  import('../components/ProfileAnalyticsDashboard').then((m) => ({ default: m.ProfileAnalyticsDashboard }))
+);
+const MonthlyActivityChartLazy = lazy(() =>
+  import('../components/MonthlyActivityChart').then((m) => ({ default: m.MonthlyActivityChart }))
+);
 import { EditProfileModal } from '../components/EditProfileModal';
 import { ReportButton } from '../components/ReportButton';
 import { ImportExportModal } from '../components/ImportExportModal';
@@ -22,6 +29,7 @@ import { useAppTranslation } from '../hooks/useAppTranslation';
 import { OtakuRankBadges } from '../components/OtakuRankBadges';
 import { XpLeaderboard } from '../components/XpLeaderboard';
 import { calculateKarma, getLevelForKarma, BADGES } from '../data/badgeData';
+import { localizeBadgeTitle, localizeLevelTitle } from '../lib/badgeLocalization';
 import { useQuizStore } from '../store/useQuizStore';
 
 export const Profile = () => {
@@ -38,6 +46,7 @@ export const Profile = () => {
   const [targetWatchlist, setTargetWatchlist] = useState<WatchlistItem[]>([]);
   const [loadingProfile, setLoadingProfile] = useState(false);
   const [deleteRequestPending, setDeleteRequestPending] = useState(false);
+  const isNarrowScreen = useMediaQuery('(max-width: 639px)');
 
   const { arcadeHighScore, dailyStreak } = useQuizStore();
   const [featuredBadgeId, setFeaturedBadgeId] = useState<string>(() => {
@@ -212,7 +221,7 @@ export const Profile = () => {
                   <h1 className="text-3xl md:text-5xl font-black text-black uppercase tracking-tighter">{userProfile.name}</h1>
                   <span className="bg-amber-400 text-black border-2 border-black font-black text-[11px] px-2 py-0.5 uppercase tracking-wider flex items-center gap-1 shadow-[2px_2px_0px_0px_#000]">
                     <span>{levelInfo.currentLevel.badge}</span>
-                    <span>LVL {levelInfo.currentLevel.level} • {levelInfo.currentLevel.title}</span>
+                    <span>LVL {levelInfo.currentLevel.level} • {localizeLevelTitle(levelInfo.currentLevel.level, levelInfo.currentLevel.title)}</span>
                   </span>
                   {featuredBadge && (
                     <span 
@@ -220,11 +229,11 @@ export const Profile = () => {
                       style={{ backgroundColor: featuredBadge.color }}
                     >
                       <span>{featuredBadge.icon}</span>
-                      <span>{featuredBadge.titleTr}</span>
+                      <span>{localizeBadgeTitle(featuredBadge.id, featuredBadge.titleTr)}</span>
                     </span>
                   )}
                 </div>
-                <p className="text-black/70 font-bold mt-2 uppercase tracking-widest text-xs md:text-sm">@{userProfile.handle} {isOwnProfile && currentUser && `• ${currentUser.email}`} • {t('joined_label')} {userProfile.joinYear || 2026}</p>
+                <p className="text-black/70 font-bold mt-2 uppercase tracking-widest text-xs md:text-sm">@{userProfile.handle} {isOwnProfile && currentUser && `• ${currentUser.email}`}{userProfile.joinYear ? ` • ${t('joined_label')} ${userProfile.joinYear}` : ''}</p>
               </div>
               <div className="flex flex-wrap items-center gap-3">
                 {isOwnProfile && (
@@ -332,7 +341,11 @@ export const Profile = () => {
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.15 }}
       >
-        <ProfileAnalyticsDashboard watchlist={watchlist} isOwnProfile={isOwnProfile} />
+        <LazyMount fallback={<div className="h-40 bg-white/5 border-2 border-white/20 animate-pulse" />}>
+          <Suspense fallback={<div className="h-40 bg-white/5 border-2 border-white/20 animate-pulse" />}>
+            <ProfileAnalyticsDashboardLazy watchlist={watchlist} isOwnProfile={isOwnProfile} />
+          </Suspense>
+        </LazyMount>
       </motion.div>
 
       {/* Monthly User Activity Tracking Chart */}
@@ -341,7 +354,11 @@ export const Profile = () => {
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.2 }}
       >
-        <MonthlyActivityChart watchlist={watchlist} isOwnProfile={isOwnProfile} />
+        <LazyMount fallback={<div className="h-40 bg-white/5 border-2 border-white/20 animate-pulse" />}>
+          <Suspense fallback={<div className="h-40 bg-white/5 border-2 border-white/20 animate-pulse" />}>
+            <MonthlyActivityChartLazy watchlist={watchlist} isOwnProfile={isOwnProfile} />
+          </Suspense>
+        </LazyMount>
       </motion.div>
 
       {/* Community Badges & Karma Level System */}
@@ -391,7 +408,7 @@ export const Profile = () => {
                   data={typesData}
                   cx="50%"
                   cy="50%"
-                  outerRadius={window.innerWidth < 640 ? 80 : 120}
+                  outerRadius={isNarrowScreen ? 80 : 120}
                   fill="#8884d8"
                   dataKey="value"
                   stroke="#000"

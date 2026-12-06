@@ -1,4 +1,5 @@
 ﻿import { create } from 'zustand';
+import { useModalStore } from './useModalStore';
 
 const SEEN_KEY = 'anisync_how_it_works_seen_v1';
 
@@ -22,7 +23,10 @@ interface HowItWorksState {
 export const useHowItWorksStore = create<HowItWorksState>((set, get) => ({
   isOpen: false,
   hasSeen: readSeen(),
-  open: () => set({ isOpen: true }),
+  open: () => {
+    set({ isOpen: true });
+    useModalStore.getState().open('howItWorks');
+  },
   close: () => {
     try {
       localStorage.setItem(SEEN_KEY, '1');
@@ -30,6 +34,7 @@ export const useHowItWorksStore = create<HowItWorksState>((set, get) => ({
       // ignore
     }
     set({ isOpen: false, hasSeen: true });
+    useModalStore.getState().close('howItWorks');
   },
   markSeen: () => {
     try {
@@ -42,5 +47,6 @@ export const useHowItWorksStore = create<HowItWorksState>((set, get) => ({
   maybeAutoOpen: () => {
     if (get().hasSeen || get().isOpen) return;
     set({ isOpen: true });
+    useModalStore.getState().open('howItWorks');
   },
 }));

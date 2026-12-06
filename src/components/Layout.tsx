@@ -25,6 +25,7 @@ import { usePresenceHeartbeat } from '../hooks/usePresence';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 import { useReminderStore } from '../store/useReminderStore';
 import { useThemeStore, THEME_CONFIGS } from '../store/useThemeStore';
+import { useModalStore } from '../store/useModalStore';
 
 import { GlobalSearchModal } from './GlobalSearchModal';
 import { ErrorConsoleModal } from './ErrorConsoleModal';
@@ -96,8 +97,11 @@ export const Layout = () => {
   const { t, i18n } = useAppTranslation();
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
-  const [isGlobalSearchOpen, setIsGlobalSearchOpen] = useState(false);
+  const isAuthModalOpen = useModalStore((s) => s.stack.includes('auth'));
+  const isGlobalSearchOpen = useModalStore((s) => s.stack.includes('globalSearch'));
+  const openModal = useModalStore((s) => s.open);
+  const closeModal = useModalStore((s) => s.close);
+  const modalStackLength = useModalStore((s) => s.stack.length);
   const [isMoreNavOpen, setIsMoreNavOpen] = useState(false);
   const [isLangMenuOpen, setIsLangMenuOpen] = useState(false);
 
@@ -129,11 +133,17 @@ export const Layout = () => {
     : '';
 
   // Global keyboard shortcut for search (Cmd+K / Ctrl+K)
+  // Başka modal açıkken aramayı açma; arama açıksa kapat.
   useEffect(() => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        setIsGlobalSearchOpen((prev) => !prev);
+        const state = useModalStore.getState();
+        if (state.top() === 'globalSearch') {
+          state.close('globalSearch');
+        } else if (state.stack.length === 0) {
+          state.open('globalSearch');
+        }
       }
     };
     window.addEventListener('keydown', handleGlobalKeyDown);
@@ -367,7 +377,7 @@ export const Layout = () => {
 
         {/* Mobile Header */}
         <header className="md:hidden flex items-center justify-between gap-2 p-2 sm:p-4 border-b-2 border-white/20 bg-black/90 backdrop-blur-md sticky top-1.5 z-50">
-           {isSearchOpen && window.innerWidth < 768 ? (
+           {isSearchOpen ? (
              <div className="flex-1 min-w-0 flex gap-2 items-center relative" ref={searchRef}>
                <input 
                  type="text" 
@@ -481,7 +491,7 @@ export const Layout = () => {
                  </div>
 
                  {/* Global Search Button */}
-                 <button onClick={() => setIsGlobalSearchOpen(true)} aria-label={t('search_placeholder')} className="p-1.5 sm:p-2 text-white border-2 border-transparent hover:border-white/20">
+                 <button onClick={() => openModal('globalSearch')} aria-label={t('search_placeholder')} className="p-1.5 sm:p-2 text-white border-2 border-transparent hover:border-white/20">
                    <Search size={20} strokeWidth={2.5} />
                  </button>
 
@@ -499,7 +509,7 @@ export const Layout = () => {
 
                  {!authLoading && !currentUser && (
                    <button 
-                     onClick={() => setIsAuthModalOpen(true)}
+                     onClick={() => openModal('auth')}
                      className="px-2 py-1.5 bg-white text-black border-2 border-white font-black uppercase tracking-wide text-[10px] neo-shadow-white"
                    >
                      {t('login')}
@@ -523,7 +533,7 @@ export const Layout = () => {
         {/* Desktop Topbar */}
         <header className="hidden md:flex items-center justify-between p-6 sticky top-1.5 z-50 bg-black/90 backdrop-blur-md border-b-2 border-white/10">
            <div 
-             onClick={() => setIsGlobalSearchOpen(true)}
+             onClick={() => openModal('globalSearch')}
              className="relative w-96 flex-1 max-w-xl cursor-pointer group"
            >
              <Search size={20} strokeWidth={2.5} className="absolute left-4 top-1/2 -translate-y-1/2 text-white group-hover:text-rose-500 transition-colors" />
@@ -606,7 +616,7 @@ export const Layout = () => {
                </div>
              ) : (
                <button 
-                 onClick={() => setIsAuthModalOpen(true)}
+                 onClick={() => openModal('auth')}
                  className="flex items-center gap-2 border-2 border-white bg-white hover:bg-rose-600 hover:border-rose-600 hover:text-white text-black px-6 py-3 font-black uppercase tracking-wider transition-all neo-shadow-white"
                >
                  <LogIn size={18} strokeWidth={2.5} /> {t('login')}
@@ -644,7 +654,7 @@ export const Layout = () => {
         </div>
       </main>
 
-      <AuthModal isOpen={isAuthModalOpen} onClose={() => setIsAuthModalOpen(false)} />
+      <AuthModal isOpen={isAuthModalOpen} onClose={() => closeModal('auth')} />
       <HowItWorksModal />
       <DailyModalManager />
       <XpBridge />
@@ -657,9 +667,9 @@ export const Layout = () => {
         <GlobalChat />
       </AnimeErrorBoundary>
       <AnimeRadioPlayer />
-      <GlobalSearchModal isOpen={isGlobalSearchOpen} onClose={() => setIsGlobalSearchOpen(false)} />
+      <GlobalSearchModal isOpen={isGlobalSearchOpen} onClose={() => closeModal('globalSearch')} />
       <ErrorConsoleModal />
-      <EngagementPopup payload={engagementPayload} onDismiss={dismissEngagement} onDismissForDay={dismissEngagementForDay} />
+      <EngagementPopup payload={modalStackLength === 0 ? engagementPayload : null} onDismiss={dismissEngagement} onDismissForDay={dismissEngagementForDay} />
 
       {/* Mobile Bottom Navigation — en fazla 5 birincil sekme + "Daha fazla" */}
       <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-black border-t-2 border-white/20 safe-area-bottom z-50">

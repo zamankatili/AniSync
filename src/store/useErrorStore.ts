@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { useModalStore } from './useModalStore';
 
 export interface AnimeErrorLog {
   id: string;
@@ -56,7 +57,11 @@ export const useErrorStore = create<ErrorStoreState>((set, get) => {
         errorLogs: state.errorLogs.map((log) => (log.id === id ? { ...log, resolved: true } : log)),
       })),
 
-    setShowErrorConsoleModal: (show) => set({ showErrorConsoleModal: show }),
+    setShowErrorConsoleModal: (show) => {
+      set({ showErrorConsoleModal: show });
+      if (show) useModalStore.getState().open('errorConsole');
+      else useModalStore.getState().close('errorConsole');
+    },
     setIsOffline: (offline) => set({ isOffline: offline }),
   };
 });

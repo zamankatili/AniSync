@@ -79,6 +79,17 @@ export const MultiMediaHub: React.FC = () => {
   const { addToast } = useToastStore();
   const { t, currentLang } = useAppTranslation();
   const [activeTab, setActiveTab] = useState<'manga' | 'games' | 'characters'>('manga');
+  const [activatedTabs, setActivatedTabs] = useState<Set<string>>(new Set(['manga']));
+
+  const selectTab = (tab: 'manga' | 'games' | 'characters') => {
+    setActiveTab(tab);
+    setActivatedTabs((prev) => {
+      if (prev.has(tab)) return prev;
+      const next = new Set(prev);
+      next.add(tab);
+      return next;
+    });
+  };
 
   // Kullanıcının cihazında saklanan GERÇEK kütüphane (uydurma ilerleme yok).
   const [library, setLibrary] = useState<LibraryState>(readLibrary);
@@ -100,11 +111,14 @@ export const MultiMediaHub: React.FC = () => {
   const [charactersError, setCharactersError] = useState(false);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(LIBRARY_KEY, JSON.stringify(library));
-    } catch {
-      /* kota dolu olabilir — kütüphane oturum boyunca çalışır */
-    }
+    const id = window.setTimeout(() => {
+      try {
+        localStorage.setItem(LIBRARY_KEY, JSON.stringify(library));
+      } catch {
+        /* kota dolu olabilir — kütüphane oturum boyunca çalışır */
+      }
+    }, 300);
+    return () => window.clearTimeout(id);
   }, [library]);
 
   const loadManga = useCallback(async (query: string, region: 'all' | 'CN' = 'all') => {
@@ -170,12 +184,15 @@ export const MultiMediaHub: React.FC = () => {
 
   useEffect(() => {
     void loadManga('', 'all');
-    void loadCharacters();
-  }, [loadManga, loadCharacters]);
+  }, [loadManga]);
 
   useEffect(() => {
-    void loadGames('anime');
-  }, [loadGames]);
+    if (activatedTabs.has('characters')) void loadCharacters();
+  }, [activatedTabs, loadCharacters]);
+
+  useEffect(() => {
+    if (activatedTabs.has('games')) void loadGames('anime');
+  }, [activatedTabs, loadGames]);
 
   /** Bölge değişimi: aynı arama sorgusuyla yeniden yükle (sessiz yedek yok). */
   const selectMangaRegion = (region: 'all' | 'CN') => {
@@ -326,7 +343,7 @@ export const MultiMediaHub: React.FC = () => {
           return (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => selectTab(tab.id)}
               className={cn(
                 "flex-1 py-2.5 px-4 font-black text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all cursor-pointer whitespace-nowrap",
                 isActive

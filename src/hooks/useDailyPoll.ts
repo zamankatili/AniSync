@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { collection, onSnapshot } from 'firebase/firestore';
+import { collection, limit, onSnapshot, orderBy, query } from 'firebase/firestore';
 import { db } from '../firebase';
 
 /**
@@ -11,7 +11,7 @@ export const useDailyPoll = () => {
   const [activePoll, setActivePoll] = useState<any>(null);
 
   useEffect(() => {
-    const pollsRef = collection(db, 'polls');
+    const pollsRef = query(collection(db, 'polls'), orderBy('pollIndex'), limit(100));
     const unsubscribe = onSnapshot(
       pollsRef,
       (snapshot) => {
