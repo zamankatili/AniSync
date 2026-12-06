@@ -8,6 +8,8 @@ import {
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import {
+  addDoc,
+  collection,
   doc,
   setDoc,
   updateDoc,
@@ -338,6 +340,26 @@ describe('chatRoomSummaries — batch özet yazımı', () => {
     await assertFails(
       setDoc(doc(db, 'chatRoomSummaries', 'genel'), validSummary({ lastText: 'x'.repeat(141) }))
     );
+  });
+});
+
+describe('siteVisits — kaba ülke kodu', () => {
+  it('yalnız zaman damgasını ve biçimi doğru ülke/bölge kodunu kabul eder', async () => {
+    const db = anonCtx().firestore();
+    await assertSucceeds(addDoc(collection(db, 'siteVisits'), { at: serverTimestamp() }));
+    await assertSucceeds(
+      addDoc(collection(db, 'siteVisits'), { at: serverTimestamp(), country: 'TR', region: '34' })
+    );
+  });
+
+  it('küçük harfli kodu, bölgeyi tek başına ve IP alanını reddeder', async () => {
+    const db = anonCtx().firestore();
+    await assertFails(addDoc(collection(db, 'siteVisits'), { at: serverTimestamp(), country: 'tr' }));
+    await assertFails(addDoc(collection(db, 'siteVisits'), { at: serverTimestamp(), region: '34' }));
+    await assertFails(
+      addDoc(collection(db, 'siteVisits'), { at: serverTimestamp(), country: 'TR', ip: '1.2.3.4' })
+    );
+    await assertFails(addDoc(collection(db, 'siteVisits'), { at: serverTimestamp(), country: 'XX' }));
   });
 });
 

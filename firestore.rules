@@ -507,12 +507,22 @@ service cloud.firestore {
     }
 
     // ─── Site ziyaret sayacı ──────────────────────────────────
-    // Anonim, tek alanlı kayıt: yalnızca sunucu zaman damgası. Kimlik/uid/IP/UA yok.
-    // Cihaz başına günde bir kayıt istemci tarafında localStorage ile sağlanır.
+    // Anonim kayıt: sunucu zaman damgası + isteğe bağlı kaba ülke/bölge
+    // kodu (Vercel kenar başlığından; IP/uid/UA yok). Kod biçimleri
+    // sıkı doğrulanır; bölge ancak ülkeyle birlikte yazılabilir.
     match /siteVisits/{id} {
       allow read: if true;
-      allow create: if request.resource.data.keys().hasOnly(['at'])
-        && request.resource.data.at == request.time;
+      allow create: if request.resource.data.keys().hasOnly(['at', 'country', 'region'])
+        && request.resource.data.at == request.time
+        && (!request.resource.data.keys().hasAny(['country'])
+            || (request.resource.data.country is string
+                && request.resource.data.country.matches('^[A-Z]{2}$')
+                && request.resource.data.country != 'XX'))
+        && (!request.resource.data.keys().hasAny(['region'])
+            || (request.resource.data.keys().hasAny(['country'])
+                && request.resource.data.region is string
+                && request.resource.data.region.size() <= 24
+                && request.resource.data.region.matches('^[A-Z0-9-]+$')));
       allow update, delete: if false;
     }
 

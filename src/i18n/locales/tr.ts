@@ -2072,6 +2072,10 @@ export default {
       "site_visits_source_device": "Bu cihaz",
       "site_visits_community_desc": "Topluluk sayıları yaklaşık; her cihaz yerel gününde bir anonim kayıt gönderir, kimlik bilgisi saklanmaz.",
       "site_visits_device_desc": "Firestore şu an kullanılamıyor; yalnızca bu cihazın yerel gün kayıtları gösteriliyor.",
-      "site_visits_details": "Detaylar"
+      "site_visits_details": "Detaylar",
+      "site_visits_countries_title": "Ülkelere göre ziyaretler",
+      "site_visits_countries_note": "Son 90 gün · Yalnızca ülke kodu tutulur; IP adresi saklanmaz.",
+      "site_visits_country_unknown": "Bilinmiyor",
+      "site_visits_countries_empty": "Son 90 günde ülke kodu taşıyan kayıt henüz yok."
     }
 };

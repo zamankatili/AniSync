@@ -2072,6 +2072,10 @@ export default {
       "site_visits_source_device": "Cet appareil",
       "site_visits_community_desc": "Les chiffres de la communauté sont approximatifs : chaque appareil envoie un enregistrement anonyme par jour local. Aucune identité n'est conservée.",
       "site_visits_device_desc": "Firestore est indisponible ; seuls les enregistrements de cet appareil pour ses jours locaux sont affichés.",
-      "site_visits_details": "Détails"
+      "site_visits_details": "Détails",
+      "site_visits_countries_title": "Visites par pays",
+      "site_visits_countries_note": "90 derniers jours · Seuls les codes pays sont conservés ; aucune adresse IP n'est gardée.",
+      "site_visits_country_unknown": "Inconnu",
+      "site_visits_countries_empty": "Aucun enregistrement avec code pays sur les 90 derniers jours pour le moment."
     }
 };

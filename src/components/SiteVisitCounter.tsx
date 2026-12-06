@@ -2,7 +2,8 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { BarChart3 } from 'lucide-react';
 import { useAppTranslation } from '../hooks/useAppTranslation';
-import { useSiteVisits } from '../hooks/useSiteVisits';
+import { useSiteVisits, useVisitCountries } from '../hooks/useSiteVisits';
+import { formatCountryName } from '../lib/visitGeo';
 import { cn } from '../lib/utils';
 
 interface SiteVisitCounterProps {
@@ -24,6 +25,7 @@ export const SiteVisitCounter: React.FC<SiteVisitCounterProps> = ({ variant = 'c
   const { t, i18n } = useAppTranslation();
   const { counts, source, loading } = useSiteVisits();
   const detailed = variant === 'detailed';
+  const visitCountries = useVisitCountries(detailed);
 
   const cells: VisitCell[] = [
     { key: 'day', label: t('site_visits_day'), value: counts.day },
@@ -76,6 +78,50 @@ export const SiteVisitCounter: React.FC<SiteVisitCounterProps> = ({ variant = 'c
             </div>
           ))}
         </div>
+
+        {source === 'community' && (
+          <div className="mt-5 border-t-2 border-white/15 pt-4">
+            <h3 className="text-[11px] font-black uppercase tracking-widest text-white">
+              {t('site_visits_countries_title')}
+            </h3>
+            <p className="mt-1 text-[10px] font-bold uppercase leading-relaxed tracking-wide text-neutral-500">
+              {t('site_visits_countries_note')}
+            </p>
+            {visitCountries.loading ? (
+              <p className="mt-3 text-xs font-black uppercase tracking-widest text-neutral-400">…</p>
+            ) : visitCountries.countries.length === 0 ? (
+              <p className="mt-3 text-xs font-bold uppercase tracking-wide text-neutral-400">
+                {t('site_visits_countries_empty')}
+              </p>
+            ) : (
+              <ul className="mt-3 space-y-1.5">
+                {visitCountries.countries.slice(0, 8).map((entry) => {
+                  const max = visitCountries.countries[0]?.count ?? 1;
+                  const name = entry.code
+                    ? formatCountryName(entry.code, i18n.language)
+                    : t('site_visits_country_unknown');
+                  return (
+                    <li key={entry.code ?? '__unknown'} className="flex items-center gap-2 text-xs">
+                      <span className="w-36 shrink-0 truncate font-bold uppercase tracking-wide text-neutral-300">
+                        {name}
+                        {entry.code && <span className="text-neutral-500"> ({entry.code})</span>}
+                      </span>
+                      <span className="h-2 min-w-0 flex-1 border border-white/20 bg-neutral-900" aria-hidden="true">
+                        <span
+                          className="block h-full bg-amber-400"
+                          style={{ width: `${Math.max(4, Math.round((entry.count / Math.max(1, max)) * 100))}%` }}
+                        />
+                      </span>
+                      <span className="shrink-0 font-black text-amber-300">
+                        {new Intl.NumberFormat(i18n.language).format(entry.count)}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        )}
       </section>
     );
   }

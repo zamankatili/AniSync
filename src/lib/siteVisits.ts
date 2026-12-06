@@ -2,7 +2,8 @@
  * Site ziyaret sayacı için yerel gün/takvim yardımcıları.
  *
  * Gizlilik kuralları:
- *  - Firestore'a yalnızca `at` (serverTimestamp) yazılır; uid, IP, UA yok.
+ *  - Firestore'a `at` (serverTimestamp) ve isteğe bağlı kaba ülke/bölge
+ *    kodu yazılır; uid, IP, UA yok (kodlar /api/geo kenar başlıklarından).
  *  - Cihaz, kendi yerel gününde yalnızca bir kayıt gönderir; tekrar ziyaret
  *    localStorage'daki gün anahtarıyla engellenir.
  *  - Firestore okunamazsa aynı yerel gün kayıtlarından "bu cihaz" sayımı

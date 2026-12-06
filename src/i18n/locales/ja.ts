@@ -2072,6 +2072,10 @@ export default {
       "site_visits_source_device": "この端末",
       "site_visits_community_desc": "コミュニティ数は概算です。各端末は現地日ごとに1件の匿名記録を送信し、身元情報は保存されません。",
       "site_visits_device_desc": "Firestoreが現在利用できないため、この端末の現地日の記録のみ表示しています。",
-      "site_visits_details": "詳細"
+      "site_visits_details": "詳細",
+      "site_visits_countries_title": "国別の訪問数",
+      "site_visits_countries_note": "過去90日間 · 国コードのみを保存し、IPアドレスは保持しません。",
+      "site_visits_country_unknown": "不明",
+      "site_visits_countries_empty": "過去90日間に国コード付きの記録はまだありません。"
     }
 };

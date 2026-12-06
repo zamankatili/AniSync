@@ -2072,6 +2072,10 @@ export default {
       "site_visits_source_device": "This device",
       "site_visits_community_desc": "Community counts are approximate; each device sends one anonymous record per local day. No identity is stored.",
       "site_visits_device_desc": "Firestore is unavailable right now; only this device's local-day records are shown.",
-      "site_visits_details": "Details"
+      "site_visits_details": "Details",
+      "site_visits_countries_title": "Visits by country",
+      "site_visits_countries_note": "Last 90 days · Only country codes are stored; no IP address is kept.",
+      "site_visits_country_unknown": "Unknown",
+      "site_visits_countries_empty": "No records with a country code in the last 90 days yet."
     }
 };

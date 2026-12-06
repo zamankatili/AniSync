@@ -3,6 +3,8 @@ import {
   addDoc,
   collection,
   getCountFromServer,
+  getDocs,
+  limit,
   query,
   serverTimestamp,
   Timestamp,
@@ -20,6 +22,14 @@ import {
   type VisitRangeStarts,
 } from '../lib/siteVisits';
 
+import {
+  normalizeCountryCode,
+  normalizeRegionCode,
+  summarizeVisitCountries,
+  type CountryCount,
+  type VisitGeo,
+} from '../lib/visitGeo';
+
 export type SiteVisitSource = 'community' | 'device';
 
 interface SiteVisitState {
@@ -35,11 +45,34 @@ const REFRESH_MS = 5 * 60_000;
 /** Aynı gün birden fazla kart/StrictMode olsa da tek yazım denemesi yapılır. */
 let attemptedVisitDay: string | null = null;
 
+/**
+ * Kaba coğrafyayı `/api/geo` uç noktasından alır (IP yanıta girmez).
+ * Uç nokta yoksa/başarısızsa null'lar döner; kayıt yalnız zaman damgasıyla yazılır.
+ */
+async function fetchVisitGeo(): Promise<VisitGeo> {
+  try {
+    const response = await fetch('/api/geo', { credentials: 'omit' });
+    if (!response.ok) return { country: null, region: null };
+    const data = (await response.json()) as Partial<VisitGeo>;
+    const country = normalizeCountryCode(data?.country);
+    return {
+      country,
+      region: country ? normalizeRegionCode(data?.region) : null,
+    };
+  } catch {
+    return { country: null, region: null };
+  }
+}
+
 async function recordDailyVisit(dayKey: string): Promise<void> {
   if (attemptedVisitDay === dayKey) return;
   attemptedVisitDay = dayKey;
   try {
-    await addDoc(collection(db, 'siteVisits'), { at: serverTimestamp() });
+    const geo = await fetchVisitGeo();
+    const payload: Record<string, unknown> = { at: serverTimestamp() };
+    if (geo.country) payload.country = geo.country;
+    if (geo.country && geo.region) payload.region = geo.region;
+    await addDoc(collection(db, 'siteVisits'), payload);
   } catch {
     // Ziyaret sayacı isteğe bağlı: rules/offline hatası UI'yı bozmasın.
   }
@@ -144,6 +177,51 @@ export function useSiteVisits(): SiteVisitState {
       document.removeEventListener('visibilitychange', onVisibility);
     };
   }, []);
+
+  return state;
+}
+
+const COUNTRY_WINDOW_MS = 90 * 24 * 60 * 60 * 1000;
+const COUNTRY_DOC_LIMIT = 2000;
+
+export interface VisitCountriesState {
+  /** Ülkeye göre ziyaret sayıları; bilinmeyenler sonda (code: null). */
+  countries: CountryCount[];
+  /** Pencerede incelenen toplam kayıt (bilinmeyenler dahil). */
+  total: number;
+  loading: boolean;
+}
+
+/**
+ * Son 90 günün ziyaret kayıtlarından ülke dağılımı. Tek seferlik
+ * sınırlı okuma yapar; sayaçların agregasyon sorgularından ayrıdır.
+ * Okuma başarısızsa boş liste döner (bölüm gizlenir).
+ */
+export function useVisitCountries(enabled = true): VisitCountriesState {
+  const [state, setState] = useState<VisitCountriesState>({ countries: [], total: 0, loading: enabled });
+
+  useEffect(() => {
+    if (!enabled) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const since = Timestamp.fromMillis(Date.now() - COUNTRY_WINDOW_MS);
+        const snap = await getDocs(
+          query(collection(db, 'siteVisits'), where('at', '>=', since), limit(COUNTRY_DOC_LIMIT))
+        );
+        if (cancelled) return;
+        const rows = snap.docs.map((docSnap) => ({
+          country: (docSnap.data() as { country?: unknown }).country,
+        }));
+        setState({ countries: summarizeVisitCountries(rows), total: rows.length, loading: false });
+      } catch {
+        if (!cancelled) setState({ countries: [], total: 0, loading: false });
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [enabled]);
 
   return state;
 }
