@@ -1,10 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildOverviewFromSummaries,
   buildRoomOverview,
   lastVisitStorageKey,
+  markRoomReadTotal,
   markRoomVisited,
+  readAllRoomReadStates,
   readLastVisit,
   readLastVisits,
+  readRoomReadState,
+  recordOwnRoomSend,
+  roomReadStorageKey,
+  unreadFromSummary,
+  type ChatRoomSummaryData,
   type ChatStorageLike,
 } from './chatOverview';
 import type { ChatMessage } from './chatTypes';
@@ -118,5 +126,75 @@ describe('last visit storage', () => {
     };
     expect(readLastVisit('genel', storage)).toBe(0);
     expect(markRoomVisited('genel', 1, storage)).toBe(0);
+  });
+});
+
+describe('room read totals (özet sayaçları)', () => {
+  it('marks read total and resets own-since-read', () => {
+    const { storage, map } = memoryStorage({
+      [roomReadStorageKey('genel')]: JSON.stringify({ readTotal: 3, ownSinceRead: 2 }),
+    });
+    const state = markRoomReadTotal('genel', 10, storage);
+    expect(state).toEqual({ readTotal: 10, ownSinceRead: 0 });
+    expect(JSON.parse(map[roomReadStorageKey('genel')])).toEqual({ readTotal: 10, ownSinceRead: 0 });
+  });
+
+  it('records own sends without touching readTotal', () => {
+    const { storage } = memoryStorage({
+      [roomReadStorageKey('genel')]: JSON.stringify({ readTotal: 5, ownSinceRead: 1 }),
+    });
+    expect(recordOwnRoomSend('genel', storage)).toEqual({ readTotal: 5, ownSinceRead: 2 });
+    expect(readRoomReadState('genel', storage)).toEqual({ readTotal: 5, ownSinceRead: 2 });
+  });
+
+  it('returns zeros for missing or corrupt stored state', () => {
+    const { storage } = memoryStorage({ [roomReadStorageKey('x')]: 'bozuk{' });
+    expect(readRoomReadState('x', storage)).toEqual({ readTotal: 0, ownSinceRead: 0 });
+    expect(readRoomReadState('yok', storage)).toEqual({ readTotal: 0, ownSinceRead: 0 });
+    expect(readAllRoomReadStates(['x'], storage).x).toEqual({ readTotal: 0, ownSinceRead: 0 });
+  });
+
+  it('computes unread as total − read − own, never negative', () => {
+    expect(unreadFromSummary({ messageCount: 10 }, { readTotal: 7, ownSinceRead: 1 })).toBe(2);
+    expect(unreadFromSummary({ messageCount: 3 }, { readTotal: 9, ownSinceRead: 4 })).toBe(0);
+    expect(unreadFromSummary({ messageCount: 4 }, undefined)).toBe(4);
+  });
+
+  it('builds overview previews from summaries', () => {
+    const summaries: ChatRoomSummaryData[] = [
+      {
+        roomId: 'genel',
+        lastMessageId: 'm9',
+        lastText: 'son mesaj',
+        lastUid: 'u2',
+        lastName: 'İki',
+        lastAvatar: '',
+        lastMessageAt: new Date(2026, 0, 10, 12, 0),
+        messageCount: 12,
+      },
+      {
+        roomId: 'muzik',
+        lastMessageId: 'm3',
+        lastText: 'kendi mesajım',
+        lastUid: 'u1',
+        lastName: 'Ben',
+        lastAvatar: '',
+        lastMessageAt: new Date(2026, 0, 10, 11, 0),
+        messageCount: 5,
+      },
+    ];
+    const overview = buildOverviewFromSummaries(
+      summaries,
+      {
+        genel: { readTotal: 10, ownSinceRead: 0 },
+        muzik: { readTotal: 4, ownSinceRead: 1 },
+      },
+      'u1',
+    );
+    expect(overview.genel.last?.id).toBe('m9');
+    expect(overview.genel.last?.text).toBe('son mesaj');
+    expect(overview.genel.unread).toBe(2);
+    expect(overview.muzik.unread).toBe(0);
+    expect(overview.muzik.lastAt).toBe(new Date(2026, 0, 10, 11, 0).getTime());
   });
 });

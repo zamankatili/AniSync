@@ -338,6 +338,40 @@ service cloud.firestore {
       allow delete: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
     }
 
+    // ─── Sohbet oda özetleri: son mesaj önizlemesi + sayaç ─────
+    // İstemci her mesajda mesajla aynı batch'te yazar. Oluşturma ve
+    // normal gönderim güncellemesinde son gönderen = istek sahibi;
+    // silmede öncülden yeniden hesap yalnız sayacı -1 yapabilir.
+    // Admin son mesajı silerse özet bir sonraki mesaja kadar bayat kalır.
+    function isValidSummaryFields(data) {
+      return data.keys().hasOnly(['roomId', 'lastMessageId', 'lastText', 'lastUid', 'lastName', 'lastAvatar', 'lastMessageAt', 'messageCount'])
+        && data.roomId is string && data.roomId.size() >= 1 && data.roomId.size() <= 64
+        && data.lastMessageId is string && data.lastMessageId.size() >= 1 && data.lastMessageId.size() <= 128
+        && data.lastText is string && data.lastText.size() >= 1 && data.lastText.size() <= 140
+        && data.lastUid is string && data.lastUid.size() >= 1 && data.lastUid.size() <= 128
+        && data.lastName is string && data.lastName.size() <= 60
+        && data.lastAvatar is string && (data.lastAvatar.size() <= 4096 || data.lastAvatar.matches('^data:image/'))
+        && data.messageCount is int && data.messageCount >= 0;
+    }
+    match /chatRoomSummaries/{roomId} {
+      allow read: if true;
+      allow create: if canWrite()
+        && isValidSummaryFields(request.resource.data)
+        && request.resource.data.roomId == roomId
+        && request.resource.data.lastUid == request.auth.uid
+        && request.resource.data.lastMessageAt == request.time
+        && request.resource.data.messageCount >= 1;
+      allow update: if canWrite()
+        && isValidSummaryFields(request.resource.data)
+        && request.resource.data.roomId == roomId
+        && request.resource.data.lastMessageAt == request.time
+        && ((request.resource.data.lastUid == request.auth.uid
+             && request.resource.data.messageCount == resource.data.messageCount + 1)
+            || request.resource.data.messageCount == resource.data.messageCount - 1);
+      allow delete: if isAdminOnly()
+        || (isSignedIn() && resource.data.lastUid == request.auth.uid);
+    }
+
     // ─── Kozmik sohbet odaları (resmi + topluluk) ──────────────
     // okuma herkese açık; oda açma: Kalfa+ (kural düzeyinde 500 XP) + AI filtresi;
     // istek odası: 50 oy + moderatör onayı; yalnızca kendi uid'i ile oy verilebilir.

@@ -275,6 +275,72 @@ describe('sharedLives mumları — yalnız +1 artırabilir', () => {
   });
 });
 
+describe('chatRoomSummaries — batch özet yazımı', () => {
+  const validSummary = (overrides: Record<string, unknown> = {}) => ({
+    roomId: 'genel',
+    lastMessageId: 'm1',
+    lastText: 'selam köşe',
+    lastUid: 'alice',
+    lastName: 'Alice',
+    lastAvatar: '',
+    lastMessageAt: serverTimestamp(),
+    messageCount: 1,
+    ...overrides,
+  });
+
+  it('kendi adına oluşturabilir; başkasının uid\'siyle oluşturamaz', async () => {
+    const db = aliceCtx().firestore();
+    await assertSucceeds(setDoc(doc(db, 'chatRoomSummaries', 'genel'), validSummary()));
+    await assertFails(
+      setDoc(doc(db, 'chatRoomSummaries', 'genel-2'), validSummary({ roomId: 'genel-2', lastUid: 'bob' }))
+    );
+  });
+
+  it('gönderim güncellemesi sayacı yalnız +1 yapabilir; +5 reddedilir', async () => {
+    await seed('chatRoomSummaries/genel', validSummary({ lastMessageAt: new Date(), messageCount: 3 }));
+    const db = aliceCtx().firestore();
+    await assertSucceeds(
+      setDoc(doc(db, 'chatRoomSummaries', 'genel'), validSummary({ lastMessageId: 'm2', messageCount: 4 }), { merge: true })
+    );
+    await assertFails(
+      setDoc(doc(db, 'chatRoomSummaries', 'genel'), validSummary({ lastMessageId: 'm3', messageCount: 9 }), { merge: true })
+    );
+  });
+
+  it('silme yeniden hesabı sayacı -1 yapabilir (öncülden)', async () => {
+    await seed('chatRoomSummaries/genel', validSummary({ lastMessageAt: new Date(), messageCount: 4 }));
+    const db = aliceCtx().firestore();
+    await assertSucceeds(
+      updateDoc(doc(db, 'chatRoomSummaries', 'genel'), {
+        lastMessageId: 'm0',
+        lastText: 'önceki mesaj',
+        lastUid: 'bob',
+        lastName: 'Bob',
+        lastMessageAt: serverTimestamp(),
+        messageCount: 3,
+      })
+    );
+  });
+
+  it('özeti yalnız son gönderen veya admin silebilir; anonim yazamaz', async () => {
+    await seed('chatRoomSummaries/genel', validSummary({ lastMessageAt: new Date() }));
+    await assertFails(setDoc(doc(anonCtx().firestore(), 'chatRoomSummaries', 'x'), validSummary({ roomId: 'x' })));
+    const { deleteDoc } = await import('firebase/firestore');
+    await assertFails(deleteDoc(doc(bobCtx().firestore(), 'chatRoomSummaries', 'genel')));
+    await assertSucceeds(deleteDoc(doc(aliceCtx().firestore(), 'chatRoomSummaries', 'genel')));
+  });
+
+  it('roomId uyumsuzluğunu ve 140 karakter üstü önizlemeyi reddeder', async () => {
+    const db = aliceCtx().firestore();
+    await assertFails(
+      setDoc(doc(db, 'chatRoomSummaries', 'genel'), validSummary({ roomId: 'başka-oda' }))
+    );
+    await assertFails(
+      setDoc(doc(db, 'chatRoomSummaries', 'genel'), validSummary({ lastText: 'x'.repeat(141) }))
+    );
+  });
+});
+
 describe('config ve varsayılan ret', () => {
   it('config yazımı yalnız admin-only; bilinmeyen koleksiyon herkese kapalı', async () => {
     await assertFails(setDoc(doc(anonCtx().firestore(), 'config', 'app'), { announcement: null }));

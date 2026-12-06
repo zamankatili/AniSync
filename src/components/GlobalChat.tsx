@@ -14,8 +14,11 @@ import {
   doc,
   where,
   getDoc,
+  getDocs,
   getCountFromServer,
   setDoc,
+  writeBatch,
+  increment,
   type DocumentData,
   type QuerySnapshot,
 } from 'firebase/firestore';
@@ -44,7 +47,17 @@ import {
 import { CHAT_MESSAGE_MAX, type ChatMessage, type ChatReplyRef, type ChatRoomItem } from '../lib/chatTypes';
 import { buildReplyRef, normalizeReplyRef } from '../lib/chatText';
 import { buildChatTimeline } from '../lib/chatTimeline';
-import { buildRoomOverview, markRoomVisited, readLastVisits } from '../lib/chatOverview';
+import {
+  buildOverviewFromSummaries,
+  buildRoomOverview,
+  markRoomReadTotal,
+  markRoomVisited,
+  readAllRoomReadStates,
+  readLastVisits,
+  readRoomReadState,
+  recordOwnRoomSend,
+  type ChatRoomSummaryData,
+} from '../lib/chatOverview';
 import { readChatDraft, writeChatDraft } from '../lib/chatDrafts';
 import { readPinnedRoomIds, togglePinnedRoomId } from '../lib/chatPins';
 import { RoomRequestModal } from './RoomRequestModal';
@@ -86,7 +99,8 @@ export const GlobalChat = () => {
   const [rsvpBusy, setRsvpBusy] = useState(false);
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [overviewMessages, setOverviewMessages] = useState<ChatMessage[]>([]);
+  const [roomSummaries, setRoomSummaries] = useState<ChatRoomSummaryData[]>([]);
+  const [seedOverviewMessages, setSeedOverviewMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(false);
   const [chatError, setChatError] = useState(false);
   const [retryNonce, setRetryNonce] = useState(0);
@@ -100,6 +114,17 @@ export const GlobalChat = () => {
   const fabTriggerRef = useRef<HTMLButtonElement>(null);
   const roomPickerOverlayRef = useRef<HTMLDivElement>(null);
   const roomPickerWasOpenRef = useRef(false);
+  const summariesRef = useRef<ChatRoomSummaryData[]>([]);
+  const activeRoomIdRef = useRef(activeRoomId);
+  const isOpenRef = useRef(isOpen);
+
+  useEffect(() => {
+    activeRoomIdRef.current = activeRoomId;
+  }, [activeRoomId]);
+
+  useEffect(() => {
+    isOpenRef.current = isOpen;
+  }, [isOpen]);
   const [lastVisitByRoom, setLastVisitByRoom] = useState<Record<string, number>>({});
   const [visitTick, setVisitTick] = useState(0);
   const [pinnedRoomIds, setPinnedRoomIds] = useState<string[]>(() => readPinnedRoomIds());
@@ -267,10 +292,20 @@ export const GlobalChat = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [roomIds, visitTick],
   );
-  const overview = useMemo(
-    () => buildRoomOverview(overviewMessages, lastVisits, myUid),
-    [overviewMessages, lastVisits, myUid],
+  const readStates = useMemo(
+    () => readAllRoomReadStates(roomIds),
+    // visitTick, okundu sayaçları güncellendiğinde yeniden okutur.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [roomIds, visitTick],
   );
+  const overview = useMemo(() => {
+    // Özet dokümanı olan odalarda özet kazanır; olmayanlarda tek seferlik
+    // tohum taraması (son 200 mesaj) önizleme/okunmamışı besler. Özetler
+    // yeni mesajlarla dolar; göç kademeli ve dürüsttür.
+    const seed = buildRoomOverview(seedOverviewMessages, lastVisits, myUid);
+    const fromSummaries = buildOverviewFromSummaries(roomSummaries, readStates, myUid);
+    return { ...seed, ...fromSummaries };
+  }, [seedOverviewMessages, roomSummaries, lastVisits, readStates, myUid]);
   const fabUnread = allRooms.reduce((sum, room) => sum + (overview[room.id]?.unread ?? 0), 0);
 
   const lastVisit = lastVisitByRoom[activeRoomId] ?? 0;
@@ -338,6 +373,8 @@ export const GlobalChat = () => {
       setLoading(false);
       // Panel açıkken aktif oda "okundu" sayılsın; okunmamış şişmesin.
       const previousVisit = markRoomVisited(activeRoomId);
+      const summaryTotal = summariesRef.current.find((s) => s.roomId === activeRoomId)?.messageCount;
+      if (summaryTotal !== undefined) markRoomReadTotal(activeRoomId, summaryTotal);
       setLastVisitByRoom((current) => ({ ...current, [activeRoomId]: previousVisit }));
       setVisitTick((tick) => tick + 1);
     };
@@ -382,15 +419,61 @@ export const GlobalChat = () => {
     };
   }, [isOpen, activeRoomId, retryNonce, searchOpen]);
 
-  // Oda listesi için son 200 mesaj: okunmamış sayısı + son mesaj önizlemesi.
+  // Oda özetleri: önizleme + toplam sayaç (oda sayısı kadar doküman dinlenir).
   // Kapalıyken de dinlenir: FAB rozeti güncel kalsın.
   useEffect(() => {
-    const overviewQuery = query(collection(db, 'globalChat'), orderBy('createdAt', 'desc'), limit(200));
+    const summariesQuery = query(
+      collection(db, 'chatRoomSummaries'),
+      orderBy('lastMessageAt', 'desc'),
+      limit(100)
+    );
     const unsubscribe = onSnapshot(
-      overviewQuery,
+      summariesQuery,
       (snapshot) => {
-        const rows: ChatMessage[] = [];
+        const rows: ChatRoomSummaryData[] = [];
         snapshot.forEach((docSnap) => {
+          const data = docSnap.data({ serverTimestamps: 'estimate' }) as Record<string, unknown>;
+          rows.push({
+            roomId: typeof data.roomId === 'string' ? data.roomId : docSnap.id,
+            lastMessageId: typeof data.lastMessageId === 'string' ? data.lastMessageId : '',
+            lastText: typeof data.lastText === 'string' ? data.lastText : '',
+            lastUid: typeof data.lastUid === 'string' ? data.lastUid : '',
+            lastName: typeof data.lastName === 'string' ? data.lastName : '',
+            lastAvatar: typeof data.lastAvatar === 'string' ? data.lastAvatar : '',
+            lastMessageAt: data.lastMessageAt,
+            messageCount: typeof data.messageCount === 'number' ? data.messageCount : 0,
+          });
+        });
+        summariesRef.current = rows;
+        setRoomSummaries(rows);
+        // Panel açıkken aktif oda okundu sayılır (sayaç tabanlı).
+        if (isOpenRef.current) {
+          const active = rows.find((row) => row.roomId === activeRoomIdRef.current);
+          if (active) {
+            markRoomReadTotal(active.roomId, active.messageCount);
+            setVisitTick((tick) => tick + 1);
+          }
+        }
+      },
+      (err) => {
+        console.warn('chatRoomSummaries listener error:', err);
+      },
+    );
+    return () => unsubscribe();
+  }, [retryNonce]);
+
+  // Tohum taraması: özeti henüz olmayan odalar için OTURUMDA BİR KEZ son
+  // 200 mesaj okunur (sürekli dinleyici değil). Özet geldikçe üstüne yazılır.
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const snap = await getDocs(
+          query(collection(db, 'globalChat'), orderBy('createdAt', 'desc'), limit(200))
+        );
+        if (!alive) return;
+        const rows: ChatMessage[] = [];
+        snap.forEach((docSnap) => {
           const data = docSnap.data({ serverTimestamps: 'estimate' }) as Record<string, unknown>;
           rows.push({
             ...(data as unknown as ChatMessage),
@@ -399,14 +482,14 @@ export const GlobalChat = () => {
             replyTo: normalizeReplyRef(data.replyTo),
           });
         });
-        setOverviewMessages(rows);
-      },
-      (err) => {
-        console.warn('GlobalChat overview listener error:', err);
-        setChatError(true);
-      },
-    );
-    return () => unsubscribe();
+        setSeedOverviewMessages(rows);
+      } catch (err) {
+        console.warn('GlobalChat seed overview error:', err);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
   }, [retryNonce]);
 
   // RSVP — etkinlik bandı görünürken canlı dinle (sayı + kendi durumu tek kaynaktan).
@@ -455,6 +538,8 @@ export const GlobalChat = () => {
 
   const markVisited = (roomId: string) => {
     const previous = markRoomVisited(roomId);
+    const summaryTotal = summariesRef.current.find((s) => s.roomId === roomId)?.messageCount;
+    markRoomReadTotal(roomId, summaryTotal ?? readRoomReadState(roomId).readTotal);
     setLastVisitByRoom((current) => ({ ...current, [roomId]: previous }));
     setVisitTick((tick) => tick + 1);
   };
@@ -544,16 +629,38 @@ export const GlobalChat = () => {
     writeChatDraft(activeRoomId, '');
 
     try {
+      const senderName = currentUser.displayName || userProfile?.name || 'Otaku';
+      const senderAvatar = resolveAvatar(currentUser.photoURL, userProfile?.avatarSeed);
       const payload: DocumentData = {
         text,
         roomId: activeRoomId,
         uid: currentUser.uid,
-        name: currentUser.displayName || userProfile?.name || 'Otaku',
-        avatar: resolveAvatar(currentUser.photoURL, userProfile?.avatarSeed),
+        name: senderName,
+        avatar: senderAvatar,
         createdAt: serverTimestamp(),
       };
       if (pendingReply) payload.replyTo = pendingReply;
-      await addDoc(collection(db, 'globalChat'), payload);
+      // Mesaj + oda özeti aynı batch'te: yarım yazım olmaz.
+      const batch = writeBatch(db);
+      const messageRef = doc(collection(db, 'globalChat'));
+      batch.set(messageRef, payload);
+      batch.set(
+        doc(db, 'chatRoomSummaries', activeRoomId),
+        {
+          roomId: activeRoomId,
+          lastMessageId: messageRef.id,
+          lastText: text.slice(0, 140),
+          lastUid: currentUser.uid,
+          lastName: senderName,
+          lastAvatar: senderAvatar,
+          lastMessageAt: serverTimestamp(),
+          messageCount: increment(1),
+        },
+        { merge: true }
+      );
+      await batch.commit();
+      recordOwnRoomSend(activeRoomId);
+      setVisitTick((tick) => tick + 1);
     } catch (err) {
       console.error(err);
       setDraft(text);
@@ -572,7 +679,50 @@ export const GlobalChat = () => {
     }
     if (!currentUser) return;
     try {
-      await deleteDoc(doc(db, 'globalChat', messageId));
+      const summary = summariesRef.current.find((s) => s.roomId === target?.roomId);
+      const isLastOfAuthor =
+        !!target && summary?.lastMessageId === messageId && target.uid === currentUser.uid;
+      if (isLastOfAuthor && target) {
+        // Son mesaj siliniyorsa özeti bir önceki mesajdan yeniden kur
+        // (yoksa özeti kaldır); mesaj+özet aynı batch'te.
+        const snap = await getDocs(
+          query(
+            collection(db, 'globalChat'),
+            where('roomId', '==', target.roomId),
+            orderBy('createdAt', 'desc'),
+            limit(3)
+          )
+        );
+        let predecessor: (DocumentData & { id: string }) | null = null;
+        snap.forEach((docSnap) => {
+          if (!predecessor && docSnap.id !== messageId) {
+            predecessor = {
+              ...(docSnap.data({ serverTimestamps: 'estimate' }) as DocumentData),
+              id: docSnap.id,
+            };
+          }
+        });
+        const batch = writeBatch(db);
+        batch.delete(doc(db, 'globalChat', messageId));
+        const summaryRef = doc(db, 'chatRoomSummaries', target.roomId || 'genel');
+        if (predecessor) {
+          const prev = predecessor as DocumentData & { id: string };
+          batch.update(summaryRef, {
+            lastMessageId: prev.id,
+            lastText: String(prev.text ?? '').slice(0, 140),
+            lastUid: String(prev.uid ?? ''),
+            lastName: String(prev.name ?? ''),
+            lastAvatar: typeof prev.avatar === 'string' ? prev.avatar : '',
+            lastMessageAt: serverTimestamp(),
+            messageCount: increment(-1),
+          });
+        } else {
+          batch.delete(summaryRef);
+        }
+        await batch.commit();
+      } else {
+        await deleteDoc(doc(db, 'globalChat', messageId));
+      }
     } catch (err) {
       console.error(err);
       addToast(t('chat_delete_failed'), 'error');
