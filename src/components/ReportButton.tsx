@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Flag, X, Loader2 } from 'lucide-react';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 import { useToastStore } from '../store/useToastStore';
-import { useAppStore } from '../context/AppStore';
+import { useCurrentUser } from '../hooks/useAppStoreSelectors';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../firebase';
 import { cn } from '../lib/utils';
@@ -34,7 +34,7 @@ export const ReportButton: React.FC<Props> = ({ target, className, compact }) =>
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const { addToast } = useToastStore();
-  const { currentUser } = useAppStore();
+  const currentUser = useCurrentUser();
   const panelRef = useRef<HTMLDivElement>(null);
   useDialogA11y(panelRef, { active: open, onClose: () => setOpen(false) });
 

@@ -10,6 +10,8 @@ import { SEED_POLLS, generateMorePolls, dedupePollsByQuestion } from '../../data
 import { cn } from '../../lib/utils';
 import { isBootstrapAdminEmail } from '../../lib/adminConfig';
 import { Shield, Users, Flag, Settings, RefreshCw, Check, Inbox } from 'lucide-react';
+import { useDialogA11y } from '../../hooks/useDialogA11y';
+import { useModalStore } from '../../store/useModalStore';
 
 type Tab = 'flags' | 'users' | 'reports' | 'data';
 
@@ -54,6 +56,18 @@ export const AdminPage: React.FC = () => {
   const [dataRequests, setDataRequests] = useState<DataRequestRow[]>([]);
   const [seedingPolls, setSeedingPolls] = useState(false);
   const [pendingConfirm, setPendingConfirm] = useState<{ run: () => Promise<void> } | null>(null);
+  const confirmPanelRef = useRef<HTMLDivElement>(null);
+  const confirmOpen = pendingConfirm !== null;
+  useDialogA11y(confirmPanelRef, { active: confirmOpen, onClose: () => setPendingConfirm(null) });
+
+  // Merkezi modal kaydına kendini yazdır (DailyPollModal self-registration deseni).
+  useEffect(() => {
+    if (!confirmOpen) return;
+    useModalStore.getState().open('adminConfirm');
+    return () => {
+      useModalStore.getState().close('adminConfirm');
+    };
+  }, [confirmOpen]);
   const [loading, setLoading] = useState(false);
   const { addToast } = useToastStore();
   const { currentUser, userProfile } = useAppStore();
@@ -606,10 +620,19 @@ export const AdminPage: React.FC = () => {
       )}
 
       {pendingConfirm && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={t('confirm_delete_title')}>
-          <div className="w-full max-w-md bg-neutral-950 border-4 border-rose-500 neo-shadow-white p-6 space-y-4">
-            <h3 className="text-lg font-black uppercase text-white">{t('confirm_delete_title')}</h3>
-            <p className="text-xs font-bold uppercase text-neutral-400">{t('confirm_delete_desc')}</p>
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setPendingConfirm(null)}>
+          <div
+            ref={confirmPanelRef}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="admin-confirm-title"
+            aria-describedby="admin-confirm-desc"
+            className="w-full max-w-md bg-neutral-950 border-4 border-rose-500 neo-shadow-white p-6 space-y-4 outline-none"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 id="admin-confirm-title" className="text-lg font-black uppercase text-white">{t('confirm_delete_title')}</h3>
+            <p id="admin-confirm-desc" className="text-xs font-bold uppercase text-neutral-400">{t('confirm_delete_desc')}</p>
             <div className="flex gap-3 justify-end">
               <button
                 onClick={() => setPendingConfirm(null)}

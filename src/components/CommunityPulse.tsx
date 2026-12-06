@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useAppStore } from '../context/AppStore';
 import { useToastStore } from '../store/useToastStore';
 import { 
@@ -11,6 +11,8 @@ import { cn, getSafeImageUrl } from '../lib/utils';
 import { FeedPost } from './FeedPost';
 import { ForumPost } from '../types';
 import { useAppTranslation } from '../hooks/useAppTranslation';
+import { useDialogA11y } from '../hooks/useDialogA11y';
+import { useModalStore } from '../store/useModalStore';
 
 type PulseCategory = 'all' | 'watch_status' | 'review' | 'collection' | 'discussion';
 
@@ -40,6 +42,17 @@ export const CommunityPulse: React.FC = () => {
   const [userScore, setUserScore] = useState<number>(9);
   const [episodeNum, setEpisodeNum] = useState<number>(1);
   const [selectedListId, setSelectedListId] = useState<string>('');
+  const createPanelRef = useRef<HTMLDivElement>(null);
+  useDialogA11y(createPanelRef, { active: isCreateOpen, onClose: () => setIsCreateOpen(false) });
+
+  // Merkezi modal kaydına kendini yazdır (DailyPollModal self-registration deseni).
+  useEffect(() => {
+    if (!isCreateOpen) return;
+    useModalStore.getState().open('communityPulseCreate');
+    return () => {
+      useModalStore.getState().close('communityPulseCreate');
+    };
+  }, [isCreateOpen]);
 
   // Search anime helper for forms
   const [searchQuery, setSearchQuery] = useState('');
@@ -258,23 +271,31 @@ export const CommunityPulse: React.FC = () => {
       {/* Create Pulse Modal */}
       <AnimatePresence>
         {isCreateOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm" onClick={() => setIsCreateOpen(false)}>
             <motion.div
+              ref={createPanelRef}
+              tabIndex={-1}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="community-pulse-create-title"
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="w-full max-w-xl bg-black border-4 border-white neo-shadow-white p-6 relative max-h-[90vh] overflow-y-auto"
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-xl bg-black border-4 border-white neo-shadow-white p-6 relative max-h-[90vh] overflow-y-auto outline-none"
             >
               <button
+                type="button"
                 onClick={() => setIsCreateOpen(false)}
-                className="absolute top-4 right-4 text-neutral-400 hover:text-white p-1 border border-white/20 hover:border-white cursor-pointer"
+                aria-label={t('close')}
+                className="absolute top-4 right-4 inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-neutral-400 hover:text-white p-1 border border-white/20 hover:border-white cursor-pointer"
               >
                 <X size={18} />
               </button>
 
               <div className="flex items-center gap-2 mb-4">
-                <span className="w-3 h-3 rounded-full bg-rose-500 animate-pulse" />
-                <h3 className="font-black text-xl uppercase text-white tracking-tight">
+                <span className="w-3 h-3 rounded-full bg-rose-500 animate-pulse" aria-hidden="true" />
+                <h3 id="community-pulse-create-title" className="font-black text-xl uppercase text-white tracking-tight">
                   {t('create_post_title')}
                 </h3>
               </div>

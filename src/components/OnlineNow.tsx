@@ -1,7 +1,7 @@
 import React, { useId } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight, Users } from 'lucide-react';
-import { useAppStore } from '../context/AppStore';
+import { useCurrentUser } from '../hooks/useAppStoreSelectors';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 import { useActiveTodayCount, useOnlineMembers } from '../hooks/usePresence';
 import { PRESENCE_QUERY_LIMIT, PRESENCE_WINDOW_MS } from '../lib/presence';
@@ -24,7 +24,7 @@ export const OnlineNow: React.FC<OnlineNowProps> = ({
   showSeeAll = true,
 }) => {
   const { t } = useAppTranslation();
-  const { currentUser } = useAppStore();
+  const currentUser = useCurrentUser();
   const { members, loading, error } = useOnlineMembers();
   const { count: todayCount, loading: todayLoading, error: todayError } = useActiveTodayCount();
   const titleId = useId();

@@ -2,12 +2,12 @@ import React, { useRef, useState, useEffect } from 'react';
 import { Star } from 'lucide-react';
 import { db } from '../firebase';
 import { doc, getDoc, runTransaction } from 'firebase/firestore';
-import { useAppStore } from '../context/AppStore';
+import { useCurrentUser } from '../hooks/useAppStoreSelectors';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 import { useToastStore } from '../store/useToastStore';
 
 export const StarRating = ({ animeId }: { animeId: number }) => {
-  const { currentUser } = useAppStore();
+  const currentUser = useCurrentUser();
   const { addToast } = useToastStore();
   const [userRating, setUserRating] = useState<number | null>(null);
   const [averageRating, setAverageRating] = useState<number>(0);

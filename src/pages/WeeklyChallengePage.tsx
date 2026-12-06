@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { PageMeta } from '../components/PageMeta';
 import { 
@@ -13,6 +13,8 @@ import { useAppStore } from '../context/AppStore';
 import { ChallengeInviteBox } from '../components/ChallengeInviteBox';
 import { cn } from '../lib/utils';
 import { useAppTranslation } from '../hooks/useAppTranslation';
+import { useDialogA11y } from '../hooks/useDialogA11y';
+import { useModalStore } from '../store/useModalStore';
 import {
   localizeDayName,
   localizeDayTheme,
@@ -51,6 +53,17 @@ export const WeeklyChallengePage: React.FC = () => {
 
   const [filterType, setFilterType] = useState<'all' | 'quiz' | 'poll' | 'unanswered'>('all');
   const [showResetConfirm, setShowResetConfirm] = useState(false);
+  const resetPanelRef = useRef<HTMLDivElement>(null);
+  useDialogA11y(resetPanelRef, { active: showResetConfirm, onClose: () => setShowResetConfirm(false) });
+
+  // Merkezi modal kaydına kendini yazdır (DailyPollModal self-registration deseni).
+  useEffect(() => {
+    if (!showResetConfirm) return;
+    useModalStore.getState().open('weeklyResetConfirm');
+    return () => {
+      useModalStore.getState().close('weeklyResetConfirm');
+    };
+  }, [showResetConfirm]);
 
   const dayQuestions = getDayQuestions(selectedDayIndex);
   const dayConfig = WEEK_DAYS_CONFIG.find(d => d.dayIndex === selectedDayIndex) || WEEK_DAYS_CONFIG[0];
@@ -563,13 +576,22 @@ export const WeeklyChallengePage: React.FC = () => {
 
       {/* Reset Confirmation Modal */}
       {showResetConfirm && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-black border-4 border-white neo-shadow-white max-w-md w-full p-6 text-center">
-            <AlertCircle size={48} className="mx-auto text-rose-500 mb-4" />
-            <h3 className="text-xl font-black text-white uppercase tracking-wider mb-2">
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setShowResetConfirm(false)}>
+          <div
+            ref={resetPanelRef}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="weekly-reset-title"
+            aria-describedby="weekly-reset-desc"
+            className="bg-black border-4 border-white neo-shadow-white max-w-md w-full p-6 text-center outline-none"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <AlertCircle size={48} className="mx-auto text-rose-500 mb-4" aria-hidden="true" />
+            <h3 id="weekly-reset-title" className="text-xl font-black text-white uppercase tracking-wider mb-2">
               {t('weekly_page_reset_title')}
             </h3>
-            <p className="text-xs text-neutral-400 uppercase tracking-wide mb-6 leading-relaxed">
+            <p id="weekly-reset-desc" className="text-xs text-neutral-400 uppercase tracking-wide mb-6 leading-relaxed">
               {t('weekly_page_reset_desc')}
             </p>
             <div className="flex gap-3">

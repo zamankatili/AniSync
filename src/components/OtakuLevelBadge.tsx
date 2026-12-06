@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronRight, Star, Flame } from 'lucide-react';
-import { useAppStore } from '../context/AppStore';
+import { useWatchlist } from '../hooks/useAppStoreSelectors';
 import { useQuizStore } from '../store/useQuizStore';
 import { useToastStore } from '../store/useToastStore';
 import { useAppTranslation } from '../hooks/useAppTranslation';
@@ -19,7 +19,7 @@ import { getDailyDateKey } from '../lib/dailyDate';
 export const OtakuLevelBadge: React.FC = () => {
   const navigate = useNavigate();
   const { t } = useAppTranslation();
-  const { watchlist } = useAppStore();
+  const watchlist = useWatchlist();
   const { arcadeHighScore, dailyStreak } = useQuizStore();
   const { addToast } = useToastStore();
   const activeSnapshot = useXpStore(selectActiveSnapshot);

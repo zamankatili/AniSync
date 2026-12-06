@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Anime } from '../types';
 import { useAnimeData } from '../hooks/useAnimeData';
-import { useAppStore } from '../context/AppStore';
+import { useWatchlist } from '../hooks/useAppStoreSelectors';
 import { POPULAR_PRESETS } from '../data/animeRecommendations';
 import type { SimilarRecommendation } from '../lib/similarAnime';
 import { toLegacyAnime } from '../lib/api/animeBridge';
@@ -16,7 +16,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 
 export const SimilarAnimeFinder: React.FC = () => {
-  const { watchlist } = useAppStore();
+  const watchlist = useWatchlist();
   const { fetchSimilarAnime } = useAnimeData();
   const navigate = useNavigate();
   const { t } = useAppTranslation();

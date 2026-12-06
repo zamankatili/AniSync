@@ -17,7 +17,13 @@ export type ModalId =
   | 'errorConsole'
   | 'report'
   | 'createWatchParty'
-  | 'globalChat';
+  | 'globalChat'
+  | 'mobileMoreNav'
+  | 'roomQueue'
+  | 'adminConfirm'
+  | 'weeklyResetConfirm'
+  | 'communityPulseCreate'
+  | 'badgeDetail';
 
 interface ModalState {
   stack: ModalId[];

@@ -9,7 +9,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { Crown, Flame, Info } from 'lucide-react';
-import { useAppStore } from '../context/AppStore';
+import { useCurrentUser } from '../hooks/useAppStoreSelectors';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 import { fetchXpLeaderboard, type LeaderboardRow } from '../lib/xpSync';
 import { DAILY_XP_CAP } from '../lib/xp';
@@ -23,7 +23,7 @@ const rankStyle = (rank: number): string => {
 
 export const XpLeaderboard: React.FC = () => {
   const { t } = useAppTranslation();
-  const { currentUser } = useAppStore();
+  const currentUser = useCurrentUser();
   const [rows, setRows] = useState<LeaderboardRow[] | null>(null);
 
   useEffect(() => {

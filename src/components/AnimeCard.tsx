@@ -2,7 +2,7 @@ import React from 'react';
 import { Anime } from '../types';
 import { Star, Plus, Check } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { useAppStore } from '../context/AppStore';
+import { useWatchlist, useWatchlistActions } from '../hooks/useAppStoreSelectors';
 import { useToastStore } from '../store/useToastStore';
 import { useNavigate } from 'react-router-dom';
 import { getSafeImageUrl, handleImageError } from '../lib/utils';
@@ -15,7 +15,8 @@ interface AnimeCardProps {
 }
 
 export const AnimeCard: React.FC<AnimeCardProps> = ({ anime, compact = false }) => {
-  const { watchlist, addToWatchlist, incrementEpisode } = useAppStore();
+  const watchlist = useWatchlist();
+  const { addToWatchlist, incrementEpisode } = useWatchlistActions();
   const { addToast } = useToastStore();
   const { t } = useAppTranslation();
   const navigate = useNavigate();

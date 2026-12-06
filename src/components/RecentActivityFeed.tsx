@@ -1,7 +1,7 @@
 ﻿import React, { useState, useEffect, useRef } from 'react';
 import { collection, query, orderBy, limit, onSnapshot } from 'firebase/firestore';
 import { db } from '../firebase';
-import { useAppStore } from '../context/AppStore';
+import { useWatchlist, useWatchlistActions } from '../hooks/useAppStoreSelectors';
 import { useToastStore } from '../store/useToastStore';
 import { RecentActivity, Anime } from '../types';
 import { getSafeImageUrl, formatRelativeTime, cn } from '../lib/utils';
@@ -35,7 +35,8 @@ export const RecentActivityFeed: React.FC<RecentActivityFeedProps> = ({
   maxItems = 25 
 }) => {
   const navigate = useNavigate();
-  const { watchlist, addToWatchlist } = useAppStore();
+  const watchlist = useWatchlist();
+  const { addToWatchlist } = useWatchlistActions();
   const { addToast } = useToastStore();
   const { t, i18n } = useAppTranslation();
 

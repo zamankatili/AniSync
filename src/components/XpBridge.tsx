@@ -13,7 +13,7 @@
 
 import { useEffect, useRef } from 'react';
 import { getDailyDateKey } from '../lib/dailyDate';
-import { useAppStore } from '../context/AppStore';
+import { useAuthState } from '../hooks/useAppStoreSelectors';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 import { useToastStore } from '../store/useToastStore';
 import { GUEST_SCOPE, useXpStore, selectActiveSnapshot } from '../store/useXpStore';
@@ -22,7 +22,7 @@ import { fetchRemoteXp, pushRemoteXp } from '../lib/xpSync';
 export const XpBridge: React.FC = () => {
   const { t } = useAppTranslation();
   const { addToast } = useToastStore();
-  const { currentUser, authLoading } = useAppStore();
+  const { currentUser, authLoading } = useAuthState();
   const uid = currentUser?.uid ?? null;
 
   const setActiveScope = useXpStore((state) => state.setActiveScope);

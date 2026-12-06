@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { doc, getDoc } from 'firebase/firestore';
-import { useAppStore } from '../context/AppStore';
+import { useAuthState } from '../hooks/useAppStoreSelectors';
 import { isBootstrapAdminEmail } from '../lib/adminConfig';
 import { db } from '../firebase';
 import { PageLoadingSkeleton } from './PageLoadingSkeleton';
@@ -14,7 +14,7 @@ import { PageLoadingSkeleton } from './PageLoadingSkeleton';
  * için rol orada güvenilir DEĞİLDİR; bu yüzden rol doğrudan Firestore'dan okunur.
  */
 export const AdminRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { currentUser, authLoading } = useAppStore();
+  const { currentUser, authLoading } = useAuthState();
   const location = useLocation();
 
   const [role, setRole] = useState<'admin' | 'moderator' | 'user' | null>(null);

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, Suspense } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Home, List, User, Users, Search, Bell, Loader2, LogIn, Compass, LayoutList, Calendar, Grid3X3, Music2, Tv2, Flame, Sparkles, MoreHorizontal, X as CloseIcon, Gamepad2, Dices, ChevronRight, Mic2, BookOpen, Terminal, ShieldAlert, Clapperboard, Lock } from 'lucide-react';
 import { cn, getSafeImageUrl, handleImageError, getReadableTextColor } from '../lib/utils';
@@ -6,10 +6,14 @@ import { animeDetailPath } from '../lib/mediaLinks';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ToastContainer } from './Toast';
 import { useAnimeData } from '../hooks/useAnimeData';
-import { useAppStore } from '../context/AppStore';
+import {
+  useAuthState,
+  useUserProfile,
+  useWatchlist,
+  useWatchlistActions,
+} from '../hooks/useAppStoreSelectors';
 import { useToastStore } from '../store/useToastStore';
 import { AuthModal } from './AuthModal';
-import { AiringScheduleModal } from './AiringScheduleModal';
 import { DailyModalManager } from './DailyModalManager';
 import { HowItWorksModal } from './HowItWorksModal';
 import { XpBridge } from './XpBridge';
@@ -27,10 +31,22 @@ import { useReminderStore } from '../store/useReminderStore';
 import { useThemeStore, THEME_CONFIGS } from '../store/useThemeStore';
 import { useModalStore } from '../store/useModalStore';
 
-import { GlobalSearchModal } from './GlobalSearchModal';
-import { ErrorConsoleModal } from './ErrorConsoleModal';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 import { AnimeErrorBoundary } from './AnimeErrorBoundary';
 import { Footer } from './Footer';
+
+// P1-6: ağır, sık kullanılmayan modallar ilk açılışa kadar entry'de taşınmaz.
+// İlk açıldığında lazy chunk iner; sonrasında mount'lu kalır (durum/animasyon korunur).
+// AuthModal, DailyModalManager, GlobalChat (FAB) ve HowItWorks bilinçli statik.
+const AiringScheduleModal = React.lazy(() =>
+  import('./AiringScheduleModal').then((m) => ({ default: m.AiringScheduleModal })),
+);
+const GlobalSearchModal = React.lazy(() =>
+  import('./GlobalSearchModal').then((m) => ({ default: m.GlobalSearchModal })),
+);
+const ErrorConsoleModal = React.lazy(() =>
+  import('./ErrorConsoleModal').then((m) => ({ default: m.ErrorConsoleModal })),
+);
 
 // Sol kenarlık menüsü — gruplu ve ölçeklenebilir yapı.
 // Her grup bir bölüm başlığı (i18n) ve maddelerden oluşur; sıra mobil alt menüyle tutarlıdır.
@@ -99,6 +115,11 @@ export const Layout = () => {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const isAuthModalOpen = useModalStore((s) => s.stack.includes('auth'));
   const isGlobalSearchOpen = useModalStore((s) => s.stack.includes('globalSearch'));
+  const isErrorConsoleOpen = useModalStore((s) => s.stack.includes('errorConsole'));
+  // P1-6 lazy-mount mandalları: ilgili modal store'da bir kez açıldıysa mount'lu say.
+  const [hasOpenedAiringSchedule, setHasOpenedAiringSchedule] = useState(false);
+  const [hasOpenedGlobalSearch, setHasOpenedGlobalSearch] = useState(false);
+  const [hasOpenedErrorConsole, setHasOpenedErrorConsole] = useState(false);
   const openModal = useModalStore((s) => s.open);
   const closeModal = useModalStore((s) => s.close);
   const modalStackLength = useModalStore((s) => s.stack.length);
@@ -106,7 +127,10 @@ export const Layout = () => {
   const [isLangMenuOpen, setIsLangMenuOpen] = useState(false);
 
   const { searchAnime, data: searchResults, loading: searchLoading } = useAnimeData();
-  const { watchlist, addToWatchlist, userProfile, currentUser, authLoading } = useAppStore();
+  const watchlist = useWatchlist();
+  const { addToWatchlist } = useWatchlistActions();
+  const userProfile = useUserProfile();
+  const { currentUser, authLoading } = useAuthState();
   const { addToast } = useToastStore();
   const {
     reminders,
@@ -122,6 +146,9 @@ export const Layout = () => {
   const activeConfig = THEME_CONFIGS[currentTheme] || THEME_CONFIGS.noon;
   const searchRef = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLElement>(null);
+  const moreNavPanelRef = useRef<HTMLDivElement>(null);
+  // Mobil "Daha fazla" çekmecesi gerçek bir dialog: sözleşmeye al (Esc/tuzak/odak-iadesi/scroll kilidi).
+  useDialogA11y(moreNavPanelRef, { active: isMoreNavOpen, onClose: () => setIsMoreNavOpen(false) });
   const notifiedRemindersRef = useRef<Set<string>>(new Set());
   const { payload: engagementPayload, dismiss: dismissEngagement, dismissForDay: dismissEngagementForDay } = useEngagementPopup();
   usePresenceHeartbeat(currentUser?.uid ?? null);
@@ -216,19 +243,35 @@ export const Layout = () => {
     }
   }, [authLoading, currentUser, location.pathname, navigate]);
 
-  // Mobil "daha fazla" menüsü açıkken asıl kayan alanı (main) kilitle
+  // Mobil "daha fazla" menüsü açıkken asıl kayan alanı (main) kilitle.
+  // Body scroll kilidi useDialogA11y'de (ref-count'lu); burada yalnız main —
+  // ikisi de body'yi yazarsa kapanışta kilit takılı kalabilir.
   useEffect(() => {
     if (!isMoreNavOpen) return;
     const mainEl = mainRef.current;
     const previousMain = mainEl ? mainEl.style.overflow : '';
-    const previousBody = document.body.style.overflow;
     if (mainEl) mainEl.style.overflow = 'hidden';
-    document.body.style.overflow = 'hidden';
     return () => {
       if (mainEl) mainEl.style.overflow = previousMain;
-      document.body.style.overflow = previousBody;
     };
   }, [isMoreNavOpen]);
+
+  // Çekmece açıkken merkezi modal kaydına yaz (DailyPollModal self-registration deseni):
+  // Ctrl+K guard'ı ve Engagement ertelemesi çekmeceyi görünür sayar.
+  useEffect(() => {
+    if (!isMoreNavOpen) return;
+    useModalStore.getState().open('mobileMoreNav');
+    return () => {
+      useModalStore.getState().close('mobileMoreNav');
+    };
+  }, [isMoreNavOpen]);
+
+  // P1-6: lazy modallar ilk açık sinyalinde mount edilir, sonra canlı kalır.
+  useEffect(() => {
+    if (isScheduleModalOpen) setHasOpenedAiringSchedule(true);
+    if (isGlobalSearchOpen) setHasOpenedGlobalSearch(true);
+    if (isErrorConsoleOpen) setHasOpenedErrorConsole(true);
+  }, [isScheduleModalOpen, isGlobalSearchOpen, isErrorConsoleOpen]);
 
   const changeLanguage = (code: string) => {
     i18n.changeLanguage(code);
@@ -658,17 +701,29 @@ export const Layout = () => {
       <HowItWorksModal />
       <DailyModalManager />
       <XpBridge />
-      <AiringScheduleModal 
-        isOpen={isScheduleModalOpen} 
-        onClose={closeScheduleModal} 
-        initialTab={modalInitialTab} 
-      />
+      {(hasOpenedAiringSchedule || isScheduleModalOpen) && (
+        <Suspense fallback={null}>
+          <AiringScheduleModal
+            isOpen={isScheduleModalOpen}
+            onClose={closeScheduleModal}
+            initialTab={modalInitialTab}
+          />
+        </Suspense>
+      )}
       <AnimeErrorBoundary>
         <GlobalChat />
       </AnimeErrorBoundary>
       <AnimeRadioPlayer />
-      <GlobalSearchModal isOpen={isGlobalSearchOpen} onClose={() => closeModal('globalSearch')} />
-      <ErrorConsoleModal />
+      {(hasOpenedGlobalSearch || isGlobalSearchOpen) && (
+        <Suspense fallback={null}>
+          <GlobalSearchModal isOpen={isGlobalSearchOpen} onClose={() => closeModal('globalSearch')} />
+        </Suspense>
+      )}
+      {(hasOpenedErrorConsole || isErrorConsoleOpen) && (
+        <Suspense fallback={null}>
+          <ErrorConsoleModal />
+        </Suspense>
+      )}
       <EngagementPopup payload={modalStackLength === 0 ? engagementPayload : null} onDismiss={dismissEngagement} onDismissForDay={dismissEngagementForDay} />
 
       {/* Mobile Bottom Navigation — en fazla 5 birincil sekme + "Daha fazla" */}
@@ -718,6 +773,8 @@ export const Layout = () => {
           <button
             type="button"
             onClick={() => setIsMoreNavOpen(true)}
+            aria-haspopup="dialog"
+            aria-expanded={isMoreNavOpen}
             aria-label={t('more')}
             className="relative flex flex-col items-center justify-center gap-0.5 py-2 px-1 min-w-[56px] min-h-[56px] flex-1"
           >
@@ -759,17 +816,19 @@ export const Layout = () => {
               className="md:hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-[60]"
             />
             <motion.div
+              ref={moreNavPanelRef}
+              tabIndex={-1}
               initial={{ y: '100%' }}
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
               transition={{ type: 'spring', damping: 30, stiffness: 300 }}
               role="dialog"
               aria-modal="true"
-              aria-label={t('more')}
-              className="md:hidden fixed bottom-0 left-0 right-0 z-[61] bg-black border-t-2 border-white/20 safe-area-bottom max-h-[80dvh] overflow-y-auto"
+              aria-labelledby="layout-more-nav-title"
+              className="md:hidden fixed bottom-0 left-0 right-0 z-[61] bg-black border-t-2 border-white/20 safe-area-bottom max-h-[80dvh] overflow-y-auto outline-none"
             >
               <div className="flex items-center justify-between p-4 border-b-2 border-white/10 sticky top-0 bg-black z-10">
-                <span className="font-black uppercase tracking-widest text-sm">{t('more')}</span>
+                <span id="layout-more-nav-title" className="font-black uppercase tracking-widest text-sm">{t('more')}</span>
                 <button
                   type="button"
                   onClick={() => setIsMoreNavOpen(false)}
@@ -795,6 +854,11 @@ export const Layout = () => {
                           key={item.path}
                           to={item.path}
                           end={item.path === '/' || item.path === '/list'}
+                          aria-current={
+                            location.pathname === item.path || location.pathname.startsWith(`${item.path}/`)
+                              ? 'page'
+                              : undefined
+                          }
                           onClick={() => setIsMoreNavOpen(false)}
                           style={({ isActive }) =>
                             isActive

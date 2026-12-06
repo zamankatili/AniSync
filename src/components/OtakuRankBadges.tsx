@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+﻿import React, { useEffect, useRef, useState } from 'react';
 import { 
   Award, Shield, Sparkles, Lock, CheckCircle2, ChevronRight, 
   HelpCircle, Star, Flame, Trophy, Info, X, Zap, Crown, Target,
@@ -21,6 +21,8 @@ import {
   localizeLevelFlavor,
 } from '../lib/badgeLocalization';
 import { useXpStore, selectActiveSnapshot } from '../store/useXpStore';
+import { useDialogA11y } from '../hooks/useDialogA11y';
+import { useModalStore } from '../store/useModalStore';
 
 interface OtakuRankBadgesProps {
   watchlist: any[];
@@ -43,6 +45,18 @@ export const OtakuRankBadges: React.FC<OtakuRankBadgesProps> = ({
   const [onlyUnlocked, setOnlyUnlocked] = useState(false);
   const [selectedBadgeModal, setSelectedBadgeModal] = useState<UserBadgeProgress | null>(null);
   const [isRankGuideOpen, setIsRankGuideOpen] = useState(false);
+  const badgePanelRef = useRef<HTMLDivElement>(null);
+  const badgeModalOpen = selectedBadgeModal !== null;
+  useDialogA11y(badgePanelRef, { active: badgeModalOpen, onClose: () => setSelectedBadgeModal(null) });
+
+  // Merkezi modal kaydına kendini yazdır (DailyPollModal self-registration deseni).
+  useEffect(() => {
+    if (!badgeModalOpen) return;
+    useModalStore.getState().open('badgeDetail');
+    return () => {
+      useModalStore.getState().close('badgeDetail');
+    };
+  }, [badgeModalOpen]);
 
   // Stats calculation
   const completedCount = watchlist.filter(w => w.status === 'completed').length;
@@ -345,11 +359,21 @@ export const OtakuRankBadges: React.FC<OtakuRankBadgesProps> = ({
 
       {/* Badge Modal */}
       {selectedBadgeModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in">
-          <div className="w-full max-w-md bg-white border-4 border-black neo-shadow p-6 relative">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in" onClick={() => setSelectedBadgeModal(null)}>
+          <div
+            ref={badgePanelRef}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="badge-detail-title"
+            className="w-full max-w-md bg-white border-4 border-black neo-shadow p-6 relative outline-none"
+            onClick={(e) => e.stopPropagation()}
+          >
             <button
+              type="button"
               onClick={() => setSelectedBadgeModal(null)}
-              className="absolute top-3 right-3 p-1 hover:bg-neutral-100 border border-black cursor-pointer"
+              aria-label={t('close')}
+              className="absolute top-3 right-3 inline-flex min-h-[44px] min-w-[44px] items-center justify-center p-1 hover:bg-neutral-100 border border-black cursor-pointer"
             >
               <X size={16} />
             </button>
@@ -369,7 +393,7 @@ export const OtakuRankBadges: React.FC<OtakuRankBadgesProps> = ({
                 <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 border border-black bg-neutral-100 text-black">
                   {selectedBadgeModal.badge.category.toUpperCase()} {t('otaku_badge_modal_category')}
                 </span>
-                <h3 className="text-xl font-black uppercase tracking-tight text-black mt-1">
+                <h3 id="badge-detail-title" className="text-xl font-black uppercase tracking-tight text-black mt-1">
                   {localizeBadgeTitle(selectedBadgeModal.badge.id, selectedBadgeModal.badge.titleTr)}
                 </h3>
                 <span className="text-xs font-bold text-rose-600 font-mono">

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ReportButton } from './ReportButton';
-import { useAppStore } from '../context/AppStore';
+import { useCurrentUser, useForumActions, useUserProfile } from '../hooks/useAppStoreSelectors';
 import { useToastStore } from '../store/useToastStore';
 import { MessageSquare, Heart, Share2, MoreHorizontal, Star, Globe, Loader2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -19,7 +19,9 @@ interface FeedPostProps {
 }
 
 export const FeedPost: React.FC<FeedPostProps> = ({ post, index }) => {
-  const { toggleLike, deletePost, addComment, userProfile, currentUser } = useAppStore();
+  const { toggleLike, deletePost, addComment } = useForumActions();
+  const userProfile = useUserProfile();
+  const currentUser = useCurrentUser();
   const { addToast } = useToastStore();
   const navigate = useNavigate();
   const { t, i18n } = useAppTranslation();

@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { useAppStore } from '../context/AppStore';
+import { useCurrentUser, useUserProfile } from '../hooks/useAppStoreSelectors';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 import { useRemoteConfig } from '../hooks/useRemoteConfig';
 import { isBootstrapAdminEmail } from '../lib/adminConfig';
@@ -10,7 +10,8 @@ import { Layout } from './Layout';
  * sadece okumak için izin veren bir kap. Adminler burada geçirilir (bakım modunu kapatabilsinler).
  */
 export const MaintenanceGate: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { currentUser, userProfile } = useAppStore();
+  const currentUser = useCurrentUser();
+  const userProfile = useUserProfile();
   const { config, loaded } = useRemoteConfig();
   const { t } = useAppTranslation();
 

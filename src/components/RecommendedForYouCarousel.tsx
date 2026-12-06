@@ -1,5 +1,5 @@
 import React, { useRef, useMemo } from 'react';
-import { useAppStore } from '../context/AppStore';
+import { useWatchlist, useWatchlistActions } from '../hooks/useAppStoreSelectors';
 import { useToastStore } from '../store/useToastStore';
 import { useNavigate } from 'react-router-dom';
 import { 
@@ -124,7 +124,8 @@ const POPULAR_RECOMMENDATION_POOL: Anime[] = [
 ];
 
 export const RecommendedForYouCarousel: React.FC = () => {
-  const { watchlist, addToWatchlist } = useAppStore();
+  const watchlist = useWatchlist();
+  const { addToWatchlist } = useWatchlistActions();
   const { weights, keys: tasteKeys, hasSignal } = useTasteProfile();
   const { addToast } = useToastStore();
   const { t } = useAppTranslation();

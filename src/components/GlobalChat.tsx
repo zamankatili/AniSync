@@ -1,6 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useAppStore } from '../context/AppStore';
+import {
+  useCurrentUser,
+  useUserProfile,
+  useWatchlist,
+} from '../hooks/useAppStoreSelectors';
 import { MessageSquare, X, Maximize2, Search, ChevronDown, Hash } from 'lucide-react';
 import {
   collection,
@@ -115,6 +119,8 @@ export const GlobalChat = () => {
   const roomPickerOverlayRef = useRef<HTMLDivElement>(null);
   const roomPickerWasOpenRef = useRef(false);
   const summariesRef = useRef<ChatRoomSummaryData[]>([]);
+  // Tohum taramasının hangi retry turunda karara bağlandığını tutar (P-06 kapısı).
+  const seedAttemptedNonceRef = useRef(-1);
   const activeRoomIdRef = useRef(activeRoomId);
   const isOpenRef = useRef(isOpen);
 
@@ -129,7 +135,9 @@ export const GlobalChat = () => {
   const [visitTick, setVisitTick] = useState(0);
   const [pinnedRoomIds, setPinnedRoomIds] = useState<string[]>(() => readPinnedRoomIds());
 
-  const { currentUser, userProfile, watchlist } = useAppStore();
+  const currentUser = useCurrentUser();
+  const userProfile = useUserProfile();
+  const watchlist = useWatchlist();
   const { addToast } = useToastStore();
   const { t, i18n } = useAppTranslation();
   const { config } = useRemoteConfig();
@@ -462,15 +470,28 @@ export const GlobalChat = () => {
     return () => unsubscribe();
   }, [retryNonce]);
 
-  // Tohum taraması: özeti henüz olmayan odalar için OTURUMDA BİR KEZ son
-  // 200 mesaj okunur (sürekli dinleyici değil). Özet geldikçe üstüne yazılır.
+  // Tohum taraması (P-06 kapısı): özeti henüz olmayan odalar için son 200
+  // mesaj tek seferlik okunur (sürekli dinleyici değil). Kapı iki koşulludur:
+  // (1) panel İLK açıldığında çalışır — kapalıyken mount'ta 200 okuma ödenmez;
+  // (2) oda özetleri zaten gelmişse (summariesRef dolu) tarama tamamen atlanır,
+  // çünkü özetler oda önizlemelerini/okunmamışı karşılıyor; tohum yalnız
+  // özetsiz odalar için gerekir (summaries boşsa çekilir). seedAttemptedNonceRef
+  // aynı retry turunda ikinci açılışı engeller; retry (retryNonce) turu
+  // değiştirince kapı yeniden değerlendirilir. Panel fetch bitmeden kapanırsa
+  // cleanup kararı geri alır ve bir sonraki açılış yeniden dener.
   useEffect(() => {
+    if (!isOpen) return;
+    if (seedAttemptedNonceRef.current === retryNonce) return;
+    seedAttemptedNonceRef.current = retryNonce;
+    if (summariesRef.current.length > 0) return;
     let alive = true;
+    let settled = false;
     (async () => {
       try {
         const snap = await getDocs(
           query(collection(db, 'globalChat'), orderBy('createdAt', 'desc'), limit(200))
         );
+        settled = true;
         if (!alive) return;
         const rows: ChatMessage[] = [];
         snap.forEach((docSnap) => {
@@ -484,13 +505,15 @@ export const GlobalChat = () => {
         });
         setSeedOverviewMessages(rows);
       } catch (err) {
+        settled = true;
         console.warn('GlobalChat seed overview error:', err);
       }
     })();
     return () => {
       alive = false;
+      if (!settled) seedAttemptedNonceRef.current = -1;
     };
-  }, [retryNonce]);
+  }, [isOpen, retryNonce]);
 
   // RSVP — etkinlik bandı görünürken canlı dinle (sayı + kendi durumu tek kaynaktan).
   useEffect(() => {

@@ -1,14 +1,16 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { X, Vote, ShieldCheck, Loader2, MessagesSquare } from 'lucide-react';
 import { collection, doc, onSnapshot, query, where, orderBy, limit } from 'firebase/firestore';
 import { db } from '../firebase';
 import { useToastStore } from '../store/useToastStore';
-import { useAppStore } from '../context/AppStore';
+import { useCurrentUser } from '../hooks/useAppStoreSelectors';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 import { isBootstrapAdminEmail } from '../lib/adminConfig';
 import type { RoomRequest } from '../lib/rooms';
 import { ROOM_VOTE_THRESHOLD, approveRoomRequest, rejectRoomRequest, voteForRoomRequest } from '../lib/rooms';
 import { cn } from '../lib/utils';
+import { useDialogA11y } from '../hooks/useDialogA11y';
+import { useModalStore } from '../store/useModalStore';
 
 /**
  * Bekleyen oda istekleri kuyruğu.
@@ -25,10 +27,21 @@ interface RoomQueuePanelProps {
 export const RoomQueuePanel: React.FC<RoomQueuePanelProps> = ({ isOpen, onClose, isAdmin }) => {
   const { t } = useAppTranslation();
   const { addToast } = useToastStore();
-  const { currentUser } = useAppStore();
+  const currentUser = useCurrentUser();
   const [requests, setRequests] = useState<RoomRequest[] | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [busyVotes, setBusyVotes] = useState<Set<string>>(new Set());
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialogA11y(panelRef, { active: isOpen, onClose });
+
+  // Merkezi modal kaydına kendini yazdır (DailyPollModal self-registration deseni).
+  useEffect(() => {
+    if (!isOpen) return;
+    useModalStore.getState().open('roomQueue');
+    return () => {
+      useModalStore.getState().close('roomQueue');
+    };
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -113,12 +126,14 @@ export const RoomQueuePanel: React.FC<RoomQueuePanelProps> = ({ isOpen, onClose,
     <div
       className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
       onClick={onClose}
-      role="dialog"
-      aria-modal="true"
-      aria-label={t('chat_queue_title')}
     >
       <div
-        className="w-full max-w-lg bg-neutral-950 border-4 border-white neo-shadow-white max-h-[85vh] overflow-y-auto flex flex-col"
+        ref={panelRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="room-queue-title"
+        className="w-full max-w-lg bg-neutral-950 border-4 border-white neo-shadow-white max-h-[85vh] overflow-y-auto flex flex-col outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="p-4 border-b-4 border-white/20 bg-black flex items-center justify-between gap-3">
@@ -127,13 +142,13 @@ export const RoomQueuePanel: React.FC<RoomQueuePanelProps> = ({ isOpen, onClose,
               <Vote size={20} className="text-black" strokeWidth={2.5} />
             </div>
             <div>
-              <h3 className="text-white font-black text-sm uppercase tracking-tight">{t('chat_queue_title')}</h3>
+              <h3 id="room-queue-title" className="text-white font-black text-sm uppercase tracking-tight">{t('chat_queue_title')}</h3>
               <p className="text-[10px] font-bold text-neutral-400 uppercase tracking-widest">
                 {t('chat_queue_subtitle', { count: sorted.length })}
               </p>
             </div>
           </div>
-          <button onClick={onClose} className="text-white hover:text-rose-500 p-1.5 cursor-pointer" aria-label={t('close')}>
+          <button type="button" onClick={onClose} className="text-white hover:text-rose-500 p-1.5 min-h-[44px] min-w-[44px] inline-flex items-center justify-center cursor-pointer" aria-label={t('close')}>
             <X size={20} strokeWidth={2.5} />
           </button>
         </div>

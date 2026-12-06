@@ -1,4 +1,4 @@
-﻿import React, { createContext, useContext, useState, useEffect, useRef, ReactNode } from 'react';
+﻿import React, { createContext, useContext, useState, useEffect, useRef, useCallback, useMemo, ReactNode } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { WatchlistItem, WatchStatus, Anime, ForumPost, UserProfile, UserNamedList } from '../types';
 import { auth, googleProvider, appleProvider, db } from '../firebase';
@@ -104,16 +104,35 @@ const DEFAULT_GUEST_PROFILE: UserProfile = {
   joinYear: new Date().getFullYear(),
 };
 
-const AppContext = createContext<AppState | undefined>(undefined);
+type AuthContextValue = Pick<AppState, 'currentUser' | 'authLoading' | 'loginWithGoogle' | 'loginWithApple' | 'loginWithEmail' | 'registerWithEmail' | 'resetPassword' | 'logout'>;
+type WatchlistContextValue = Pick<AppState, 'watchlist' | 'addToWatchlist' | 'updateWatchlistItem' | 'incrementEpisode' | 'decrementEpisode' | 'setEpisodeCount' | 'importWatchlistItems' | 'removeFromWatchlist'>;
+type NamedListsContextValue = Pick<AppState, 'userNamedLists' | 'createUserNamedList' | 'updateUserNamedList' | 'deleteUserNamedList' | 'toggleAnimeInNamedList'>;
+type ForumContextValue = Pick<AppState, 'forumPosts' | 'forumHasMore' | 'forumMoreLoading' | 'loadMoreForumPosts' | 'addForumPost' | 'deletePost' | 'toggleLike' | 'addComment'>;
+type ProfileContextValue = Pick<AppState, 'userProfile' | 'updateUserProfile'>;
+type PollContextValue = Pick<AppState, 'activePoll'>;
+
+/**
+ * Domain-split contexts (P1-1 / P-04). React Context has no selector: with a
+ * single 32-field value, any state change re-renders every consumer. Each
+ * domain now publishes its own memoized value, so consumers only re-render
+ * when a domain they actually read changes. `useAppStore()` below remains as
+ * a compatibility shim subscribing to all domains (old behavior preserved).
+ */
+const AuthContext = createContext<AuthContextValue | undefined>(undefined);
+const WatchlistContext = createContext<WatchlistContextValue | undefined>(undefined);
+const NamedListsContext = createContext<NamedListsContextValue | undefined>(undefined);
+const ForumContext = createContext<ForumContextValue | undefined>(undefined);
+const ProfileContext = createContext<ProfileContextValue | undefined>(undefined);
+const PollContext = createContext<PollContextValue | undefined>(undefined);
 
 export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const award = useXpStore((state) => state.award);
-  const { addToast } = useToastStore();
+  const addToast = useToastStore((state) => state.addToast);
 
   // Kullanıcıya XP kazandığını göster (sayaç yok — her aksiyon günlük tavanlı).
-  const toastXp = (amount: number) => {
+  const toastXp = useCallback((amount: number) => {
     if (amount > 0) addToast(i18n.t('xp_award_toast', { xp: amount }), 'success');
-  };
+  }, [addToast]);
 
   const [watchlist, setWatchlist] = useState<WatchlistItem[]>(() => {
     const saved = localStorage.getItem('anisync_watchlist');
@@ -207,7 +226,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
    * mevcut listenin sonuna eklenir. Silinen eski gönderi bir sonraki tam
    * yenilemeye kadar görünmeye devam edebilir (kabul edilen sınır).
    */
-  const loadMoreForumPosts = async (): Promise<void> => {
+  const loadMoreForumPosts = useCallback(async (): Promise<void> => {
     const cursor = forumLastDocRef.current;
     if (!cursor || forumMoreLoading || !forumHasMore) return;
     setForumMoreLoading(true);
@@ -237,7 +256,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     } finally {
       setForumMoreLoading(false);
     }
-  };
+  }, [forumHasMore, forumMoreLoading]);
 
   // Firestore Sync Effect for Watchlist & Auth
   // Not: watchlist listener'ı auth callback'inin İÇİNDE kurulmaz; aksi halde
@@ -415,20 +434,20 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     };
   }, [uid]);
 
-  const markOnboardingPending = () => {
+  const markOnboardingPending = useCallback(() => {
     try {
       localStorage.setItem('anisync_onboarding_pending', '1');
     } catch {
       // localStorage kapalıysa onboarding atlanır, akış bozulmaz
     }
-  };
+  }, []);
 
   /**
    * Native (Capacitor) akışı: WebView popup/redirect çalışmaz; native Google/
    * Apple arayüzünden token alıp JS SDK ile oturumu açarız
    * (`skipNativeAuth: true`, bkz. capacitor.config.ts).
    */
-  const signInNative = async (surface: 'google' | 'apple'): Promise<'popup'> => {
+  const signInNative = useCallback(async (surface: 'google' | 'apple'): Promise<'popup'> => {
     const { FirebaseAuthentication } = await import('@capacitor-firebase/authentication');
     let pluginResult: Awaited<ReturnType<typeof FirebaseAuthentication.signInWithGoogle>>;
     try {
@@ -460,7 +479,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       trackConversionOnce('signup', 'signup', { surface });
     }
     return 'popup';
-  };
+  }, [markOnboardingPending]);
 
   /**
    * Google ve Apple aynı popup → yönlendirme yedekleme akışını kullanır.
@@ -468,7 +487,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
    * tam sayfa yönlendirmesine düşeriz. Kullanıcı popup'ı kendisi kapattıysa
    * yönlendirme başlatmayız — bu bir hata değil, vazgeçmedir.
    */
-  const signInWithOAuth = async (provider: AuthProvider, surface: 'google' | 'apple'): Promise<'popup' | 'redirect'> => {
+  const signInWithOAuth = useCallback(async (provider: AuthProvider, surface: 'google' | 'apple'): Promise<'popup' | 'redirect'> => {
     if (Capacitor.isNativePlatform()) {
       return signInNative(surface);
     }
@@ -499,10 +518,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       console.error(`${surface} login failed:`, error);
       throw error;
     }
-  };
+  }, [markOnboardingPending, signInNative]);
 
-  const loginWithGoogle = () => signInWithOAuth(googleProvider, 'google');
-  const loginWithApple = () => signInWithOAuth(appleProvider, 'apple');
+  const loginWithGoogle = useCallback(() => signInWithOAuth(googleProvider, 'google'), [signInWithOAuth]);
+  const loginWithApple = useCallback(() => signInWithOAuth(appleProvider, 'apple'), [signInWithOAuth]);
 
   // Yönlendirme akışından dönüşte Firebase sonucu burada tamamlanır.
   // Popup kullanılabilen tarayıcılarda credential null olur; sessiz geçilir.
@@ -526,18 +545,19 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     return () => {
       alive = false;
     };
-  }, []);
+    // addToast/markOnboardingPending kimlikleri sabittir; etki yalnız açılışta koşar.
+  }, [addToast, markOnboardingPending]);
 
-  const loginWithEmail = async (email: string, pass: string) => {
+  const loginWithEmail = useCallback(async (email: string, pass: string) => {
     try {
       await signInWithEmailAndPassword(auth, email, pass);
     } catch (error) {
       console.error("Email login failed:", error);
       throw error;
     }
-  };
+  }, []);
 
-  const registerWithEmail = async (email: string, pass: string) => {
+  const registerWithEmail = useCallback(async (email: string, pass: string) => {
     try {
       const credential = await createUserWithEmailAndPassword(auth, email, pass);
       // Firestore kuralları email_verified ister; doğrulama mailini hemen
@@ -555,24 +575,24 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       console.error("Email register failed:", error);
       throw error;
     }
-  };
+  }, [markOnboardingPending]);
 
-  const resetPassword = async (email: string) => {
+  const resetPassword = useCallback(async (email: string) => {
     try {
       await sendPasswordResetEmail(auth, email);
     } catch (error) {
       console.error("Password reset failed:", error);
       throw error;
     }
-  };
+  }, []);
 
-  const logout = async () => {
+  const logout = useCallback(async () => {
     try {
       await signOut(auth);
     } catch (error) {
       console.error("Logout failed:", error);
     }
-  };
+  }, []);
 
   useEffect(() => {
     localStorage.setItem('anisync_watchlist', JSON.stringify(watchlist));
@@ -665,7 +685,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     };
   }, [userNamedLists, currentUser]);
 
-  const createUserNamedList = (data: { name: string; description?: string; emoji?: string; color?: string; animeIds?: number[] }) => {
+  const createUserNamedList = useCallback((data: { name: string; description?: string; emoji?: string; color?: string; animeIds?: number[] }) => {
     const id = 'list_' + Date.now().toString(36) + Math.random().toString(36).substring(2, 6);
     const newList: UserNamedList = {
       id,
@@ -678,17 +698,17 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     };
     setUserNamedLists(prev => [...prev, newList]);
     return id;
-  };
+  }, []);
 
-  const updateUserNamedList = (listId: string, updates: Partial<UserNamedList>) => {
+  const updateUserNamedList = useCallback((listId: string, updates: Partial<UserNamedList>) => {
     setUserNamedLists(prev => prev.map(l => l.id === listId ? { ...l, ...updates } : l));
-  };
+  }, []);
 
-  const deleteUserNamedList = (listId: string) => {
+  const deleteUserNamedList = useCallback((listId: string) => {
     setUserNamedLists(prev => prev.filter(l => l.id !== listId));
-  };
+  }, []);
 
-  const toggleAnimeInNamedList = (listId: string, mal_id: number) => {
+  const toggleAnimeInNamedList = useCallback((listId: string, mal_id: number) => {
     setUserNamedLists(prev => prev.map(l => {
       if (l.id === listId) {
         const exists = l.animeIds.includes(mal_id);
@@ -699,9 +719,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       }
       return l;
     }));
-  };
+  }, []);
 
-  const updateUserProfile = async (updates: Partial<UserProfile>) => {
+  const updateUserProfile = useCallback(async (updates: Partial<UserProfile>) => {
     setUserProfile(prev => ({ ...prev, ...updates }));
     if (auth.currentUser) {
       if (updates.name) {
@@ -720,9 +740,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         throw e;
       }
     }
-  };
+  }, []);
 
-  const addToWatchlist = async (anime: Anime, status: WatchStatus) => {
+  const addToWatchlist = useCallback(async (anime: Anime, status: WatchStatus) => {
     // Aktivasyon: bu tarayıcıdaki ilk liste kaydı (rıza varsa) bir kez ölçülür.
     const isFirstListEntry = watchlist.length === 0;
     const day = getDailyDateKey();
@@ -767,9 +787,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     } catch (e) {
       console.warn("Could not log user activity:", e);
     }
-  };
+  }, [award, currentUser, userProfile, watchlist]);
 
-  const updateWatchlistItem = async (mal_id: number, updates: Partial<WatchlistItem>) => {
+  const updateWatchlistItem = useCallback(async (mal_id: number, updates: Partial<WatchlistItem>) => {
     if (!currentUser) {
       setWatchlist(prev => prev.map(item => item.anime.mal_id === mal_id ? { ...item, ...updates } : item));
       return;
@@ -779,9 +799,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     if (itemDoc.exists()) {
       await setDoc(itemRef, { ...itemDoc.data(), ...updates });
     }
-  };
+  }, [currentUser]);
 
-  const incrementEpisode = async (mal_id: number): Promise<{ completed: boolean; newEp: number; title: string }> => {
+  const incrementEpisode = useCallback(async (mal_id: number): Promise<{ completed: boolean; newEp: number; title: string }> => {
     const item = watchlist.find(i => i.anime.mal_id === mal_id);
     if (!item) return { completed: false, newEp: 0, title: '' };
 
@@ -831,17 +851,17 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
 
     return { completed: isCompleted, newEp: updates.episodesWatched || newEp, title };
-  };
+  }, [currentUser, userProfile, watchlist]);
 
-  const decrementEpisode = async (mal_id: number) => {
+  const decrementEpisode = useCallback(async (mal_id: number) => {
     const item = watchlist.find(i => i.anime.mal_id === mal_id);
     if (!item || (item.episodesWatched || 0) <= 0) return;
 
     const newEp = Math.max(0, (item.episodesWatched || 0) - 1);
     await updateWatchlistItem(mal_id, { episodesWatched: newEp });
-  };
+  }, [updateWatchlistItem, watchlist]);
 
-  const setEpisodeCount = async (mal_id: number, count: number) => {
+  const setEpisodeCount = useCallback(async (mal_id: number, count: number) => {
     const item = watchlist.find(i => i.anime.mal_id === mal_id);
     if (!item) return;
 
@@ -853,9 +873,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       episodesWatched: safeCount,
       status: isCompleted ? 'completed' : item.status
     });
-  };
+  }, [updateWatchlistItem, watchlist]);
 
-  const importWatchlistItems = async (items: WatchlistItem[]): Promise<number> => {
+  const importWatchlistItems = useCallback(async (items: WatchlistItem[]): Promise<number> => {
     if (!items || items.length === 0) return 0;
 
     if (!currentUser) {
@@ -906,17 +926,17 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
 
     return items.length;
-  };
+  }, [currentUser, userProfile]);
 
-  const removeFromWatchlist = async (mal_id: number) => {
+  const removeFromWatchlist = useCallback(async (mal_id: number) => {
     if (!currentUser) {
       setWatchlist(prev => prev.filter(item => item.anime.mal_id !== mal_id));
       return;
     }
     await deleteDoc(doc(db, `users/${currentUser.uid}/watchlist`, mal_id.toString()));
-  };
+  }, [currentUser]);
 
-  const addForumPost = async (post: Omit<ForumPost, 'id' | 'createdAt' | 'author'>) => {
+  const addForumPost = useCallback(async (post: Omit<ForumPost, 'id' | 'createdAt' | 'author'>) => {
     const newPost: ForumPost = {
       ...post,
       author: {
@@ -937,9 +957,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       await setDoc(doc(db, 'forumPosts', newPost.id), newPost);
     }
     toastXp(award({ action: 'forum_post', key: `forum_post:${newPost.id}` }).awarded);
-  };
+  }, [award, currentUser, forumPosts, toastXp, userProfile]);
 
-  const toggleLike = async (postId: string) => {
+  const toggleLike = useCallback(async (postId: string) => {
     const post = forumPosts.find(p => p.id === postId);
     if (!post) return;
     
@@ -978,17 +998,17 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     } : p));
     
     await setDoc(doc(db, 'forumPosts', postId), updatedPost);
-  };
+  }, [addToast, currentUser, forumPosts]);
 
-  const deletePost = async (postId: string) => {
+  const deletePost = useCallback(async (postId: string) => {
     if (!currentUser) {
       setForumPosts(prev => prev.filter(p => p.id !== postId));
       return;
     }
     await deleteDoc(doc(db, 'forumPosts', postId));
-  };
+  }, [currentUser]);
 
-  const addComment = async (postId: string, content: string) => {
+  const addComment = useCallback(async (postId: string, content: string) => {
     const post = forumPosts.find(p => p.id === postId);
     if (!post) return;
     
@@ -1022,25 +1042,177 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     };
     await setDoc(doc(db, 'forumPosts', postId), updatedPost);
     toastXp(award({ action: 'forum_comment', key: `forum_comment:${newComment.id}` }).awarded);
-  };
+  }, [award, currentUser, forumPosts, toastXp, userProfile]);
+
+  const authValue = useMemo<AuthContextValue>(() => ({
+    currentUser, authLoading, loginWithGoogle, loginWithApple, loginWithEmail, registerWithEmail, resetPassword, logout,
+  }), [currentUser, authLoading, loginWithGoogle, loginWithApple, loginWithEmail, registerWithEmail, resetPassword, logout]);
+
+  const watchlistValue = useMemo<WatchlistContextValue>(() => ({
+    watchlist, addToWatchlist, updateWatchlistItem, incrementEpisode, decrementEpisode, setEpisodeCount, importWatchlistItems, removeFromWatchlist,
+  }), [watchlist, addToWatchlist, updateWatchlistItem, incrementEpisode, decrementEpisode, setEpisodeCount, importWatchlistItems, removeFromWatchlist]);
+
+  const namedListsValue = useMemo<NamedListsContextValue>(() => ({
+    userNamedLists, createUserNamedList, updateUserNamedList, deleteUserNamedList, toggleAnimeInNamedList,
+  }), [userNamedLists, createUserNamedList, updateUserNamedList, deleteUserNamedList, toggleAnimeInNamedList]);
+
+  const forumValue = useMemo<ForumContextValue>(() => ({
+    forumPosts, forumHasMore, forumMoreLoading, loadMoreForumPosts, addForumPost, deletePost, toggleLike, addComment,
+  }), [forumPosts, forumHasMore, forumMoreLoading, loadMoreForumPosts, addForumPost, deletePost, toggleLike, addComment]);
+
+  const profileValue = useMemo<ProfileContextValue>(() => ({
+    userProfile, updateUserProfile,
+  }), [userProfile, updateUserProfile]);
+
+  const pollValue = useMemo<PollContextValue>(() => ({ activePoll }), [activePoll]);
 
   return (
-    <AppContext.Provider value={{
-      watchlist, addToWatchlist, updateWatchlistItem, incrementEpisode, decrementEpisode, setEpisodeCount, importWatchlistItems, removeFromWatchlist,
-      userNamedLists, createUserNamedList, updateUserNamedList, deleteUserNamedList, toggleAnimeInNamedList,
-      forumPosts, forumHasMore, forumMoreLoading, loadMoreForumPosts, addForumPost, deletePost, toggleLike, addComment,
-      userProfile, updateUserProfile, currentUser, authLoading, loginWithGoogle, loginWithApple, loginWithEmail, registerWithEmail, resetPassword, logout,
-      activePoll
-    }}>
-      {children}
-    </AppContext.Provider>
+    <AuthContext.Provider value={authValue}>
+      <WatchlistContext.Provider value={watchlistValue}>
+        <NamedListsContext.Provider value={namedListsValue}>
+          <ForumContext.Provider value={forumValue}>
+            <ProfileContext.Provider value={profileValue}>
+              <PollContext.Provider value={pollValue}>
+                {children}
+              </PollContext.Provider>
+            </ProfileContext.Provider>
+          </ForumContext.Provider>
+        </NamedListsContext.Provider>
+      </WatchlistContext.Provider>
+    </AuthContext.Provider>
   );
 };
 
-export const useAppStore = () => {
-  const context = useContext(AppContext);
-  if (context === undefined) {
+/**
+ * Legacy combined hook — backward compatible. Subscribes to every domain,
+ * so it re-renders when any AppStore state changes (previous behavior).
+ * Prefer the granular hooks below in new/migrated code.
+ */
+export const useAppStore = (): AppState => {
+  const auth = useContext(AuthContext);
+  const watchlist = useContext(WatchlistContext);
+  const namedLists = useContext(NamedListsContext);
+  const forum = useContext(ForumContext);
+  const profile = useContext(ProfileContext);
+  const poll = useContext(PollContext);
+  const value = useMemo<AppState | null>(() => {
+    if (!auth || !watchlist || !namedLists || !forum || !profile || !poll) return null;
+    return { ...auth, ...watchlist, ...namedLists, ...forum, ...profile, ...poll };
+  }, [auth, watchlist, namedLists, forum, profile, poll]);
+  if (!value) {
     throw new Error('useAppStore must be used within an AppProvider');
   }
+  return value;
+};
+
+const useAuthContextValue = (): AuthContextValue => {
+  const context = useContext(AuthContext);
+  if (!context) throw new Error('useAppStore must be used within an AppProvider');
   return context;
 };
+
+const useWatchlistContextValue = (): WatchlistContextValue => {
+  const context = useContext(WatchlistContext);
+  if (!context) throw new Error('useAppStore must be used within an AppProvider');
+  return context;
+};
+
+const useNamedListsContextValue = (): NamedListsContextValue => {
+  const context = useContext(NamedListsContext);
+  if (!context) throw new Error('useAppStore must be used within an AppProvider');
+  return context;
+};
+
+const useForumContextValue = (): ForumContextValue => {
+  const context = useContext(ForumContext);
+  if (!context) throw new Error('useAppStore must be used within an AppProvider');
+  return context;
+};
+
+const useProfileContextValue = (): ProfileContextValue => {
+  const context = useContext(ProfileContext);
+  if (!context) throw new Error('useAppStore must be used within an AppProvider');
+  return context;
+};
+
+const usePollContextValue = (): PollContextValue => {
+  const context = useContext(PollContext);
+  if (!context) throw new Error('useAppStore must be used within an AppProvider');
+  return context;
+};
+
+// ── Granular selector hooks (P1-1) ─────────────────────────────────────
+// Each hook subscribes only to its own domain context, so e.g. a forum
+// snapshot no longer re-renders components that only read `currentUser`.
+
+/** Auth state: `{ currentUser, authLoading }`. */
+export const useAuthState = () => {
+  const { currentUser, authLoading } = useAuthContextValue();
+  return useMemo(() => ({ currentUser, authLoading }), [currentUser, authLoading]);
+};
+
+/** Current Firebase user (or null). */
+export const useCurrentUser = () => useAuthContextValue().currentUser;
+
+/** True until the first auth-state callback settles. */
+export const useAuthLoading = () => useAuthContextValue().authLoading;
+
+/** Stable auth actions: login/register/reset/logout. */
+export const useAuthActions = () => {
+  const { loginWithGoogle, loginWithApple, loginWithEmail, registerWithEmail, resetPassword, logout } = useAuthContextValue();
+  return useMemo(
+    () => ({ loginWithGoogle, loginWithApple, loginWithEmail, registerWithEmail, resetPassword, logout }),
+    [loginWithGoogle, loginWithApple, loginWithEmail, registerWithEmail, resetPassword, logout],
+  );
+};
+
+/** Local + synced user profile. */
+export const useUserProfile = () => useProfileContextValue().userProfile;
+
+/** Profile updater (state + Firebase sync). */
+export const useUpdateUserProfile = () => useProfileContextValue().updateUserProfile;
+
+/** The user's watchlist entries. */
+export const useWatchlist = () => useWatchlistContextValue().watchlist;
+
+/** Watchlist mutators (add/update/episodes/import/remove). */
+export const useWatchlistActions = () => {
+  const { addToWatchlist, updateWatchlistItem, incrementEpisode, decrementEpisode, setEpisodeCount, importWatchlistItems, removeFromWatchlist } = useWatchlistContextValue();
+  return useMemo(
+    () => ({ addToWatchlist, updateWatchlistItem, incrementEpisode, decrementEpisode, setEpisodeCount, importWatchlistItems, removeFromWatchlist }),
+    [addToWatchlist, updateWatchlistItem, incrementEpisode, decrementEpisode, setEpisodeCount, importWatchlistItems, removeFromWatchlist],
+  );
+};
+
+/** User-created named lists. */
+export const useUserNamedLists = () => useNamedListsContextValue().userNamedLists;
+
+/** Named-list mutators (create/update/delete/toggle). */
+export const useNamedListActions = () => {
+  const { createUserNamedList, updateUserNamedList, deleteUserNamedList, toggleAnimeInNamedList } = useNamedListsContextValue();
+  return useMemo(
+    () => ({ createUserNamedList, updateUserNamedList, deleteUserNamedList, toggleAnimeInNamedList }),
+    [createUserNamedList, updateUserNamedList, deleteUserNamedList, toggleAnimeInNamedList],
+  );
+};
+
+/** Forum feed state: `{ forumPosts, forumHasMore, forumMoreLoading }`. */
+export const useForumState = () => {
+  const { forumPosts, forumHasMore, forumMoreLoading } = useForumContextValue();
+  return useMemo(() => ({ forumPosts, forumHasMore, forumMoreLoading }), [forumPosts, forumHasMore, forumMoreLoading]);
+};
+
+/** Forum feed posts (live window + loaded older pages). */
+export const useForumPosts = () => useForumContextValue().forumPosts;
+
+/** Forum mutators (load more/post/delete/like/comment). */
+export const useForumActions = () => {
+  const { loadMoreForumPosts, addForumPost, deletePost, toggleLike, addComment } = useForumContextValue();
+  return useMemo(
+    () => ({ loadMoreForumPosts, addForumPost, deletePost, toggleLike, addComment }),
+    [loadMoreForumPosts, addForumPost, deletePost, toggleLike, addComment],
+  );
+};
+
+/** Today's daily poll (or null before the first snapshot). */
+export const useActivePoll = () => usePollContextValue().activePoll;
