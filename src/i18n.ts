@@ -97,7 +97,7 @@ async function applyCountryLanguage(): Promise<void> {
 
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
   const timer = controller
-    ? window.setTimeout(() => controller.abort(), COUNTRY_IP_TIMEOUT_MS)
+    ? setTimeout(() => controller.abort(), COUNTRY_IP_TIMEOUT_MS)
     : null;
   try {
     const response = await fetch('/api/geo', {
@@ -112,7 +112,7 @@ async function applyCountryLanguage(): Promise<void> {
   } catch {
     // Geo alınamazsa dedektör sonucu (tarayıcı dili) korunur.
   } finally {
-    if (timer !== null) window.clearTimeout(timer);
+    if (timer !== null) clearTimeout(timer);
   }
 }
 
