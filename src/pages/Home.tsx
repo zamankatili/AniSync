@@ -214,10 +214,11 @@ export const Home = () => {
     <div className="w-full min-w-0 max-w-7xl mx-auto flex flex-col lg:flex-row gap-8">
       {/* Başlık/meta SEOManager (App seviyesi, i18n'li) tarafından yönetilir */}
 
-      {/* Main Feed — flex-col: mobilde sekme paneli (composer/feed) widget şeridi,
-          OnlineNow, Hoş Geldin ve Günün Görevleri'nin önüne alınır (order-*);
-          lg:order-* masaüstündeki mevcut göreli sırayı birebir korur. DOM sırası
-          (sekme → panel) ve sidebar düzeni değişmez. */}
+      {/* Main Feed — flex-col: Hoş Geldin (varsa) en üstte; mobilde Günün
+          Görevleri daraltılmış özet şeridi sekme panelinden (composer/feed)
+          ÖNCE gelir, masaüstünde composer önce gelir ve görev paneli onun
+          altındadır (order-* / lg:order-*). DOM sırası (sekme → panel)
+          ve sidebar düzeni değişmez. */}
       <div className="flex flex-col flex-1 min-w-0 max-w-2xl w-full">
         <div className="order-1 lg:order-1 mb-6 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -300,7 +301,7 @@ export const Home = () => {
         </div>
 
         {/* Mobil: widget şeridi (sidebar yalnızca lg+ ekranda; mobilde bunlar görünür) */}
-        <div className="order-3 lg:order-2 flex lg:hidden gap-2 mb-6 overflow-x-auto hide-scrollbar pb-1 -mx-1 px-1">
+        <div className="order-5 lg:order-5 flex lg:hidden gap-2 mb-6 overflow-x-auto hide-scrollbar pb-1 -mx-1 px-1">
           {activePoll && (
             <button
               onClick={() => setIsPollModalOpen(true)}
@@ -335,12 +336,12 @@ export const Home = () => {
           </button>
         </div>
 
-        {!isLargeScreen && <OnlineNow variant="compact" className="order-4 lg:order-3 mb-6" />}
+        {!isLargeScreen && <OnlineNow variant="compact" className="order-6 lg:order-6 mb-6" />}
 
         {/* Hoş Geldin Dönüşü kartı (03 §5.7.2) — ≥7 gün aradan dönüşte tek seferlik;
-            masaüstünde panelin üstünde, mobilde panelin altında (order-5/lg:order-4) */}
+            hem mobilde hem masaüstünde başlığın hemen altında (order-2) */}
         {welcomeSnapshot.gapDays !== null && welcomeSnapshot.gapDays >= 7 && welcomeSnapshot.lastSeenDay && (
-          <div className="order-5 lg:order-4 mb-6">
+          <div className="order-2 lg:order-2 mb-6">
             <WelcomeBackCard
               gapDays={welcomeSnapshot.gapDays}
               lastSeenDay={welcomeSnapshot.lastSeenDay}
@@ -349,9 +350,10 @@ export const Home = () => {
           </div>
         )}
 
-        {/* Günün Görevleri paneli (03 §5.5) — ana sütunda, tüm ekranlarda görünür;
-            mobilde panelin altında, masaüstünde panelin üstünde (mevcut sıra) */}
-        <div className="order-6 lg:order-5 mb-6">
+        {/* Günün Görevleri paneli (03 §5.5) — mobilde özet şerit olarak sekme
+            panelinin üstünde (varsayılan daraltılmış), masaüstünde composer'ın
+            altında (lg:order-4; sekme paneli lg:order-3) */}
+        <div className="order-3 lg:order-4 mb-6">
           <DailyQuestsPanel
             onOpenPoll={() => setIsPollModalOpen(true)}
             onOpenChallenge={openTodayChallenge}
@@ -364,7 +366,7 @@ export const Home = () => {
           id="home-tabpanel"
           aria-labelledby={`home-tab-${activeTab}`}
           tabIndex={0}
-          className="order-2 lg:order-6"
+          className="order-4 lg:order-3"
         >
         {activeTab === 'feed' ? (
           <motion.div

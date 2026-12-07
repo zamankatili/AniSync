@@ -220,7 +220,16 @@ export const DailyQuestsPanel = ({ onOpenPoll, onOpenChallenge, refreshKey = 0 }
   const navigate = useNavigate();
   const headingId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const bodyId = `${headingId}-body`;
-  const [collapsed, setCollapsed] = useState<boolean>(() => readDailyQuestsCollapsed());
+  const [collapsed, setCollapsed] = useState<boolean>(() => {
+    try {
+      const stored = localStorage.getItem(DAILY_QUESTS_COLLAPSED_KEY);
+      if (stored !== null) return stored === '1';
+    } catch {
+      // Depolama kapalıysa aşağıdaki görünürlük varsayılanına düşülür.
+    }
+    // Tercih yoksa: mobilde özet şerit (daraltılmış), masaüstünde açık.
+    return typeof window !== 'undefined' && window.innerWidth < 1024;
+  });
   const toggleCollapsed = () => {
     setCollapsed((prev) => {
       const next = !prev;
