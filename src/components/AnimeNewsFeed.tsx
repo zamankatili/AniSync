@@ -13,12 +13,12 @@ import { formatRelativeTime } from '../lib/relativeTime';
 export const AnimeNewsFeed: React.FC = () => {
   const { t, currentLang } = useAppTranslation();
   const [news, setNews] = useState<AnimeNewsItem[]>([]);
-  const [loading, setLoading] = useState<boolean>(false);
+  const [loading, setLoading] = useState<boolean>(true);
   const [activeCategory, setActiveCategory] = useState<string>('ALL');
   const [searchFilter, setSearchFilter] = useState<string>('');
   const [lastUpdated, setLastUpdated] = useState<string>('');
-  const [sourceLabel, setSourceLabel] = useState<string>(t('live_news_source'));
-  const [isStale, setIsStale] = useState<boolean>(true);
+  const [sourceLabel, setSourceLabel] = useState<string>('');
+  const [isStale, setIsStale] = useState<boolean>(false);
   const [savedNewsIds, setSavedNewsIds] = useState<Set<string | number>>(new Set());
   const { addToast } = useToastStore();
 
@@ -95,9 +95,11 @@ export const AnimeNewsFeed: React.FC = () => {
               <h2 className="text-xl md:text-2xl font-black uppercase text-white tracking-tight">
                 {t('live_news_header')}
               </h2>
-              <span className="bg-cyan-500 text-black font-black text-[10px] px-2 py-0.5 border border-white uppercase flex items-center gap-1 neo-shadow-2-white">
-                <Globe size={11} /> {sourceLabel}
-              </span>
+              {sourceLabel && (
+                <span className="bg-cyan-500 text-black font-black text-[10px] px-2 py-0.5 border border-white uppercase flex items-center gap-1 neo-shadow-2-white">
+                  <Globe size={11} /> {sourceLabel}
+                </span>
+              )}
               {isStale && (
                 <span className="bg-neutral-800 text-neutral-300 font-black text-[10px] px-2 py-0.5 border border-white/30 uppercase">
                   {t('data_stale_badge')}

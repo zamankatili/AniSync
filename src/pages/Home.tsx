@@ -501,9 +501,9 @@ export const Home = () => {
         {/* Recent Community Activity Widget */}
         <div className="bg-black p-6 border-2 border-white/30 neo-shadow-white relative overflow-hidden group">
           <div className="flex items-center justify-between mb-3 border-b-2 border-white/10 pb-3">
-            <h2 className="font-black text-white uppercase tracking-widest text-sm flex items-center gap-2">
+            <h3 className="font-black text-white uppercase tracking-widest text-sm flex items-center gap-2">
               <Activity size={18} className="text-amber-400" strokeWidth={2.5} /> {t('live_stream')}
-            </h2>
+            </h3>
             <span className="px-2 py-0.5 bg-red-600 text-white font-black text-[10px] uppercase tracking-wider flex items-center gap-1 border border-white">
               <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping" /> {t('live_badge')}
             </span>
@@ -523,25 +523,25 @@ export const Home = () => {
 
         {/* Daily Poll Widget */}
         {activePoll ? (
-          <div className="bg-black p-6 border-2 border-white neo-shadow-white relative overflow-hidden group">
-            <h2 className="font-black text-white mb-2 flex items-center gap-2 relative z-10 uppercase tracking-widest text-lg">
+          <div className="bg-black p-6 border-4 border-white neo-shadow-white relative overflow-hidden group">
+            <h3 className="font-black text-white mb-2 flex items-center gap-2 relative z-10 uppercase tracking-widest text-lg">
               <Flame size={24} strokeWidth={2.5} className="text-orange-500" /> {t('daily_poll')}
-            </h2>
+            </h3>
             <p className="font-bold text-neutral-400 mb-6 relative z-10 uppercase tracking-wider text-sm mt-3">
               {activePoll.question} <span className="text-orange-500">{activePoll.highlight}</span>{activePoll.questionEnd || ''} {t('decide')}
             </p>
             <button 
               onClick={() => setIsPollModalOpen(true)}
-              className="w-full bg-white text-black font-black uppercase tracking-widest py-3 border-2 border-white hover:bg-orange-500 hover:border-orange-500 hover:text-white transition-all relative z-10"
+              className="w-full min-h-[44px] bg-white text-black font-black uppercase tracking-widest py-3 border-2 border-white hover:bg-orange-500 hover:border-orange-500 hover:text-white transition-all relative z-10"
             >
               {t('join_poll')}
             </button>
           </div>
         ) : (
           <div className="bg-black p-6 border-2 border-white/20 relative overflow-hidden">
-            <h2 className="font-black text-white mb-2 flex items-center gap-2 relative z-10 uppercase tracking-widest text-lg">
+            <h3 className="font-black text-white mb-2 flex items-center gap-2 relative z-10 uppercase tracking-widest text-lg">
               <Flame size={20} strokeWidth={2.5} className="text-neutral-500" /> {t('poll_empty_title')}
-            </h2>
+            </h3>
             <p className="text-sm text-neutral-400 font-bold mb-2 relative z-10 uppercase tracking-wider mt-3">
               {t('poll_empty_desc')}
             </p>
@@ -551,16 +551,16 @@ export const Home = () => {
 
 
         {/* Anime Music Quiz Teaser Widget */}
-        <div className="bg-black p-5 border-4 border-amber-400 neo-shadow-white relative overflow-hidden group">
+        <div className="bg-black p-5 border-4 border-white neo-shadow-white relative overflow-hidden group">
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 bg-amber-400 text-black flex items-center justify-center font-black border border-black shrink-0">
                 <Music size={18} strokeWidth={2.5} />
               </div>
               <div>
-                <h2 className="font-black text-white text-sm uppercase tracking-wider">
+                <h3 className="font-black text-white text-sm uppercase tracking-wider">
                   {t('anime_music_quiz')}
-                </h2>
+                </h3>
                 <span className="text-[10px] text-amber-400 font-bold uppercase">
                   {t('quiz_sub')}
                 </span>
@@ -585,16 +585,16 @@ export const Home = () => {
         </div>
 
         {/* Watch Party Widget */}
-        <div className="bg-black p-5 border-2 border-amber-400 neo-shadow relative overflow-hidden group">
+        <div className="bg-black p-5 border-4 border-white neo-shadow-white relative overflow-hidden group">
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 bg-rose-600 text-white flex items-center justify-center font-black border border-white shrink-0">
                 <Tv2 size={18} strokeWidth={2.5} />
               </div>
               <div>
-                <h2 className="font-black text-white text-sm uppercase tracking-wider">
+                <h3 className="font-black text-white text-sm uppercase tracking-wider">
                   {t('watch_party_title')}
-                </h2>
+                </h3>
                 <span className="text-[10px] text-amber-400 font-bold uppercase flex items-center gap-1">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
                   {t('live_synced')}
@@ -623,7 +623,7 @@ export const Home = () => {
         {isLargeScreen && <TodayAiringWidget />}
 
         {/* Weekly 50-Challenge Loop Widget */}
-        <div className="bg-black p-5 border-4 border-rose-600 neo-shadow-white relative overflow-hidden group">
+        <div className="bg-black p-5 border-4 border-white neo-shadow-white relative overflow-hidden group">
           <div className="flex items-center justify-between mb-2">
             <span className="bg-rose-600 text-white font-black text-[10px] px-2 py-0.5 border border-white uppercase flex items-center gap-1">
               <Flame size={12} /> {t('daily_questions')}
@@ -632,9 +632,9 @@ export const Home = () => {
               {t('challenge_progress', { done: challengeProgress.completedCount, percent: challengeProgress.percent })}
             </span>
           </div>
-          <h2 className="font-black text-white text-sm uppercase tracking-wider mb-1">
+          <h3 className="font-black text-white text-sm uppercase tracking-wider mb-1">
             {t('challenge_title')}
-          </h2>
+          </h3>
           <p className="text-xs text-neutral-300 font-medium leading-relaxed mb-3">
             {t('challenge_desc', { xp: totalChallengeXp })}
           </p>
@@ -647,13 +647,13 @@ export const Home = () => {
           <div className="flex gap-2">
             <button
               onClick={() => setIsChallengeModalOpen(true)}
-              className="flex-1 py-2 bg-neutral-900 hover:bg-neutral-800 text-white font-black text-xs uppercase border-2 border-white/40 flex items-center justify-center gap-1 cursor-pointer"
+              className="flex-1 py-2 min-h-[44px] bg-neutral-900 hover:bg-neutral-800 text-white font-black text-xs uppercase border-2 border-white/40 flex items-center justify-center gap-1 cursor-pointer"
             >
               <span>{t('quick_open')}</span>
             </button>
             <button
               onClick={() => navigate('/challenge')}
-              className="flex-1 py-2 bg-rose-600 hover:bg-rose-500 text-white font-black text-xs uppercase tracking-wider border-2 border-white flex items-center justify-center gap-1 cursor-pointer shadow-[2px_2px_0px_0px_#fff]"
+              className="flex-1 py-2 min-h-[44px] bg-rose-600 hover:bg-rose-500 text-white font-black text-xs uppercase tracking-wider border-2 border-white flex items-center justify-center gap-1 cursor-pointer shadow-[2px_2px_0px_0px_#fff]"
             >
               <span>{t('full_page')}</span>
               <ChevronRight size={14} strokeWidth={3} />
@@ -662,7 +662,7 @@ export const Home = () => {
         </div>
 
         {/* Anime Taste Profiler Survey Widget */}
-        <div className="bg-black p-5 border-4 border-amber-400 neo-shadow relative overflow-hidden group">
+        <div className="bg-black p-5 border-4 border-white neo-shadow-white relative overflow-hidden group">
           <div className="flex items-center justify-between mb-2">
             <span className="bg-amber-400 text-black font-black text-[10px] px-2 py-0.5 border border-black uppercase flex items-center gap-1">
               <Sparkles size={12} /> {t('taste_badge')}
@@ -671,9 +671,9 @@ export const Home = () => {
               {t('home_otaku_dna')}
             </span>
           </div>
-          <h2 className="font-black text-white text-sm uppercase tracking-wider mb-1">
+          <h3 className="font-black text-white text-sm uppercase tracking-wider mb-1">
             {t('taste_title')}
-          </h2>
+          </h3>
           <p className="text-xs text-neutral-300 font-medium leading-relaxed mb-4">
             {t('taste_desc')}
           </p>
