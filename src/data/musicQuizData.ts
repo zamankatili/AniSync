@@ -1444,7 +1444,7 @@ export const QUIZ_SONGS: QuizSong[] = [
       'Gölge Bahçesi (Shadow Garden) ve Diablos Tarikatı.',
       'OxT ikilisinin havalı ve senfonik rock parçası.'
     ],
-    options: ['Overlord', 'The Eminence in Shadow', 'Misfit of Demon King Academy', 'Trapped in a Dating Sim']
+    options: ['Overlord', 'The Eminence in Shadow (Kage no Jitsuryokusha ni Naritakute!)', 'Misfit of Demon King Academy', 'Trapped in a Dating Sim']
   },
   {
     id: 'song_wind_breaker_zettai',
@@ -1505,6 +1505,446 @@ export const QUIZ_SONGS: QuizSong[] = [
       'Sheena Ringo ve King Gnu liderinin deneysel caz-rock işbirliği.'
     ],
     options: ['Dororo', "Hell's Paradise (Jigokuraku)", 'Demon Slayer', 'Ninja Kamui']
+  },
+  {
+    id: 'song_saint_seiya_pegasusfantasy',
+    animeTitle: 'Saint Seiya',
+    animeTitleTR: 'Saint Seiya',
+    songTitle: 'Pegasus Fantasy',
+    artist: 'MAKE-UP',
+    type: 'OP',
+    themeNumber: 'OP 1',
+    year: 1986,
+    studio: 'Toei Animation',
+    animeImage: 'https://cdn.myanimelist.net/images/anime/1180/133782.jpg',
+    audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/Music4/v4/57/46/df/5746dfe2-5497-4d24-edbb-69401b13dc1c/mzaf_3910016554513963767.plus.aac.p.m4a',
+    difficulty: 'hard',
+    hints: [
+      'Bronz zırhlı beş savaşçının Pegasus takımyıldızı lejantı.',
+      '80’lerin ortasından gelen klasik battle shonen mirası.',
+      'Kıyameti haber veren davul ve gitarlarla açılan efsane marş.'
+    ],
+    options: ['Dragon Ball Z', 'Saint Seiya', 'One Punch Man', 'Bleach']
+  },
+  {
+    id: 'song_yuyu_hakusho_hohoemi',
+    animeTitle: 'Yu Yu Hakusho',
+    animeTitleTR: 'Yu Yu Hakusho',
+    songTitle: 'Hohoemi no Bakudan',
+    artist: 'Matsuko Mawatari',
+    type: 'OP',
+    themeNumber: 'OP 1',
+    year: 1992,
+    studio: 'Studio Pierrot',
+    animeImage: 'https://cdn.myanimelist.net/images/anime/1228/111372.jpg',
+    audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/6f/9f/18/6f9f186a-1622-25d2-06f5-c3129d641695/mzaf_12439410174575308723.plus.aac.p.m4a',
+    difficulty: 'medium',
+    hints: [
+      '90’ların başında ruh avına çıkan ergen kahramanlar ekibi.',
+      'Ölümden dönen genç kahramanın turnuva ve iblis macerası.',
+      'Matsuko Mawatari’nin güçlü rock vokalli 1992 klasiği.'
+    ],
+    options: ['Hunter x Hunter (2011)', 'Yu Yu Hakusho', 'Dragon Ball Z', 'One Piece']
+  },
+  {
+    id: 'song_gundam_wing_justcommunication',
+    animeTitle: 'Mobile Suit Gundam Wing',
+    animeTitleTR: 'Gundam Wing',
+    songTitle: 'JUST COMMUNICATION',
+    artist: 'Two-Mix',
+    type: 'OP',
+    themeNumber: 'OP 1',
+    year: 1995,
+    studio: 'Sunrise',
+    animeImage: 'https://cdn.myanimelist.net/images/anime/1732/154282.jpg',
+    audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/7e/35/f5/7e35f504-dc81-8c5b-b5dc-60d0fd60d5b5/mzaf_1079075791004815921.plus.aac.p.m4a',
+    difficulty: 'hard',
+    hints: [
+      'Beş genç pilotun dev mobil takımlarla Dünya’ya inişi.',
+      '90’ların ortasında Batı’da da patlayan mecha klasiği.',
+      'TWO-MIX ikilisinin synth-pop temposundaki açılışı.'
+    ],
+    options: ['Code Geass: Lelouch of the Rebellion', 'Neon Genesis Evangelion', 'Mobile Suit Gundam Wing', 'Tengen Toppa Gurren Lagann']
+  },
+  {
+    id: 'song_kenshin_sobakasu',
+    animeTitle: 'Rurouni Kenshin',
+    animeTitleTR: 'Rurouni Kenshin',
+    songTitle: 'Sobakasu',
+    artist: 'JUDY AND MARY',
+    type: 'OP',
+    themeNumber: 'OP 1',
+    year: 1996,
+    studio: 'Studio Gallop / Studio Deen',
+    animeImage: 'https://cdn.myanimelist.net/images/anime/1346/119505.jpg',
+    audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/63/82/8d/63828df8-4d15-9cd2-a0b1-8975116f759a/mzaf_2666463738097615056.plus.aac.p.m4a',
+    difficulty: 'medium',
+    hints: [
+      'Kılıcını adam öldürmemek için kullanan gezgin bir kılıç ustası.',
+      'Meiji dönemi Japonya’sında geçen aksiyon klasiği.',
+      'JUDY AND MARY grubunun tatlı pop-rock şarkısı.'
+    ],
+    options: ['Rurouni Kenshin', 'Samurai Champloo', 'Vinland Saga', 'Cowboy Bebop']
+  },
+  {
+    id: 'song_ccs_catchyoucatchme',
+    animeTitle: 'Cardcaptor Sakura',
+    animeTitleTR: 'Cardcaptor Sakura',
+    songTitle: 'Catch You Catch Me',
+    artist: 'GUMI',
+    type: 'OP',
+    themeNumber: 'OP 1',
+    year: 1998,
+    studio: 'Madhouse',
+    animeImage: 'https://cdn.myanimelist.net/images/anime/8/60781.jpg',
+    audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/c1/b1/5d/c1b15d45-b0da-2cb7-44a9-7c58c4c7c433/mzaf_3195702948262343998.plus.aac.p.m4a',
+    difficulty: 'medium',
+    hints: [
+      'Kartları toplayıp mühürleyen ilkokullu sihirli kız kahraman.',
+      '90’ların sonunda başlayan büyülü kart macerası.',
+      'GUMI’nin ışık hızında neşeli 1998 açılışı.'
+    ],
+    options: ['Pretty Guardian Sailor Moon', 'Cardcaptor Sakura', 'Pokémon', 'Digimon Adventure']
+  },
+  {
+    id: 'song_inuyasha_changetheworld',
+    animeTitle: 'InuYasha',
+    animeTitleTR: 'InuYasha',
+    songTitle: 'Change the World',
+    artist: 'V6',
+    type: 'OP',
+    themeNumber: 'OP 1',
+    year: 2000,
+    studio: 'Sunrise',
+    animeImage: 'https://cdn.myanimelist.net/images/anime/1589/95329.jpg',
+    audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/17/74/f7/1774f740-7c18-c435-fd2b-1b3f6b22fe71/mzaf_2216198936120647613.plus.aac.p.m4a',
+    difficulty: 'easy',
+    hints: [
+      'Yarım iblis bir kahramanın Shikon no Tama avı.',
+      'Feodal Japonya’da zaman yolculuğuyla başlayan macera.',
+      'V6 grubunun 2000 başı klasiklerinden umut dolu şarkısı.'
+    ],
+    options: ['Bleach', 'Fairy Tail', 'InuYasha', 'Naruto Shippuden']
+  },
+  {
+    id: 'song_flcl_rideonshootingstar',
+    animeTitle: 'FLCL',
+    animeTitleTR: 'FLCL',
+    songTitle: 'Ride on Shooting Star',
+    artist: 'the pillows',
+    type: 'OP',
+    themeNumber: 'OP 1',
+    year: 2000,
+    studio: 'Gainax / Production I.G',
+    animeImage: 'https://cdn.myanimelist.net/images/anime/7/77356.jpg',
+    audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/d2/57/ea/d257ea64-c6a4-eadf-a571-417575ec3f6e/mzaf_13086613575312159534.plus.aac.p.m4a',
+    difficulty: 'hard',
+    hints: [
+      'Kafasından dev robot çıkan sıradan bir kasaba çocuğu.',
+      '2000 yapımı altı bölümlük çılgın OVA klasiği.',
+      'the pillows grubunun gürültülü gitarlarıyla açılan kült şarkısı.'
+    ],
+    options: ['Tengen Toppa Gurren Lagann', 'Kill la Kill', 'FLCL', 'Cowboy Bebop']
+  },
+  {
+    id: 'song_beck_hitinusa',
+    animeTitle: 'Beck: Mongolian Chop Squad',
+    animeTitleTR: 'BECK',
+    songTitle: 'Hit in the USA',
+    artist: 'BEAT CRUSADERS',
+    type: 'OP',
+    themeNumber: 'OP 1',
+    year: 2004,
+    studio: 'Madhouse',
+    animeImage: 'https://cdn.myanimelist.net/images/anime/11/11636.jpg',
+    audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview126/v4/0b/f5/45/0bf54533-8c5f-843e-2dc6-6e4f94455f9c/mzaf_8345296315787828335.plus.aac.p.m4a',
+    difficulty: 'hard',
+    hints: [
+      'Bir gitarla hayatını değiştiren çekingen bir genç.',
+      '2004’te başlayan rock grubu kurma hayali hikâyesi.',
+      'Amerika’ya giden yolun enerjisini taşıyan punk-rock açılış.'
+    ],
+    options: ['Bocchi the Rock!', 'K-On!', 'Oshi no Ko', 'Beck: Mongolian Chop Squad']
+  },
+  {
+    id: 'song_eureka_days',
+    animeTitle: 'Eureka Seven',
+    animeTitleTR: 'Eureka Seven',
+    songTitle: 'DAYS',
+    artist: 'FLOW',
+    type: 'OP',
+    themeNumber: 'OP 1',
+    year: 2005,
+    studio: 'Bones',
+    animeImage: 'https://cdn.myanimelist.net/images/anime/12/34443.jpg',
+    audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/e6/b2/e4/e6b2e4b5-b95e-8624-f382-d7fdeffb9058/mzaf_5882376444559571797.plus.aac.p.m4a',
+    difficulty: 'hard',
+    hints: [
+      'Sörf tahtası gibi uçan araçlarla göklere çıkan genç pilotlar.',
+      '2005’te başlayan Bones imzalı mecha klasiği.',
+      'FLOW grubunun gün doğumu enerjili açılışı.'
+    ],
+    options: ['Neon Genesis Evangelion', 'Eureka Seven', 'Cowboy Bebop', 'Code Geass: Lelouch of the Rebellion']
+  },
+  {
+    id: 'song_gintama_pray',
+    animeTitle: 'Gintama',
+    animeTitleTR: 'Gintama',
+    songTitle: 'Pray',
+    artist: 'Tommy heavenly6',
+    type: 'OP',
+    themeNumber: 'OP 1',
+    year: 2006,
+    studio: 'Sunrise',
+    animeImage: 'https://cdn.myanimelist.net/images/anime/10/73274.jpg',
+    audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/b3/20/2c/b3202c7e-3745-fe6c-4e7f-a209442b762d/mzaf_9536797667357722762.plus.aac.p.m4a',
+    difficulty: 'medium',
+    hints: [
+      'Samurayların kılıç yasaklandığı çağda tamirci Yorozuya ekibi.',
+      'Ciddiyetle saçmalığı aynı bölümde buluşturan komedi efsanesi.',
+      'Tommy heavenly6’nın gotik tatlı vokalli 2006 şarkısı.'
+    ],
+    options: ['One Punch Man', 'Mob Psycho 100', 'Gintama', 'Great Teacher Onizuka (GTO)']
+  },
+  {
+    id: 'song_nana_rose',
+    animeTitle: 'NANA',
+    animeTitleTR: 'NANA',
+    songTitle: 'Rose',
+    artist: "ANNA TSUCHIYA inspi' NANA(BLACK STONES)",
+    type: 'OP',
+    themeNumber: 'OP 1',
+    year: 2006,
+    studio: 'Madhouse',
+    animeImage: 'https://cdn.myanimelist.net/images/anime/2/11232.jpg',
+    audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/9d/41/00/9d4100ad-22a3-6f16-b375-dbaa464a2628/mzaf_3442231744313314523.plus.aac.p.m4a',
+    difficulty: 'medium',
+    hints: [
+      'Aynı ismi paylaşan iki genç kadının Tokyo’da kesişen kaderi.',
+      'Punk rock hayali ile moda dünyası arasında gidip gelen drama.',
+      'BLACK STONES grubuna vokallik yapan açılış sesi.'
+    ],
+    options: ['Anohana: The Flower We Saw That Day', 'Clannad: After Story', 'NANA', 'Oshi no Ko']
+  },
+  {
+    id: 'song_madoka_connect',
+    animeTitle: 'Puella Magi Madoka Magica',
+    animeTitleTR: 'Madoka Magica',
+    songTitle: 'Connect',
+    artist: 'ClariS',
+    type: 'OP',
+    themeNumber: 'OP 1',
+    year: 2011,
+    studio: 'Shaft',
+    animeImage: 'https://cdn.myanimelist.net/images/anime/11/55225.jpg',
+    audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/b8/11/b6/b811b648-fc0c-4b10-b780-ee1078171876/mzaf_16453316697048220973.plus.aac.p.m4a',
+    difficulty: 'easy',
+    hints: [
+      'Şirin görünen sihirli kız dünyasının karanlık sırrı.',
+      '2011’de Shaft stüdyosunun türü tersine çeviren klasiği.',
+      'ClariS ikilisinin kristal netliğindeki açılış vokalleri.'
+    ],
+    options: ['Pretty Guardian Sailor Moon', 'Angel Beats!', 'Neon Genesis Evangelion', 'Puella Magi Madoka Magica']
+  },
+  {
+    id: 'song_kuroko_cando',
+    animeTitle: "Kuroko's Basketball",
+    animeTitleTR: "Kuroko's Basketball",
+    songTitle: 'Can Do',
+    artist: 'GRANRODEO',
+    type: 'OP',
+    themeNumber: 'OP 1',
+    year: 2012,
+    studio: 'Production I.G',
+    animeImage: 'https://cdn.myanimelist.net/images/anime/11/50453.jpg',
+    audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/ad/80/42/ad8042e5-3e10-ff6d-0178-cf878cefacda/mzaf_3314733705159094079.plus.aac.p.m4a',
+    difficulty: 'medium',
+    hints: [
+      'Gölge gibi görünmez olup yıldızları öne çıkaran bir oyun kurucu.',
+      '2012’de başlayan Teiko efsanesi basketbol serisi.',
+      'GRANRODEO’nun tempoyu hiç düşürmeyen rock marşı.'
+    ],
+    options: ['Haikyu!!', 'Blue Lock', "Kuroko's Basketball", 'Initial D']
+  },
+  {
+    id: 'song_aldnoah_heavenlyblue',
+    animeTitle: 'Aldnoah.Zero',
+    animeTitleTR: 'Aldnoah.Zero',
+    songTitle: 'Heavenly Blue',
+    artist: 'Kalafina',
+    type: 'OP',
+    themeNumber: 'OP 1',
+    year: 2014,
+    studio: 'A-1 Pictures / TROYCA',
+    animeImage: 'https://cdn.myanimelist.net/images/anime/7/60263.jpg',
+    audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/3c/f7/78/3cf77846-8476-9eac-8943-a887e1330f20/mzaf_9077425771171325066.plus.aac.p.m4a',
+    difficulty: 'hard',
+    hints: [
+      'Ay’da kurulan imparatorluk ile Dünya arasındaki savaş.',
+      '2014’te başlayan A-1 imzalı mecha destanı.',
+      'Kalafina’nın göksel armonilerle yükselen şarkısı.'
+    ],
+    options: ['Code Geass: Lelouch of the Rebellion', 'Neon Genesis Evangelion', 'Fate/Zero', 'Aldnoah.Zero']
+  },
+  {
+    id: 'song_beastars_wildside',
+    animeTitle: 'Beastars',
+    animeTitleTR: 'Beastars',
+    songTitle: 'Wild Side',
+    artist: 'ALI',
+    type: 'OP',
+    themeNumber: 'OP 1',
+    year: 2019,
+    studio: 'Orange',
+    animeImage: 'https://cdn.myanimelist.net/images/anime/1713/145599.jpg',
+    audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/42/2a/61/422a6104-4564-a479-47c6-fc68e5d6521d/mzaf_6068950879761787855.plus.aac.p.m4a',
+    difficulty: 'medium',
+    hints: [
+      'Etçil ve otçul hayvanların bir arada okuduğu okul carnivora draması.',
+      'CG ile yapılan çiğ ve şiirsel 2019 uyarlaması.',
+      'ALI grubunun vahşi dans temposundaki açılışı.'
+    ],
+    options: ['Vinland Saga', 'Beastars', 'Tokyo Ghoul', 'Parasyte -the maxim- (Kiseijuu)']
+  },
+  {
+    id: 'song_rankingofkings_oz',
+    animeTitle: 'Ranking of Kings',
+    animeTitleTR: 'Ranking of Kings',
+    songTitle: 'Oz.',
+    artist: 'yama',
+    type: 'ED',
+    themeNumber: 'ED 1',
+    year: 2021,
+    studio: 'Wit Studio',
+    animeImage: 'https://cdn.myanimelist.net/images/anime/1347/117616.jpg',
+    audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/59/18/cb/5918cb9b-41ee-3856-30ba-5f43890515eb/mzaf_16215392567043765251.plus.aac.p.m4a',
+    difficulty: 'medium',
+    hints: [
+      'Sağır ve küçük prensin devlerin krallığına uzanan yolu.',
+      '2021’de Wit Studio’nun masal kitabı sıcaklığındaki uyarlaması.',
+      'yama’nın kapanışta iç ısıtan fısıltı vokali.'
+    ],
+    options: ['Frieren: Beyond Journey’s End (Sousou no Frieren)', 'Ranking of Kings', 'Demon Slayer: Kimetsu no Yaiba', 'Hunter x Hunter (2011)']
+  },
+  {
+    id: 'song_witchfrommercury_blessing',
+    animeTitle: 'Mobile Suit Gundam: The Witch from Mercury',
+    animeTitleTR: 'The Witch from Mercury',
+    songTitle: 'The Blessing',
+    artist: 'YOASOBI',
+    type: 'OP',
+    themeNumber: 'OP 1',
+    year: 2022,
+    studio: 'Sunrise',
+    animeImage: 'https://cdn.myanimelist.net/images/anime/1440/127624.jpg',
+    audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/0b/67/82/0b67826a-a2b5-78ad-9a1a-81bfcecd0f31/mzaf_9661321852975342979.plus.aac.p.m4a',
+    difficulty: 'easy',
+    hints: [
+      'Mobilsuit müsabakalarının yapıldığı prestijli bir okul.',
+      '2022’de başlayan Sunrise mecha serisinin ilk açılışı.',
+      'YOASOBI’nin lanet ve özgürlük temalı epik şarkısı.'
+    ],
+    options: ['Code Geass: Lelouch of the Rebellion', 'Neon Genesis Evangelion', 'Tengen Toppa Gurren Lagann', 'Mobile Suit Gundam: The Witch from Mercury']
+  },
+  {
+    id: 'song_dressup_sansandays',
+    animeTitle: 'My Dress-Up Darling',
+    animeTitleTR: 'My Dress-Up Darling',
+    songTitle: 'Sansan Days',
+    artist: 'Spira Spica',
+    type: 'OP',
+    themeNumber: 'OP 1',
+    year: 2022,
+    studio: 'CloverWorks',
+    animeImage: 'https://cdn.myanimelist.net/images/anime/1179/119897.jpg',
+    audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e1/7c/da/e17cdad7-f9c5-c968-59f9-493564b53f49/mzaf_6669011580768202399.plus.aac.p.m4a',
+    difficulty: 'medium',
+    hints: [
+      'Hina bebekleri yapan çekingen bir lise öğrencisi ve cosplay hayali.',
+      '2022’nin sıcak romantik komedi hitlerinden.',
+      'Spira Spica’nın pırıl pırıl pop-rock açılışı.'
+    ],
+    options: ['Kaguya-sama: Love is War', 'My Dress-Up Darling', 'Spy x Family', 'Your Lie in April (Shigatsu wa Kimi no Uso)']
+  },
+  {
+    id: 'song_zom100_songofthedead',
+    animeTitle: 'Zom 100: Bucket List of the Dead',
+    animeTitleTR: 'Zom 100',
+    songTitle: 'Song of the Dead',
+    artist: 'KANA-BOON',
+    type: 'OP',
+    themeNumber: 'OP 1',
+    year: 2023,
+    studio: 'BUG FILMS',
+    animeImage: 'https://cdn.myanimelist.net/images/anime/1384/136408.jpg',
+    audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/77/a2/db/77a2dbcb-ea07-1d99-4ef3-12ff547f18d9/mzaf_12609466083260751807.plus.aac.p.m4a',
+    difficulty: 'medium',
+    hints: [
+      'Kara şirketten istifa edip zombi kıyametinde yapılacaklar listesi çıkaran genç.',
+      '2023’te başlayan absürt özgürlük hikâyesi.',
+      'KANA-BOON’un koşarcasına neşeli açılışı.'
+    ],
+    options: ['Chainsaw Man', 'Tokyo Ghoul', 'Zom 100: Bucket List of the Dead', 'Attack on Titan (Shingeki no Kyojin)']
+  },
+  {
+    id: 'song_dandadan_otonoke',
+    animeTitle: 'Dandadan',
+    animeTitleTR: 'Dandadan',
+    songTitle: 'Otonoke',
+    artist: 'Creepy Nuts',
+    type: 'OP',
+    themeNumber: 'OP 1',
+    year: 2024,
+    studio: 'Science SARU',
+    animeImage: 'https://cdn.myanimelist.net/images/anime/1584/143719.jpg',
+    audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/de/3c/55/de3c5508-301a-2aae-a8e6-069a1e2edb04/mzaf_14245211407965810210.plus.aac.p.m4a',
+    difficulty: 'easy',
+    hints: [
+      'Hayaletlere inanmayan kız ile uzaylılara inanmayan oğlanın iddiası.',
+      '2024’te Science SARU’nun hız trenine dönen uyarlaması.',
+      'Creepy Nuts’un hip-hop patlamasıyla açılan şarkısı.'
+    ],
+    options: ['Jujutsu Kaisen', 'Dandadan', 'Chainsaw Man', 'Mob Psycho 100']
+  },
+  {
+    id: 'song_dandadan_taidada',
+    animeTitle: 'Dandadan',
+    animeTitleTR: 'Dandadan',
+    songTitle: 'TAIDADA',
+    artist: 'ZUTOMAYO',
+    type: 'ED',
+    themeNumber: 'ED 1',
+    year: 2024,
+    studio: 'Science SARU',
+    animeImage: 'https://cdn.myanimelist.net/images/anime/1584/143719.jpg',
+    audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/b5/e1/ad/b5e1ad05-e657-d1e7-2a19-f29bfaa5e6a2/mzaf_8649367797137719477.plus.aac.p.m4a',
+    difficulty: 'medium',
+    hints: [
+      'Aksiyonun ardından gelen kapanışta büyülü gerçeküstü bir mola.',
+      'ZUTOMAYO’nun gizemli ve dalgalı vokalleri.',
+      '2024 sonbahar sezonunun sürpriz kapanış hiti.'
+    ],
+    options: ['Jujutsu Kaisen Season 2', 'Solo Leveling (Ore dake Level Up na Ken)', 'Kaiju No. 8', 'Dandadan']
+  },
+  {
+    id: 'song_dungeon_sleepwalking',
+    animeTitle: 'Delicious in Dungeon',
+    animeTitleTR: 'Delicious in Dungeon',
+    songTitle: 'Sleep Walking Orchestra',
+    artist: 'BUMP OF CHICKEN',
+    type: 'OP',
+    themeNumber: 'OP 1',
+    year: 2024,
+    studio: 'Studio Trigger',
+    animeImage: 'https://cdn.myanimelist.net/images/anime/1711/142478.jpg',
+    audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/a8/55/db/a855db7c-762d-67a6-8d1c-9db333893ef9/mzaf_13857001201116124281.plus.aac.p.m4a',
+    difficulty: 'easy',
+    hints: [
+      'Labirentte kaybolan kardeşi kurtarmak için canavar eti pişiren maceracılar.',
+      '2024’te Trigger stüdyosunun lezzetli fantastik yolculuğu.',
+      'BUMP OF CHICKEN’ın rüya gibi süzülen açılışı.'
+    ],
+    options: ['Frieren: Beyond Journey’s End (Sousou no Frieren)', 'Fairy Tail', 'Delicious in Dungeon', 'Re:Zero - Starting Life in Another World']
   }
 ];
 
