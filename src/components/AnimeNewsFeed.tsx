@@ -80,7 +80,7 @@ export const AnimeNewsFeed: React.FC = () => {
   });
 
   return (
-    <div className="bg-black border-4 border-white neo-shadow-white p-5 md:p-6 mb-8 relative overflow-hidden">
+    <div className="neo-surface-dark p-5 md:p-6 mb-8 relative overflow-hidden">
       {/* Decorative background glow */}
       <div className="absolute top-0 right-0 w-64 h-64 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
 
@@ -95,7 +95,7 @@ export const AnimeNewsFeed: React.FC = () => {
               <h2 className="text-xl md:text-2xl font-black uppercase text-white tracking-tight">
                 {t('live_news_header')}
               </h2>
-              <span className="bg-cyan-500 text-black font-black text-[10px] px-2 py-0.5 border border-white uppercase flex items-center gap-1 shadow-[2px_2px_0px_0px_#fff]">
+              <span className="bg-cyan-500 text-black font-black text-[10px] px-2 py-0.5 border border-white uppercase flex items-center gap-1 neo-shadow-2-white">
                 <Globe size={11} /> {sourceLabel}
               </span>
               {isStale && (
@@ -219,7 +219,7 @@ export const AnimeNewsFeed: React.FC = () => {
                       href={item.linkUrl || '#'}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 text-xs font-black uppercase text-black bg-white hover:bg-cyan-400 px-3 py-1.5 border border-black transition-colors cursor-pointer shadow-[2px_2px_0px_0px_#000]"
+                      className="inline-flex items-center gap-1.5 text-xs font-black uppercase text-black bg-white hover:bg-cyan-400 px-3 py-1.5 border border-black transition-colors cursor-pointer neo-shadow-2-black"
                     >
                       <span>{t('continue_reading')}</span>
                       <ChevronRight size={14} strokeWidth={3} />

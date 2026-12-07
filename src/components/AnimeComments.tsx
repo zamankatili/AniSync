@@ -101,7 +101,7 @@ export const AnimeComments = ({ animeId }: { animeId: number }) => {
       </h3>
 
       {currentUser ? (
-        <form onSubmit={handleSubmit} className="mb-8 flex gap-4 bg-white p-4 border-4 border-black neo-shadow">
+        <form onSubmit={handleSubmit} className="mb-8 flex gap-4 neo-surface-light p-4">
           <img src={resolveAvatar(currentUser.photoURL, userProfile?.avatarSeed)} alt="Me" className="w-12 h-12 border-2 border-black bg-neutral-200 shrink-0" loading="lazy" decoding="async" />
           <div className="flex-1 flex flex-col gap-3">
             <textarea
@@ -125,7 +125,7 @@ export const AnimeComments = ({ animeId }: { animeId: number }) => {
           </div>
         </form>
       ) : (
-        <div className="mb-8 p-6 bg-black text-white border-4 border-white neo-shadow-white text-center font-black uppercase tracking-widest">
+        <div className="mb-8 p-6 neo-surface-dark text-white text-center font-black uppercase tracking-widest">
           {t('login_to_comment')}
         </div>
       )}
@@ -135,7 +135,7 @@ export const AnimeComments = ({ animeId }: { animeId: number }) => {
           <Loader2 size={32} className="animate-spin text-rose-500" />
         </div>
       ) : loadError ? (
-        <div className="p-8 text-center bg-white border-4 border-black neo-shadow">
+        <div className="p-8 text-center neo-surface-light">
           <AlertTriangle size={40} strokeWidth={2} className="mx-auto text-rose-600 mb-3" />
           <p className="font-black text-black uppercase tracking-widest mb-1">{t('comments_load_failed')}</p>
           <button
@@ -147,7 +147,7 @@ export const AnimeComments = ({ animeId }: { animeId: number }) => {
           </button>
         </div>
       ) : comments.length === 0 ? (
-        <div className="p-8 text-center bg-white border-4 border-black neo-shadow">
+        <div className="p-8 text-center neo-surface-light">
            <MessageSquare size={48} strokeWidth={1} className="mx-auto text-neutral-400 mb-4" />
            <p className="font-black text-black uppercase tracking-widest">{t('no_comments_yet')}</p>
         </div>
@@ -161,7 +161,7 @@ export const AnimeComments = ({ animeId }: { animeId: number }) => {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.95 }}
                 transition={{ duration: 0.2 }}
-                className="flex gap-4 p-4 border-4 border-black bg-white neo-shadow group"
+                className="flex gap-4 p-4 neo-surface-light group"
               >
                 <img 
                   src={getDefaultAvatar(comment.userAvatarSeed)} 

@@ -190,7 +190,7 @@ export const RecentActivityFeed: React.FC<RecentActivityFeedProps> = ({
   const getStatusBadge = (activity: RecentActivity) => {
     if (activity.actionType === 'added_to_custom_list') {
       return (
-        <span className="inline-flex items-center gap-1 bg-purple-600 text-white text-[10px] font-black px-2 py-0.5 border-2 border-black uppercase tracking-wider neo-shadow-sm">
+        <span className="inline-flex items-center gap-1 bg-purple-600 text-white text-[10px] font-black px-2 py-0.5 border-2 border-black uppercase tracking-wider">
           <Layers size={11} strokeWidth={3} /> {activity.listName || t('custom_list_default_name')}
         </span>
       );
@@ -260,7 +260,7 @@ export const RecentActivityFeed: React.FC<RecentActivityFeedProps> = ({
   // ==========================================
   if (compact) {
     return (
-      <div className="bg-black border-4 border-white neo-shadow-white mb-8 overflow-hidden">
+      <div className="neo-surface-dark mb-8 overflow-hidden">
         {/* Live Ticker Bar */}
         <div className="bg-neutral-950 px-4 py-2.5 border-b-4 border-white flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-2.5">
@@ -681,7 +681,7 @@ export const RecentActivityFeed: React.FC<RecentActivityFeedProps> = ({
                             {activity.genres.slice(0, 3).map((genre, i) => (
                               <span
                                 key={i}
-                                className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 bg-neutral-900 border border-white/20 px-2 py-0.5"
+                                className="neo-eyebrow tracking-wider bg-neutral-900 border border-white/20 px-2 py-0.5"
                               >
                                 {genre}
                               </span>

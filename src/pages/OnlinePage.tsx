@@ -121,11 +121,17 @@ export const OnlinePage = () => {
               </button>
             </div>
           ) : loading ? (
-            <p role="status" className="text-xs font-bold text-neutral-400">
-              {t('online_now_loading')}
-            </p>
+            <>
+              <span className="sr-only" role="status">{t('online_now_loading')}</span>
+              <div aria-hidden="true" className="space-y-2">
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="h-12 border-2 border-white/10 bg-white/5 animate-pulse" />
+                ))}
+              </div>
+            </>
           ) : members.length === 0 ? (
-            <p role="status" className="text-xs font-bold text-neutral-400">
+            <p role="status" className="flex items-center gap-2 text-xs font-bold text-neutral-400">
+              <Users size={16} strokeWidth={2.5} aria-hidden="true" className="shrink-0 text-amber-400" />
               {t('online_now_empty')}
             </p>
           ) : (
@@ -142,10 +148,10 @@ export const OnlinePage = () => {
       <SiteVisitCounter variant="detailed" />
 
       <section className="border-4 border-amber-400 bg-black p-5 text-white">
-        <p className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-amber-300">
-          <ShieldCheck size={14} strokeWidth={2.5} />
+        <h2 className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-amber-300">
+          <ShieldCheck size={14} strokeWidth={2.5} aria-hidden="true" />
           {t('online_page_privacy_title')}
-        </p>
+        </h2>
         <p className="mt-2 text-xs font-bold leading-relaxed text-neutral-400">
           {t('online_page_privacy')}
         </p>

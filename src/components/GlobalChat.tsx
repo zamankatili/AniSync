@@ -961,7 +961,7 @@ export const GlobalChat = () => {
                         {roomBadge(currentRoom)}
                       </span>
                     </div>
-                    <p className="truncate text-[10px] font-bold uppercase text-neutral-400">
+                    <p className="truncate neo-eyebrow">
                       {roomTopic(currentRoom)}
                     </p>
                   </div>

@@ -143,7 +143,7 @@ export const CreateListModal = ({ isOpen, onClose, onSuccess }: { isOpen: boolea
           initial={{ scale: 0.95, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           exit={{ scale: 0.95, opacity: 0 }}
-          className="relative bg-white border-4 border-black p-6 w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col neo-shadow outline-none"
+          className="relative neo-surface-light p-6 w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col outline-none"
         >
           <div className="flex items-center justify-between mb-6 pb-4 border-b-4 border-black">
             <h2 className="text-3xl font-black text-black uppercase tracking-tighter">{t('create_list_title')}</h2>

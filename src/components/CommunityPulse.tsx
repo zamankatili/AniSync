@@ -245,7 +245,7 @@ export const CommunityPulse: React.FC = () => {
                 >
                   {forumMoreLoading ? t('forum_load_more_loading') : t('forum_load_more')}
                 </button>
-                <p className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider">
+                <p className="neo-eyebrow tracking-wider">
                   {t('forum_feed_window')}
                 </p>
               </div>
@@ -282,7 +282,7 @@ export const CommunityPulse: React.FC = () => {
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-xl bg-black border-4 border-white neo-shadow-white p-6 relative max-h-[90vh] overflow-y-auto outline-none"
+              className="w-full max-w-xl neo-surface-dark p-6 relative max-h-[90vh] overflow-y-auto outline-none"
             >
               <button
                 type="button"

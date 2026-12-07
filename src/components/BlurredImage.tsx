@@ -38,11 +38,11 @@ export const BlurredImage: React.FC<BlurredImageProps> = ({ imageUrl, blurLevel,
       {/* Blur Level Badge */}
       <div className="absolute top-3 left-3 z-10">
         {isRevealed ? (
-          <span className="bg-emerald-400 text-black font-black text-xs px-2.5 py-1 border-2 border-white uppercase flex items-center gap-1.5 shadow-[2px_2px_0px_0px_#fff]">
+          <span className="bg-emerald-400 text-black font-black text-xs px-2.5 py-1 border-2 border-white uppercase flex items-center gap-1.5 neo-shadow-2-white">
             <Sparkles size={13} /> {t('blur_revealed')}
           </span>
         ) : (
-          <span className="bg-rose-600 text-white font-black text-xs px-2.5 py-1 border-2 border-white uppercase flex items-center gap-1.5 shadow-[2px_2px_0px_0px_#fff]">
+          <span className="bg-rose-600 text-white font-black text-xs px-2.5 py-1 border-2 border-white uppercase flex items-center gap-1.5 neo-shadow-2-white">
             <Eye size={13} /> {t('blur_level', { percent: percentage })}
           </span>
         )}

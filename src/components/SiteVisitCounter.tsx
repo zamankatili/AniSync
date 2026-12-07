@@ -64,7 +64,7 @@ export const SiteVisitCounter: React.FC<SiteVisitCounterProps> = ({ variant = 'c
           </span>
         </div>
 
-        <p className="mt-2 text-[10px] font-bold uppercase leading-relaxed tracking-wide text-neutral-400">
+        <p className="mt-2 neo-eyebrow leading-relaxed tracking-wide">
           {source === 'community' ? t('site_visits_community_desc') : t('site_visits_device_desc')}
         </p>
 

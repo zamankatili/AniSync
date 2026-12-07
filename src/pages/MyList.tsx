@@ -121,7 +121,7 @@ export const MyList = () => {
               setEditingNamedList(null);
               setIsCreateNamedModalOpen(true);
             }}
-            className="flex items-center gap-2 px-4 py-3 bg-rose-600 text-white hover:bg-rose-500 font-black text-xs uppercase tracking-wider border-4 border-black neo-shadow-white transition-colors cursor-pointer"
+            className="flex min-h-[44px] items-center gap-2 px-4 py-3 bg-rose-600 text-white hover:bg-rose-500 font-black text-xs uppercase tracking-wider border-4 border-black neo-shadow-white transition-colors cursor-pointer"
           >
             <FolderPlus size={16} strokeWidth={2.5} />
             <span>{t('new_custom_list')}</span>
@@ -129,7 +129,7 @@ export const MyList = () => {
 
           <button
             onClick={() => setIsImportModalOpen(true)}
-            className="flex items-center gap-2 px-4 py-3 bg-white text-black hover:bg-amber-400 font-black text-xs uppercase tracking-wider border-4 border-black neo-shadow-white transition-colors cursor-pointer"
+            className="flex min-h-[44px] items-center gap-2 px-4 py-3 bg-white text-black hover:bg-amber-400 font-black text-xs uppercase tracking-wider border-4 border-black neo-shadow-white transition-colors cursor-pointer"
           >
             <FileUp size={16} strokeWidth={2.5} />
             <span>{t('import_mal_anilist')}</span>
@@ -137,7 +137,7 @@ export const MyList = () => {
           
           <button
             onClick={() => navigate('/grid-maker')}
-            className="flex items-center gap-2 px-4 py-3 bg-black text-white hover:bg-rose-600 font-black text-xs uppercase tracking-wider border-4 border-white neo-shadow-white transition-colors cursor-pointer"
+            className="flex min-h-[44px] items-center gap-2 px-4 py-3 bg-black text-white hover:bg-rose-600 font-black text-xs uppercase tracking-wider border-4 border-white neo-shadow-white transition-colors cursor-pointer"
           >
             <Grid3X3 size={16} strokeWidth={2.5} />
             <span>{t('grid_maker_btn')}</span>
@@ -175,7 +175,7 @@ export const MyList = () => {
 
           <button
             onClick={() => setFilterMode('status')}
-            className={`px-4 py-2 border-2 font-black uppercase text-xs tracking-wider transition-all cursor-pointer ${
+            className={`px-4 py-2 min-h-[44px] border-2 font-black uppercase text-xs tracking-wider transition-all cursor-pointer ${
               filterMode === 'status'
                 ? 'bg-white text-black border-white neo-shadow-white'
                 : 'bg-black text-neutral-400 border-neutral-700 hover:border-white hover:text-white'
@@ -186,7 +186,7 @@ export const MyList = () => {
 
           <button
             onClick={() => setFilterMode('custom')}
-            className={`px-4 py-2 border-2 font-black uppercase text-xs tracking-wider transition-all cursor-pointer flex items-center gap-1.5 ${
+            className={`px-4 py-2 min-h-[44px] border-2 font-black uppercase text-xs tracking-wider transition-all cursor-pointer flex items-center gap-1.5 ${
               filterMode === 'custom'
                 ? 'bg-amber-400 text-black border-white neo-shadow-white'
                 : 'bg-black text-neutral-400 border-neutral-700 hover:border-amber-400 hover:text-white'
@@ -200,14 +200,14 @@ export const MyList = () => {
         <div className="hidden md:flex items-center gap-2 bg-white border-2 border-black p-1 neo-shadow">
           <button 
             onClick={() => setViewMode('grid')}
-            className={cn("p-1.5 transition-colors border-2 border-transparent", viewMode === 'grid' ? "bg-black text-white border-black" : "text-black hover:bg-black/10")}
+            className={cn("flex min-h-[44px] min-w-[44px] items-center justify-center p-1.5 transition-colors border-2 border-transparent", viewMode === 'grid' ? "bg-black text-white border-black" : "text-black hover:bg-black/10")}
             title={t('view_grid_title')}
           >
             <LayoutGrid size={20} strokeWidth={2.5} />
           </button>
           <button 
             onClick={() => setViewMode('list')}
-            className={cn("p-1.5 transition-colors border-2 border-transparent", viewMode === 'list' ? "bg-black text-white border-black" : "text-black hover:bg-black/10")}
+            className={cn("flex min-h-[44px] min-w-[44px] items-center justify-center p-1.5 transition-colors border-2 border-transparent", viewMode === 'list' ? "bg-black text-white border-black" : "text-black hover:bg-black/10")}
             title={t('view_list_title')}
           >
             <ListIcon size={20} strokeWidth={2.5} />
@@ -218,7 +218,7 @@ export const MyList = () => {
       {/* FILTER BAR SECTION */}
       {filterMode === 'status' ? (
         /* Status Tabs */
-        <div className="flex overflow-x-auto hide-scrollbar gap-4 border-b-4 border-black pb-4">
+        <div className="flex overflow-x-auto hide-scrollbar gap-4 border-b-4 border-white/20 pb-4">
           {tabs.map(tab => (
             <button
               key={tab.id}
@@ -314,7 +314,7 @@ export const MyList = () => {
                     setEditingNamedList(activeCustomList);
                     setIsCreateNamedModalOpen(true);
                   }}
-                  className="px-3 py-2 bg-white text-black font-black uppercase text-xs border-2 border-black hover:bg-amber-400 transition-colors flex items-center gap-1.5 neo-shadow"
+                  className="px-3 py-2 min-h-[44px] bg-white text-black font-black uppercase text-xs border-2 border-black hover:bg-amber-400 transition-colors flex items-center gap-1.5 neo-shadow"
                 >
                   <Edit3 size={14} /> {t('edit')}
                 </button>
@@ -322,7 +322,7 @@ export const MyList = () => {
                 {!activeCustomList.isDefault && (
                   <button
                     onClick={() => handleDeleteCustomList(activeCustomList.id, namedListName(activeCustomList, t))}
-                    className="px-3 py-2 bg-rose-600 text-white font-black uppercase text-xs border-2 border-black hover:bg-rose-700 transition-colors flex items-center gap-1.5"
+                    className="px-3 py-2 min-h-[44px] bg-rose-600 text-white font-black uppercase text-xs border-2 border-black hover:bg-rose-700 transition-colors flex items-center gap-1.5"
                   >
                     <Trash2 size={14} /> {t('delete')}
                   </button>
@@ -437,7 +437,7 @@ export const MyList = () => {
 
                         <button
                           onClick={() => setManagingAnime(item.anime)}
-                          className="text-[9px] font-black uppercase px-2 py-0.5 bg-neutral-100 hover:bg-amber-400 text-black border border-black flex items-center gap-1 transition-colors cursor-pointer"
+                          className="inline-flex min-h-[32px] items-center text-[9px] font-black uppercase px-2 py-0.5 bg-neutral-100 hover:bg-amber-400 text-black border border-black gap-1 transition-colors cursor-pointer"
                           title={t('manage_lists_title')}
                         >
                           <BookmarkPlus size={10} strokeWidth={3} />
@@ -460,7 +460,7 @@ export const MyList = () => {
                                 addToast(t('episode_watched_toast', { ep: res.newEp }), 'info');
                               }
                             }}
-                            className="flex items-center gap-1 bg-black text-white hover:bg-rose-600 px-2 py-0.5 text-[10px] font-black border border-black transition-colors"
+                            className="flex min-h-[32px] items-center gap-1 bg-black text-white hover:bg-rose-600 px-2 py-0.5 text-[10px] font-black border border-black transition-colors"
                           >
                             <Plus size={12} strokeWidth={3} /> {t('plus_one_episode')}
                           </button>
@@ -476,7 +476,7 @@ export const MyList = () => {
                       </div>
                     </div>
                     
-                    <div className="mt-3 flex items-center justify-between gap-2 border-t border-black/10 pt-2">
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-black/10 pt-2">
                       {/* Rating Stars */}
                       <div className="flex bg-black border border-black p-0.5 neo-shadow-white shrink-0">
                         {[1, 2, 3, 4, 5].map(star => (
@@ -484,7 +484,7 @@ export const MyList = () => {
                             key={star}
                             onClick={() => handleScoreChange(item.anime.mal_id, star * 2)}
                             className={cn(
-                              "px-0.5 py-0.5 hover:scale-125 transition-transform",
+                              "flex min-h-[32px] min-w-[32px] items-center justify-center px-0.5 py-0.5 hover:scale-125 transition-transform",
                               item.userScore >= star * 2 ? "text-amber-400" : "text-white/30"
                             )}
                           >
@@ -497,7 +497,7 @@ export const MyList = () => {
                       <select 
                         value={item.status}
                         onChange={(e) => handleStatusChange(item.anime.mal_id, e)}
-                        className="bg-white border-2 border-black text-[11px] py-1 px-1.5 text-black font-black uppercase tracking-wider focus:outline-none max-w-[110px] shrink-0 hover:bg-black hover:text-white transition-colors"
+                        className="bg-white border-2 border-black text-[11px] py-1 min-h-[32px] px-1.5 text-black font-black uppercase tracking-wider focus:outline-none max-w-[110px] shrink-0 hover:bg-black hover:text-white transition-colors"
                       >
                         <option value="watching">{t('watching')}</option>
                         <option value="plan_to_watch">{t('plan_to_watch')}</option>
@@ -515,7 +515,7 @@ export const MyList = () => {
                               list: namedListName(activeCustomList, t),
                             }), 'info');
                           }}
-                          className="text-neutral-500 hover:text-white hover:bg-black border border-black p-1 text-[10px] font-black uppercase"
+                          className="inline-flex min-h-[32px] items-center text-neutral-500 hover:text-white hover:bg-black border border-black p-1 text-[10px] font-black uppercase"
                           title={t('remove_from_custom_title', { name: namedListName(activeCustomList, t) })}
                         >
                           {t('remove')}
@@ -529,7 +529,7 @@ export const MyList = () => {
                             removeFromWatchlist(item.anime.mal_id);
                           }
                         }}
-                        className="text-black hover:text-white hover:bg-rose-500 border border-transparent hover:border-black transition-all p-1.5 bg-neutral-100"
+                        className="inline-flex min-h-[32px] min-w-[32px] items-center justify-center text-black hover:text-white hover:bg-rose-500 border border-transparent hover:border-black transition-all p-1.5 bg-neutral-100"
                         title={t('delete_watchlist_title')}
                       >
                         <Trash2 size={16} strokeWidth={2.5} />

@@ -258,8 +258,16 @@ export const Profile = () => {
   // Başka profil yüklenirken ziyaretçinin kendi profilini gösterme.
   if (!isOwnProfile && loadingProfile && !targetProfile) {
     return (
-      <div className="max-w-5xl mx-auto py-20 text-center">
-        <p className="text-sm font-black uppercase tracking-widest text-neutral-400">{t('loading')}</p>
+      <div className="max-w-5xl mx-auto py-12 text-center">
+        <p role="status" className="text-sm font-black uppercase tracking-widest text-neutral-400">{t('loading')}</p>
+        <div aria-hidden="true" className="mt-8 space-y-6 text-left">
+          <div className="h-56 border-4 border-white/20 bg-white/5 animate-pulse" />
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="h-28 border-4 border-white/20 bg-white/5 animate-pulse" />
+            ))}
+          </div>
+        </div>
       </div>
     );
   }
@@ -287,7 +295,7 @@ export const Profile = () => {
             <div className="flex-1 pb-2 md:pb-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
                 <div className="flex flex-wrap items-center gap-2 mb-1">
-                  <h1 className="text-3xl md:text-5xl font-black text-black uppercase tracking-tighter">{userProfile.name}</h1>
+                  <h1 className="max-w-full break-words text-3xl md:text-5xl font-black text-black uppercase tracking-tighter">{userProfile.name}</h1>
                   <span className="bg-amber-400 text-black border-2 border-black font-black text-[11px] px-2 py-0.5 uppercase tracking-wider flex items-center gap-1 shadow-[2px_2px_0px_0px_#000]">
                     <span>{levelInfo.currentLevel.badge}</span>
                     <span>LVL {levelInfo.currentLevel.level} • {localizeLevelTitle(levelInfo.currentLevel.level, levelInfo.currentLevel.title)}</span>
@@ -311,35 +319,35 @@ export const Profile = () => {
                     </span>
                   )}
                 </div>
-                <p className="text-black/70 font-bold mt-2 uppercase tracking-widest text-xs md:text-sm">@{userProfile.handle} {isOwnProfile && currentUser && `• ${currentUser.email}`}{userProfile.joinYear ? ` • ${t('joined_label')} ${userProfile.joinYear}` : ''}</p>
+                <p className="break-words text-black/70 font-bold mt-2 uppercase tracking-widest text-xs md:text-sm">@{userProfile.handle} {isOwnProfile && currentUser && `• ${currentUser.email}`}{userProfile.joinYear ? ` • ${t('joined_label')} ${userProfile.joinYear}` : ''}</p>
               </div>
               <div className="flex flex-wrap items-center gap-3">
                 {isOwnProfile && (
                   <>
                     <button 
                       onClick={() => navigate('/grid-maker')} 
-                      className="flex items-center gap-2 bg-amber-400 hover:bg-white text-black border-2 border-black transition-colors px-4 py-3 text-xs font-black w-fit uppercase tracking-widest neo-shadow"
+                      className="flex items-center gap-2 bg-amber-400 hover:bg-white text-black border-2 border-black transition-colors px-4 py-3 min-h-[44px] text-xs font-black w-fit uppercase tracking-widest neo-shadow"
                     >
                       <Grid3X3 size={16} strokeWidth={2.5} />
                       {t('card_3x3')}
                     </button>
                     <button 
                       onClick={() => setIsTasteModalOpen(true)} 
-                      className="flex items-center gap-2 bg-purple-500 hover:bg-white text-white hover:text-black border-2 border-black transition-colors px-4 py-3 text-xs font-black w-fit uppercase tracking-widest neo-shadow"
+                      className="flex items-center gap-2 bg-purple-500 hover:bg-white text-white hover:text-black border-2 border-black transition-colors px-4 py-3 min-h-[44px] text-xs font-black w-fit uppercase tracking-widest neo-shadow"
                     >
                       <Compass size={16} strokeWidth={2.5} />
                       {t('taste_survey')}
                     </button>
                     <button 
                       onClick={() => setIsImportModalOpen(true)} 
-                      className="flex items-center gap-2 bg-white hover:bg-black text-black hover:text-white border-2 border-black transition-colors px-4 py-3 text-xs font-black w-fit uppercase tracking-widest neo-shadow"
+                      className="flex items-center gap-2 bg-white hover:bg-black text-black hover:text-white border-2 border-black transition-colors px-4 py-3 min-h-[44px] text-xs font-black w-fit uppercase tracking-widest neo-shadow"
                     >
                       <FileUp size={16} strokeWidth={2.5} />
                       {t('import_mal')}
                     </button>
                     <button 
                       onClick={() => setIsEditModalOpen(true)} 
-                      className="flex items-center gap-2 bg-black hover:bg-white hover:text-black border-2 border-black transition-colors px-5 py-3 text-white text-xs font-black w-fit uppercase tracking-widest neo-shadow"
+                      className="flex items-center gap-2 bg-black hover:bg-white hover:text-black border-2 border-black transition-colors px-5 py-3 min-h-[44px] text-white text-xs font-black w-fit uppercase tracking-widest neo-shadow"
                     >
                       <Settings size={16} strokeWidth={2.5} />
                       {t('edit_profile')}
@@ -353,7 +361,7 @@ export const Profile = () => {
                       navigate('/');
                       addToast(t('logout_toast'), 'info');
                     }}
-                    className="flex items-center gap-2 bg-rose-600 hover:bg-black text-white hover:text-rose-500 transition-colors px-5 py-3 text-xs font-black w-fit border-2 border-black uppercase tracking-widest neo-shadow"
+                    className="flex items-center gap-2 bg-rose-600 hover:bg-black text-white hover:text-rose-500 transition-colors px-5 py-3 min-h-[44px] text-xs font-black w-fit border-2 border-black uppercase tracking-widest neo-shadow"
                   >
                     <LogOut size={16} strokeWidth={2.5} />
                     {t('logout')}
@@ -363,7 +371,7 @@ export const Profile = () => {
                   <>
                     <button
                       onClick={handleExportData}
-                      className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white border-2 border-black transition-colors px-5 py-3 text-xs font-black w-fit uppercase tracking-widest neo-shadow"
+                      className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white border-2 border-black transition-colors px-5 py-3 min-h-[44px] text-xs font-black w-fit uppercase tracking-widest neo-shadow"
                       title={t('account_export_data')}
                     >
                       <Download size={16} strokeWidth={2.5} />
@@ -372,7 +380,7 @@ export const Profile = () => {
                     <button
                       onClick={handleDeleteRequest}
                       disabled={deleteRequestPending}
-                      className="flex items-center gap-2 bg-transparent hover:bg-rose-950 text-rose-400 border-2 border-rose-800 transition-colors px-5 py-3 text-xs font-black w-fit uppercase tracking-widest disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="flex items-center gap-2 bg-transparent hover:bg-rose-950 text-rose-400 border-2 border-rose-800 transition-colors px-5 py-3 min-h-[44px] text-xs font-black w-fit uppercase tracking-widest disabled:opacity-50 disabled:cursor-not-allowed"
                       title={t('account_delete_request')}
                     >
                       <Trash2 size={16} strokeWidth={2.5} />
@@ -383,7 +391,7 @@ export const Profile = () => {
                 {!isOwnProfile && (
                   <ReportButton
                     target={{ targetPath: `users/${uid}`, targetLabel: targetProfile?.name || myProfile.name }}
-                    className="bg-rose-600 hover:bg-black text-white hover:text-rose-500 px-6 py-3 border-2 border-black uppercase tracking-widest neo-shadow"
+                    className="bg-rose-600 hover:bg-black text-white hover:text-rose-500 px-6 py-3 min-h-[44px] border-2 border-black uppercase tracking-widest neo-shadow"
                   />
                 )}
               </div>
@@ -400,13 +408,13 @@ export const Profile = () => {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: i * 0.1 }}
             key={stat.labelKey} 
-            className="bg-white p-6 border-4 border-black flex items-center gap-4 neo-shadow hover:translate-x-[4px] hover:translate-y-[4px] hover:shadow-none transition-all group/stat cursor-default"
+            className="bg-white p-4 sm:p-6 border-4 border-black flex items-center gap-3 sm:gap-4 neo-shadow hover:translate-x-[4px] hover:translate-y-[4px] hover:shadow-none transition-all group/stat cursor-default"
           >
-            <div className={cn("w-14 h-14 border-4 border-black bg-black flex items-center justify-center transition-colors grayscale group-hover/stat:grayscale-0", stat.color)}>
+            <div className={cn("w-12 h-12 shrink-0 sm:w-14 sm:h-14 border-4 border-black bg-black flex items-center justify-center transition-colors grayscale group-hover/stat:grayscale-0", stat.color)}>
               <stat.icon size={28} strokeWidth={2.5} />
             </div>
             <div>
-              <div className="text-3xl font-black text-black uppercase tracking-tighter leading-none mb-1">{stat.value}</div>
+              <div className="text-2xl sm:text-3xl font-black text-black uppercase tracking-tighter leading-none mb-1">{stat.value}</div>
               <div className="text-xs text-black/60 font-black uppercase tracking-widest">{t(stat.labelKey)}</div>
             </div>
           </motion.div>
@@ -540,7 +548,8 @@ export const Profile = () => {
             <h2 className="text-2xl font-black text-white uppercase tracking-tighter">{t('currently_watching')}</h2>
           </div>
           {watching.length === 0 ? (
-            <div className="bg-black border-4 border-white/20 p-10 text-center neo-shadow">
+            <div className="bg-black border-4 border-white/20 p-10 flex flex-col items-center gap-3 text-center neo-shadow">
+              <Play size={32} strokeWidth={2.5} aria-hidden="true" className="text-neutral-600" />
               <p className="text-neutral-500 font-black uppercase tracking-widest">{t('no_watching_anime')}</p>
             </div>
           ) : (
@@ -587,13 +596,16 @@ export const Profile = () => {
                      <span className="text-sm font-black text-white uppercase tracking-tight line-clamp-1 group-hover/fav:text-rose-500 transition-colors leading-tight mb-1">{item.anime.title_english || item.anime.title}</span>
                      <span className="text-xs text-neutral-400 font-bold uppercase tracking-wider">{item.anime.year || 'N/A'} • {t('score_label')} {item.userScore > 0 ? item.userScore : '-'}</span>
                    </div>
-                   <div className="flex items-center justify-center text-neutral-600 group-hover/fav:text-rose-500 opacity-0 group-hover/fav:opacity-100 transition-all">
+                   <div className="flex items-center justify-center text-neutral-600 group-hover/fav:text-rose-500 lg:opacity-0 lg:group-hover/fav:opacity-100 transition-all">
                      <ChevronRight size={24} strokeWidth={2.5} />
                    </div>
                  </div>
                ))
              ) : (
-                <p className="text-neutral-500 text-sm font-black uppercase tracking-widest text-center py-6">{t('no_favorites_yet')}</p>
+                <>
+                  <Heart size={28} strokeWidth={2.5} aria-hidden="true" className="mx-auto text-neutral-600" />
+                  <p className="text-neutral-500 text-sm font-black uppercase tracking-widest text-center py-2">{t('no_favorites_yet')}</p>
+                </>
              )}
           </div>
         </div>

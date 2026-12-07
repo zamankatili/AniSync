@@ -41,7 +41,7 @@ export const PrivateRoute: React.FC<PrivateRouteProps> = ({ children }) => {
     };
 
     return (
-      <div className="max-w-md mx-auto my-16 p-8 bg-black border-4 border-white neo-shadow-white text-center space-y-6">
+      <div className="max-w-md mx-auto my-16 p-8 neo-surface-dark text-center space-y-6">
         <div className="w-16 h-16 bg-rose-600 border-2 border-white mx-auto flex items-center justify-center text-white neo-shadow">
           <ShieldAlert size={32} strokeWidth={2.5} />
         </div>

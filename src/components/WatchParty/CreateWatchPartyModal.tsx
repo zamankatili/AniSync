@@ -235,7 +235,7 @@ export const CreateWatchPartyModal: React.FC<CreateWatchPartyModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in">
-      <div ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="create-watch-party-title" className="w-full max-w-xl bg-white border-4 border-black neo-shadow flex flex-col max-h-[90vh] outline-none">
+      <div ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="create-watch-party-title" className="w-full max-w-xl neo-surface-light flex flex-col max-h-[90vh] outline-none">
         {/* Modal Header */}
         <div className="p-3 bg-neutral-900 text-white border-b-4 border-black flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -406,7 +406,7 @@ export const CreateWatchPartyModal: React.FC<CreateWatchPartyModalProps> = ({
                   className={cn(
                     "min-h-[44px] p-2 border-2 border-black font-black text-[10px] uppercase transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed",
                     category === cat.id
-                      ? "bg-rose-500 text-white shadow-[2px_2px_0px_0px_#000]"
+                      ? "bg-rose-500 text-white neo-shadow-2-black"
                       : "bg-neutral-100 text-black hover:bg-neutral-200"
                   )}
                 >
@@ -454,7 +454,7 @@ export const CreateWatchPartyModal: React.FC<CreateWatchPartyModalProps> = ({
               type="submit"
               disabled={isSubmitting}
               aria-busy={isSubmitting || undefined}
-              className="min-h-[44px] px-5 py-2 bg-amber-400 hover:bg-amber-300 border-2 border-black font-black text-xs uppercase text-black transition-transform active:translate-y-0.5 cursor-pointer shadow-[3px_3px_0px_0px_#000] flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="min-h-[44px] px-5 py-2 bg-amber-400 hover:bg-amber-300 border-2 border-black font-black text-xs uppercase text-black transition-transform active:translate-y-0.5 cursor-pointer neo-shadow-3-black flex items-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Plus size={14} />
               <span>{isSubmitting ? t('watch_party_modal_creating') : t('watch_party_modal_open_start')}</span>

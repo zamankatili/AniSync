@@ -171,7 +171,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
               role="dialog"
               aria-modal="true"
               aria-labelledby="auth-modal-title"
-              className="bg-white border-4 border-black w-full max-w-md neo-shadow relative my-4 sm:my-8 max-h-[calc(100vh-2rem)] overflow-y-auto outline-none"
+              className="neo-surface-light w-full max-w-md relative my-4 sm:my-8 max-h-[calc(100vh-2rem)] overflow-y-auto outline-none"
             >
               <button
                 type="button"
@@ -240,7 +240,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
                         type="button"
                         onClick={handleGoogleLogin}
                         disabled={isLoading}
-                        className="w-full min-h-[52px] flex items-center justify-center gap-3 bg-white text-black font-black py-3.5 px-4 border-4 border-black uppercase tracking-widest transition-all neo-shadow hover:shadow-none translate-x-[4px] translate-y-[4px] hover:translate-x-0 hover:translate-y-0 disabled:opacity-60 disabled:cursor-not-allowed disabled:translate-x-0 disabled:translate-y-0 disabled:shadow-none"
+                        className="w-full min-h-[52px] flex items-center justify-center gap-3 neo-surface-light text-black font-black py-3.5 px-4 uppercase tracking-widest transition-all hover:shadow-none translate-x-[4px] translate-y-[4px] hover:translate-x-0 hover:translate-y-0 disabled:opacity-60 disabled:cursor-not-allowed disabled:translate-x-0 disabled:translate-y-0 disabled:shadow-none"
                       >
                         <GoogleIcon />
                         <span>

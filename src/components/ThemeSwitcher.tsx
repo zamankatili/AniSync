@@ -101,7 +101,7 @@ export const ThemeSwitcher: React.FC = () => {
                 <Sparkles size={14} style={{ color: activeConfig.accentColor }} />
                 <span>{t('theme_panel_title')}</span>
               </h4>
-              <p className="text-[10px] text-neutral-400 font-bold uppercase mt-0.5">
+              <p className="neo-eyebrow mt-0.5">
                 {t('theme_panel_desc')}
               </p>
             </div>

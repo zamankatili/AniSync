@@ -119,7 +119,7 @@ export const AnimeCard: React.FC<AnimeCardProps> = ({ anime, compact = false }) 
           {anime.genres && anime.genres.length > 0 && (
             <div className="flex flex-wrap justify-center gap-1.5 mt-3">
               {anime.genres.slice(0, 3).map(g => (
-                <span lang="en" key={g.mal_id} className="text-[10px] uppercase font-black tracking-widest bg-white text-black px-2 py-0.5 border border-black shadow-[2px_2px_0px_0px_#000]">
+                <span lang="en" key={g.mal_id} className="text-[10px] uppercase font-black tracking-widest bg-white text-black px-2 py-0.5 border border-black neo-shadow-2-black">
                   {g.name}
                 </span>
               ))}

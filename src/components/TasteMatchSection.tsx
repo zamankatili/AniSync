@@ -85,7 +85,7 @@ export const TasteMatchSection: React.FC = () => {
   return (
     <section
       aria-labelledby={titleId}
-      className="border-4 border-white bg-black text-white neo-shadow-white p-5 mb-8"
+      className="neo-surface-dark text-white p-5 mb-8"
     >
       <div className="flex items-center gap-1.5">
         <Users size={16} strokeWidth={2.5} className="shrink-0 text-amber-400" />
@@ -93,7 +93,7 @@ export const TasteMatchSection: React.FC = () => {
           {t('taste_matches_title')}
         </h2>
       </div>
-      <p className="mt-1 text-[10px] font-bold uppercase tracking-wide text-neutral-400">
+      <p className="mt-1 neo-eyebrow tracking-wide">
         {t('taste_matches_desc')}
       </p>
       {body}

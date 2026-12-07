@@ -250,7 +250,7 @@ export const DailyPollModal: React.FC<DailyPollModalProps> = ({ isOpen, onClose 
             role="dialog"
             aria-modal="true"
             aria-labelledby="daily-poll-title"
-            className="relative w-full max-w-lg max-h-[90vh] flex flex-col bg-white border-4 border-black overflow-hidden neo-shadow outline-none"
+            className="relative w-full max-w-lg max-h-[90vh] flex flex-col neo-surface-light overflow-hidden outline-none"
           >
             <div className="relative shrink-0 h-32 bg-rose-500 border-b-4 border-black p-6 flex flex-col justify-end overflow-hidden">
               <div className="absolute -top-4 right-0 p-4 opacity-30">
@@ -290,7 +290,7 @@ export const DailyPollModal: React.FC<DailyPollModalProps> = ({ isOpen, onClose 
                       value={suggestionQuestion}
                       onChange={(e) => setSuggestionQuestion(e.target.value)}
                       placeholder={t('poll_suggest_placeholder')}
-                      className="w-full h-32 p-3 font-bold text-sm bg-white border-4 border-black resize-none focus:outline-none focus:border-rose-500 transition-colors uppercase tracking-wide neo-shadow"
+                      className="w-full h-32 p-3 font-bold text-sm neo-surface-light resize-none focus:outline-none focus:border-rose-500 transition-colors uppercase tracking-wide"
                       maxLength={150}
                       required
                     />
@@ -404,7 +404,7 @@ export const DailyPollModal: React.FC<DailyPollModalProps> = ({ isOpen, onClose 
                       animate={{ opacity: 1, y: 0 }}
                       className="mt-6 flex flex-col gap-3 shrink-0"
                     >
-                      <p ref={resultsRef} tabIndex={-1} className="text-xs sm:text-sm font-black text-black uppercase tracking-widest text-center flex flex-col sm:flex-row items-center justify-center gap-2 bg-white py-3 border-4 border-black neo-shadow outline-none">
+                      <p ref={resultsRef} tabIndex={-1} className="text-xs sm:text-sm font-black text-black uppercase tracking-widest text-center flex flex-col sm:flex-row items-center justify-center gap-2 neo-surface-light py-3 outline-none">
                         <CheckCircle2 size={20} className="text-black shrink-0" strokeWidth={3} /> {t('poll_results_saved')}
                       </p>
 
@@ -437,7 +437,7 @@ export const DailyPollModal: React.FC<DailyPollModalProps> = ({ isOpen, onClose 
                         <button
                           type="button"
                           onClick={suggestPoll}
-                          className="flex-1 min-h-[44px] bg-white hover:bg-black hover:text-white text-black font-black py-3 border-4 border-black flex items-center justify-center gap-3 transition-colors text-xs sm:text-sm uppercase tracking-widest neo-shadow hover:translate-x-[4px] hover:translate-y-[4px] hover:shadow-none"
+                          className="flex-1 min-h-[44px] neo-surface-light hover:bg-black hover:text-white text-black font-black py-3 flex items-center justify-center gap-3 transition-colors text-xs sm:text-sm uppercase tracking-widest hover:translate-x-[4px] hover:translate-y-[4px] hover:shadow-none"
                         >
                           <Sparkles size={20} strokeWidth={2.5} /> {t('poll_suggest_title')}
                         </button>

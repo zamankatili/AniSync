@@ -155,12 +155,12 @@ export const RecommendedForYouCarousel: React.FC = () => {
   };
 
   return (
-    <div className="bg-black border-4 border-white neo-shadow-white p-5 md:p-6 mb-8 relative overflow-hidden">
+    <div className="neo-surface-dark p-5 md:p-6 mb-8 relative overflow-hidden">
       {/* Top Banner Row */}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b-2 border-white/20 mb-5">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="bg-rose-600 text-white font-black text-xs px-2.5 py-0.5 border border-white uppercase tracking-wider flex items-center gap-1 shadow-[2px_2px_0px_0px_#fff]">
+            <span className="bg-rose-600 text-white font-black text-xs px-2.5 py-0.5 border border-white uppercase tracking-wider flex items-center gap-1 neo-shadow-2-white">
               <Sparkles size={13} /> {t('rec_carousel_title')}
             </span>
             <span className="bg-white text-black font-black text-[10px] px-2 py-0.5 border border-black uppercase flex items-center gap-1">
@@ -285,7 +285,7 @@ export const RecommendedForYouCarousel: React.FC = () => {
                   }}
                   disabled={isSaved}
                   className={cn(
-                    "flex-1 py-1.5 px-3 border-2 border-black font-black text-[11px] uppercase flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-[2px_2px_0px_0px_#fff]",
+                    "flex-1 py-1.5 px-3 border-2 border-black font-black text-[11px] uppercase flex items-center justify-center gap-1.5 transition-all cursor-pointer neo-shadow-2-white",
                     isSaved
                       ? "bg-emerald-400 text-black border-emerald-500"
                       : "bg-white hover:bg-rose-600 hover:text-white text-black"

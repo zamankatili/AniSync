@@ -239,7 +239,7 @@ const AmbiencePanel: React.FC<PanelProps> = ({
         </span>
       </div>
 
-      <p className="text-[10px] font-bold uppercase leading-snug text-neutral-400">
+      <p className="neo-eyebrow leading-snug">
         {weatherActive ? t('wxVis_active_note') : t('ambience_subtitle')}
       </p>
 

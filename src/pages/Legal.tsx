@@ -44,7 +44,7 @@ export const LegalPage: React.FC<{ kind: LegalKind }> = ({ kind }) => {
         {sections.map((section) => (
           <section key={section.heading}>
             <h2 className="text-lg font-black text-white uppercase tracking-wide mb-2">{section.heading}</h2>
-            <p className="text-sm font-bold text-neutral-300 leading-relaxed">{section.body}</p>
+            <p className="text-base font-medium text-neutral-300 leading-relaxed">{section.body}</p>
           </section>
         ))}
       </div>
@@ -52,25 +52,25 @@ export const LegalPage: React.FC<{ kind: LegalKind }> = ({ kind }) => {
       <div className="mt-10 flex flex-wrap gap-3">
         <Link
           to="/privacy"
-          className="px-4 py-2 border-2 border-white/30 text-white text-xs font-black uppercase tracking-widest hover:bg-white hover:text-black transition-colors"
+          className="inline-flex min-h-[44px] items-center px-4 py-2 border-2 border-white/30 text-white text-xs font-black uppercase tracking-widest hover:bg-white hover:text-black transition-colors"
         >
           {t('privacy')}
         </Link>
         <Link
           to="/terms"
-          className="px-4 py-2 border-2 border-white/30 text-white text-xs font-black uppercase tracking-widest hover:bg-white hover:text-black transition-colors"
+          className="inline-flex min-h-[44px] items-center px-4 py-2 border-2 border-white/30 text-white text-xs font-black uppercase tracking-widest hover:bg-white hover:text-black transition-colors"
         >
           {t('terms')}
         </Link>
         <Link
           to="/guidelines"
-          className="px-4 py-2 border-2 border-white/30 text-white text-xs font-black uppercase tracking-widest hover:bg-white hover:text-black transition-colors"
+          className="inline-flex min-h-[44px] items-center px-4 py-2 border-2 border-white/30 text-white text-xs font-black uppercase tracking-widest hover:bg-white hover:text-black transition-colors"
         >
           {t('guidelines')}
         </Link>
         <Link
           to="/"
-          className="px-4 py-2 bg-amber-400 border-2 border-black text-black text-xs font-black uppercase tracking-widest neo-shadow hover:shadow-none transition-all"
+          className="inline-flex min-h-[44px] items-center px-4 py-2 bg-amber-400 border-2 border-black text-black text-xs font-black uppercase tracking-widest neo-shadow hover:shadow-none transition-all"
         >
           {t('legal_back_home')}
         </Link>

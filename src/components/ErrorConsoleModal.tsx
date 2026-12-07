@@ -72,7 +72,7 @@ export const ErrorConsoleModal: React.FC = () => {
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.95 }}
-          className="w-full max-w-3xl bg-black border-4 border-white neo-shadow-white flex flex-col max-h-[85vh] text-white outline-none"
+          className="w-full max-w-3xl neo-surface-dark flex flex-col max-h-[85vh] text-white outline-none"
         >
           {/* Header */}
           <div className="p-4 border-b-2 border-white/20 bg-neutral-900 flex items-center justify-between">

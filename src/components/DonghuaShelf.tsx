@@ -43,10 +43,10 @@ export const DonghuaShelf: React.FC = () => {
             <Sparkles size={14} strokeWidth={2.5} aria-hidden="true" />
             {t('shelf_curated_badge')}
           </span>
-          <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-widest">
+          <span className="neo-eyebrow tracking-widest">
             {t('shelf_count', { count: DONGHUA_SHELF.length })}
           </span>
-          <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-widest">
+          <span className="neo-eyebrow tracking-widest">
             {t('shelf_last_checked', { date: SHELF_LAST_CHECKED })}
           </span>
         </div>
@@ -61,7 +61,7 @@ export const DonghuaShelf: React.FC = () => {
         </p>
       </div>
 
-      <p className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider leading-relaxed border-l-4 border-amber-400 pl-3">
+      <p className="neo-eyebrow tracking-wider leading-relaxed border-l-4 border-amber-400 pl-3">
         {t('shelf_scope_note')}
       </p>
 
@@ -100,7 +100,7 @@ export const DonghuaShelf: React.FC = () => {
                 <p lang="zh" className="text-xs font-bold text-neutral-300 mt-1">
                   {entry.titleNative}
                 </p>
-                <p lang="en" className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider mt-1">
+                <p lang="en" className="neo-eyebrow tracking-wider mt-1">
                   {entry.titleRomaji} · {entry.format}
                 </p>
               </div>
@@ -121,7 +121,7 @@ export const DonghuaShelf: React.FC = () => {
               </p>
 
               {(entry.kind === 'donghua' && entry.episodes) || (entry.kind === 'manhua' && entry.chapters) ? (
-                <p className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider">
+                <p className="neo-eyebrow tracking-wider">
                   {entry.kind === 'donghua' && entry.episodes
                     ? t('shelf_episodes', { count: entry.episodes })
                     : null}

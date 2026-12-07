@@ -63,7 +63,7 @@ export const ManageAnimeListsModal: React.FC<ManageAnimeListsModalProps> = ({
           initial={{ scale: 0.95, opacity: 0, y: 15 }}
           animate={{ scale: 1, opacity: 1, y: 0 }}
           exit={{ scale: 0.95, opacity: 0, y: 15 }}
-          className="relative bg-white border-4 border-black p-6 w-full max-w-md neo-shadow z-10 space-y-5 outline-none"
+          className="relative neo-surface-light p-6 w-full max-w-md z-10 space-y-5 outline-none"
         >
           {/* Header */}
           <div className="flex items-center justify-between border-b-4 border-black pb-3">

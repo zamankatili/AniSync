@@ -138,7 +138,7 @@ export const OtakuRankBadges: React.FC<OtakuRankBadgesProps> = ({
   };
 
   return (
-    <div className="bg-white border-4 border-black neo-shadow p-6 space-y-6">
+    <div className="neo-surface-light p-6 space-y-6">
       {/* Header Banner */}
       <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b-4 border-black pb-4">
         <div>
@@ -157,7 +157,7 @@ export const OtakuRankBadges: React.FC<OtakuRankBadgesProps> = ({
 
         <button
           onClick={() => setIsRankGuideOpen(!isRankGuideOpen)}
-          className="px-3.5 py-2 bg-black hover:bg-neutral-800 text-amber-400 border-2 border-black font-black text-xs uppercase flex items-center gap-2 transition-transform active:translate-y-0.5 cursor-pointer shadow-[2px_2px_0px_0px_#000]"
+          className="px-3.5 py-2 bg-black hover:bg-neutral-800 text-amber-400 border-2 border-black font-black text-xs uppercase flex items-center gap-2 transition-transform active:translate-y-0.5 cursor-pointer neo-shadow-2-black"
         >
           <HelpCircle size={15} />
           <span>{isRankGuideOpen ? t('otaku_badge_guide_close') : t('otaku_badge_guide_open')}</span>
@@ -351,7 +351,7 @@ export const OtakuRankBadges: React.FC<OtakuRankBadgesProps> = ({
               {/* Icon Circle */}
               <div 
                 className={cn(
-                  "w-12 h-12 rounded-full border-2 border-black flex items-center justify-center text-2xl mb-2 mt-1 transition-transform group-hover:scale-110 shadow-[2px_2px_0px_0px_#000]",
+                  "w-12 h-12 rounded-full border-2 border-black flex items-center justify-center text-2xl mb-2 mt-1 transition-transform group-hover:scale-110 neo-shadow-2-black",
                   bp.isUnlocked ? "bg-white" : "bg-neutral-200 grayscale"
                 )}
                 style={{ borderColor: bp.isUnlocked ? bp.badge.color : '#000' }}
@@ -403,7 +403,7 @@ export const OtakuRankBadges: React.FC<OtakuRankBadgesProps> = ({
             role="dialog"
             aria-modal="true"
             aria-labelledby="badge-detail-title"
-            className="w-full max-w-md bg-white border-4 border-black neo-shadow p-6 relative outline-none"
+            className="w-full max-w-md neo-surface-light p-6 relative outline-none"
             onClick={(e) => e.stopPropagation()}
           >
             <button
@@ -464,7 +464,7 @@ export const OtakuRankBadges: React.FC<OtakuRankBadgesProps> = ({
                 {isOwnProfile && selectedBadgeModal.isUnlocked && (
                   <button
                     onClick={() => handleSelectFeatured(selectedBadgeModal.badge)}
-                    className="flex-1 py-2 bg-amber-400 hover:bg-amber-300 text-black border-2 border-black font-black text-xs uppercase flex items-center justify-center gap-1.5 cursor-pointer shadow-[2px_2px_0px_0px_#000]"
+                    className="flex-1 py-2 bg-amber-400 hover:bg-amber-300 text-black border-2 border-black font-black text-xs uppercase flex items-center justify-center gap-1.5 cursor-pointer neo-shadow-2-black"
                   >
                     <Star size={14} />
                     <span>{t('otaku_badge_modal_set_featured')}</span>

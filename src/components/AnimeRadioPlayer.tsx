@@ -237,7 +237,7 @@ export const AnimeRadioPlayer: React.FC = () => {
                   navigate('/music-quiz');
                   setPlayerOpen(false);
                 }}
-                className="w-full mt-2 py-1.5 px-2 bg-amber-400 hover:bg-amber-300 text-black border border-black font-black text-[10px] uppercase tracking-wider flex items-center justify-center gap-1.5 transition-transform active:translate-y-0.5 cursor-pointer shadow-[2px_2px_0px_0px_#fff]"
+                className="w-full mt-2 py-1.5 px-2 bg-amber-400 hover:bg-amber-300 text-black border border-black font-black text-[10px] uppercase tracking-wider flex items-center justify-center gap-1.5 transition-transform active:translate-y-0.5 cursor-pointer neo-shadow-2-white"
               >
                 <Trophy size={13} className="text-black" />
                 <span>{t('anime_radio_banner')}</span>

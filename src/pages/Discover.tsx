@@ -171,7 +171,7 @@ export const Discover = () => {
   );
 
   return (
-    <div className="space-y-16">
+    <div className="space-y-10 md:space-y-16">
       {/* Hero Section - Infinite Random Discovery Engine */}
       <section className="relative overflow-hidden bg-white border-4 border-black p-6 md:p-10 neo-shadow-white group">
         <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10 mix-blend-overlay pointer-events-none"></div>
@@ -183,8 +183,8 @@ export const Discover = () => {
                 {t('discover_badge')}
               </div>
               <p className="text-[10px] font-bold text-black/50 uppercase tracking-widest mb-2">{t('discover_live_note')}</p>
-              <h2 className="text-4xl md:text-5xl font-black text-black uppercase tracking-tighter leading-[1.1]" dangerouslySetInnerHTML={{ __html: t('cant_find_watch').replace('<br>', '<br class="hidden md:block"/>') }}>
-              </h2>
+              <h1 className="text-4xl md:text-5xl font-black text-black uppercase tracking-tighter leading-[1.1]" dangerouslySetInnerHTML={{ __html: t('cant_find_watch').replace('<br>', '<br class="hidden md:block"/>') }}>
+              </h1>
               <p className="text-black/70 font-bold mt-4 max-w-md text-sm md:text-base mx-auto md:mx-0 uppercase tracking-wider">
                 {t('discover_subtitle')}
               </p>
@@ -365,7 +365,7 @@ export const Discover = () => {
           <button
             type="button"
             onClick={refreshPicks}
-            className="flex items-center gap-2 px-3 py-1.5 min-h-[44px] sm:min-h-0 bg-black border-2 border-white text-white font-black text-xs uppercase hover:bg-white hover:text-black transition-colors"
+            className="flex items-center gap-2 px-3 py-1.5 min-h-[44px] bg-black border-2 border-white text-white font-black text-xs uppercase hover:bg-white hover:text-black transition-colors"
           >
             <RotateCcw size={14} className={picksState === 'loading' ? 'animate-spin' : ''} aria-hidden="true" />
             {t('refresh')}
@@ -389,8 +389,9 @@ export const Discover = () => {
             onRetry={refreshPicks}
           />
         ) : dailyPicks.length === 0 ? (
-          <div className="p-8 text-center bg-black border-2 border-white/20 text-neutral-400 font-black uppercase">
-            {t('no_results')}
+          <div className="p-8 flex flex-col items-center gap-3 text-center bg-black border-2 border-white/20 text-neutral-400 font-black uppercase">
+            <Sparkles size={28} strokeWidth={2.5} aria-hidden="true" className="text-neutral-500" />
+            <p>{t('no_results')}</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -417,7 +418,7 @@ export const Discover = () => {
           <button
             type="button"
             onClick={() => fetchTop()}
-            className="flex items-center gap-2 px-3 py-1.5 min-h-[44px] sm:min-h-0 bg-black border-2 border-white text-white font-black text-xs uppercase hover:bg-white hover:text-black transition-colors"
+            className="flex items-center gap-2 px-3 py-1.5 min-h-[44px] bg-black border-2 border-white text-white font-black text-xs uppercase hover:bg-white hover:text-black transition-colors"
           >
             <RotateCcw size={14} className={loading ? "animate-spin" : ""} aria-hidden="true" />
             {t('refresh')}
@@ -429,7 +430,7 @@ export const Discover = () => {
             <span className="sr-only" role="status">{t('loading')}</span>
             <div aria-hidden="true" className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-6">
               {[...Array(10)].map((_, i) => (
-                <div key={i} className="aspect-[3/4] border-2 border-white/20 bg-white/5 animate-pulse"></div>
+                <div key={i} className="aspect-[3/4] border-4 border-white/20 bg-white/5 animate-pulse"></div>
               ))}
             </div>
           </>
@@ -448,8 +449,9 @@ export const Discover = () => {
             onRetry={() => fetchTop()}
           />
         ) : (
-          <div className="p-8 text-center bg-black border-2 border-white/20 text-neutral-400 font-black uppercase">
-            {t('no_results')}
+          <div className="p-8 flex flex-col items-center gap-3 text-center bg-black border-2 border-white/20 text-neutral-400 font-black uppercase">
+            <Sparkles size={28} strokeWidth={2.5} aria-hidden="true" className="text-neutral-500" />
+            <p>{t('no_results')}</p>
           </div>
         )}
       </section>
@@ -475,7 +477,7 @@ export const Discover = () => {
               onClick={() => selectRegion(null)}
               aria-pressed={selectedRegion === null}
               className={cn(
-                "px-3 py-2 min-h-[44px] sm:min-h-0 text-xs font-black uppercase tracking-wider border-2 transition-colors",
+                "px-3 py-2 min-h-[44px] text-xs font-black uppercase tracking-wider border-2 transition-colors",
                 selectedRegion === null
                   ? "bg-white border-white text-black"
                   : "bg-black border-white/30 text-neutral-400 hover:border-white hover:text-white"
@@ -490,7 +492,7 @@ export const Discover = () => {
                 onClick={() => selectRegion(selectedRegion === region.id ? null : region.id)}
                 aria-pressed={selectedRegion === region.id}
                 className={cn(
-                  "px-3 py-2 min-h-[44px] sm:min-h-0 text-xs font-black uppercase tracking-wider border-2 transition-colors flex items-center gap-2",
+                  "px-3 py-2 min-h-[44px] text-xs font-black uppercase tracking-wider border-2 transition-colors flex items-center gap-2",
                   selectedRegion === region.id
                     ? "bg-white border-white text-black"
                     : "bg-black border-white/30 text-neutral-400 hover:border-white hover:text-white"
@@ -512,7 +514,7 @@ export const Discover = () => {
             <span className="sr-only" role="status">{t('loading')}</span>
             <div aria-hidden="true" className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-6">
               {[...Array(12)].map((_, i) => (
-                <div key={i} className="aspect-[3/4] border-2 border-white/20 bg-white/5 animate-pulse" />
+                <div key={i} className="aspect-[3/4] border-4 border-white/20 bg-white/5 animate-pulse" />
               ))}
             </div>
           </>
@@ -553,7 +555,7 @@ export const Discover = () => {
 
       {/* NEW FEATURE: Similar Anime Recommendation Engine */}
       <section>
-        <LazyMount>
+        <LazyMount fallback={sectionSkeleton}>
           <SimilarAnimeFinder />
         </LazyMount>
       </section>

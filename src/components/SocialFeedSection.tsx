@@ -268,7 +268,7 @@ export const SocialFeedSection: React.FC = () => {
       </div>
 
       {/* Share / Create Review Box */}
-      <div className="bg-white border-4 border-black p-5 md:p-6 neo-shadow">
+      <div className="neo-surface-light p-5 md:p-6">
         <div className="flex items-center gap-3 border-b-2 border-black pb-3 mb-4">
           <div className="w-10 h-10 border-2 border-black bg-black flex items-center justify-center text-white">
             <MessageSquare size={20} strokeWidth={2.5} />
@@ -366,7 +366,7 @@ export const SocialFeedSection: React.FC = () => {
               {/* Quick watchlist pills */}
               {!selectedAnime && watchlist.length > 0 && (
                 <div className="flex items-center gap-1.5 overflow-x-auto mt-2 pb-1 scrollbar-none">
-                  <span className="text-[10px] font-bold text-neutral-400 uppercase flex-shrink-0">
+                  <span className="neo-eyebrow flex-shrink-0">
                   {t('social_feed_watchlist_pills')}
                 </span>
                   {watchlist.slice(0, 4).map((w) => (
@@ -465,7 +465,7 @@ export const SocialFeedSection: React.FC = () => {
             <Compass size={20} className="text-amber-400" />
             {t('social_feed_stream_title', { count: posts.length })}
           </h4>
-          <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-widest">
+          <span className="neo-eyebrow tracking-widest">
             {t('social_feed_stream_newest')}
           </span>
         </div>
@@ -483,7 +483,7 @@ export const SocialFeedSection: React.FC = () => {
             <button
               type="button"
               onClick={() => { setLoading(true); setRetryNonce((n) => n + 1); }}
-              className="px-6 py-3 bg-white text-black border-4 border-black font-black uppercase text-sm hover:bg-amber-400 transition-colors neo-shadow cursor-pointer"
+              className="px-6 py-3 neo-surface-light text-black font-black uppercase text-sm hover:bg-amber-400 transition-colors cursor-pointer"
             >
               {t('retry')}
             </button>
@@ -525,7 +525,7 @@ export const SocialFeedSection: React.FC = () => {
                       <h5 className="font-black text-xs uppercase text-white truncate max-w-[140px] leading-tight">
                         {post.userName}
                       </h5>
-                      <span className="text-[10px] text-neutral-400 font-bold uppercase">
+                      <span className="neo-eyebrow">
                         {formatRelativeTime(post.createdAt, i18n.language)}
                       </span>
                     </div>
@@ -557,7 +557,7 @@ export const SocialFeedSection: React.FC = () => {
                     <span className="block font-black text-xs uppercase text-white truncate group-hover:text-rose-400 transition-colors">
                       {post.animeTitle}
                     </span>
-                    <span className="block text-[10px] font-bold text-neutral-400 uppercase">
+                    <span className="block neo-eyebrow">
                       {t('social_feed_go_to_details')}
                     </span>
                   </span>

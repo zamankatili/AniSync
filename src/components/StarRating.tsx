@@ -110,7 +110,7 @@ export const StarRating = ({ animeId }: { animeId: number }) => {
   };
 
   return (
-    <div className="flex items-center gap-6 bg-white p-4 border-4 border-black neo-shadow">
+    <div className="flex items-center gap-6 neo-surface-light p-4">
       <div className="flex flex-col items-center justify-center min-w-[80px]">
         <span className="font-black uppercase tracking-widest text-[10px] text-neutral-500 mb-1">{t('rating_average')}</span>
         <span className="font-black text-3xl leading-none">{loading ? '-' : (totalRatings > 0 ? averageRating.toFixed(1) : '—')}</span>

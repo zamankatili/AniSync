@@ -43,7 +43,7 @@ const CustomTooltip = ({ active, payload }: any) => {
   if (active && payload && payload.length) {
     const data = payload[0].payload as GenreDatum;
     return (
-      <div className="bg-white border-4 border-black p-3 neo-shadow text-black font-black uppercase text-xs space-y-1">
+      <div className="neo-surface-light p-3 text-black font-black uppercase text-xs space-y-1">
         <div className="flex items-center gap-2 border-b-2 border-black pb-1">
           <span className="w-3 h-3 border border-black inline-block" style={{ backgroundColor: data.color }} />
           <p className="text-sm tracking-tight">{data.genre}</p>
@@ -242,7 +242,7 @@ export const GenreTrendingVisualization: React.FC = () => {
       <div
         role="img"
         aria-label={`${t('genre_watchlist_title')}: ${topGenre.genre}`}
-        className="bg-white border-4 border-black p-4 md:p-6 neo-shadow h-[380px] w-full relative"
+        className="neo-surface-light p-4 md:p-6 h-[380px] w-full relative"
       >
         <ResponsiveContainer width="100%" height="100%">
           {chartType === 'bar' ? (

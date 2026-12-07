@@ -308,7 +308,7 @@ export const VideoPlayerDeck: React.FC<VideoPlayerDeckProps> = ({
 
         {/* Action Toast notification */}
         {lastActionToast && (
-          <div role="status" aria-live="polite" className="absolute top-4 left-1/2 -translate-x-1/2 bg-amber-400 text-black border-2 border-black font-black text-xs px-3 py-1.5 shadow-[3px_3px_0px_0px_#000] z-40 animate-in fade-in slide-in-from-top-2">
+          <div role="status" aria-live="polite" className="absolute top-4 left-1/2 -translate-x-1/2 bg-amber-400 text-black border-2 border-black font-black text-xs px-3 py-1.5 neo-shadow-3-black z-40 animate-in fade-in slide-in-from-top-2">
             {lastActionToast}
           </div>
         )}
@@ -351,7 +351,7 @@ export const VideoPlayerDeck: React.FC<VideoPlayerDeckProps> = ({
             <button
               onClick={handlePlayToggle}
               className={cn(
-                "min-h-[44px] px-3 py-1.5 font-black text-xs uppercase flex items-center gap-1.5 border-2 border-black transition-transform active:translate-y-0.5 cursor-pointer shadow-[2px_2px_0px_0px_#fff]",
+                "min-h-[44px] px-3 py-1.5 font-black text-xs uppercase flex items-center gap-1.5 border-2 border-black transition-transform active:translate-y-0.5 cursor-pointer neo-shadow-2-white",
                 isPlaying ? "bg-rose-600 text-white hover:bg-rose-500" : "bg-amber-400 text-black hover:bg-amber-300"
               )}
             >

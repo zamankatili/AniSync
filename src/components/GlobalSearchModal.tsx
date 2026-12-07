@@ -253,7 +253,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, on
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: -20, scale: 0.98 }}
           transition={{ duration: 0.15 }}
-          className="w-full max-w-3xl bg-black border-4 border-white neo-shadow-white flex flex-col overflow-hidden text-white"
+          className="w-full max-w-3xl neo-surface-dark flex flex-col overflow-hidden text-white"
         >
           {/* Top Search Input Section */}
           <div className="p-4 border-b-4 border-white bg-black flex items-center gap-3 relative">

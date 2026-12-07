@@ -115,7 +115,7 @@ export const RoomRequestModal: React.FC<RoomRequestModalProps> = ({ isOpen, onCl
               <h3 className="text-white font-black text-sm uppercase tracking-tight leading-tight">
                 {canDirect ? t('chat_create_room_title') : t('chat_request_room_title')}
               </h3>
-              <p className="text-[10px] font-bold text-neutral-400 uppercase tracking-widest mt-0.5">
+              <p className="neo-eyebrow tracking-widest mt-0.5">
                 {canDirect ? t('chat_karma_direct', { karma }) : t('chat_karma_request', { karma })}
               </p>
             </div>

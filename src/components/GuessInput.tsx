@@ -128,7 +128,7 @@ export const GuessInput: React.FC<GuessInputProps> = ({ onGuess, disabled }) => 
             onFocus={() => setShowDropdown(true)}
             onKeyDown={handleInputKeyDown}
             placeholder={t('guess_placeholder')}
-            className="w-full px-4 py-3 min-h-[44px] bg-black border-4 border-white text-white font-bold text-sm uppercase focus:outline-none focus:border-amber-400 placeholder-neutral-500 transition-colors neo-shadow-white"
+            className="w-full px-4 py-3 min-h-[44px] neo-surface-dark text-white font-bold text-sm uppercase focus:outline-none focus:border-amber-400 placeholder-neutral-500 transition-colors"
             disabled={disabled}
           />
           <Search size={18} className="absolute right-3.5 top-3.5 text-neutral-400 pointer-events-none" />
@@ -149,7 +149,7 @@ export const GuessInput: React.FC<GuessInputProps> = ({ onGuess, disabled }) => 
           id={GUESS_LISTBOX_ID}
           role="listbox"
           aria-label={t('gameDevA_dle_guess_label')}
-          className="absolute left-0 right-0 top-full mt-2 bg-black border-4 border-white z-50 neo-shadow-white max-h-60 overflow-y-auto"
+          className="absolute left-0 right-0 top-full mt-2 neo-surface-dark z-50 max-h-60 overflow-y-auto"
         >
           {suggestions.map((item, idx) => (
             <div

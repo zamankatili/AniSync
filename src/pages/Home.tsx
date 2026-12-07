@@ -331,32 +331,32 @@ export const Home = () => {
           {activePoll && (
             <button
               onClick={() => setIsPollModalOpen(true)}
-              className="flex items-center gap-1.5 shrink-0 px-3 py-2 bg-black border-2 border-orange-500 text-orange-400 text-[10px] font-black uppercase tracking-wider cursor-pointer"
+              className="flex items-center gap-1.5 shrink-0 px-3 py-2 min-h-[44px] bg-black border-2 border-orange-500 text-orange-400 text-[10px] font-black uppercase tracking-wider cursor-pointer"
             >
               <Flame size={14} strokeWidth={2.5} /> {t('daily_poll')}
             </button>
           )}
           <button
             onClick={() => setIsChallengeModalOpen(true)}
-            className="flex items-center gap-1.5 shrink-0 px-3 py-2 bg-black border-2 border-rose-600 text-rose-400 text-[10px] font-black uppercase tracking-wider cursor-pointer"
+            className="flex items-center gap-1.5 shrink-0 px-3 py-2 min-h-[44px] bg-black border-2 border-rose-600 text-rose-400 text-[10px] font-black uppercase tracking-wider cursor-pointer"
           >
             <Flame size={14} strokeWidth={2.5} /> {t('challenge_title')}
           </button>
           <button
             onClick={() => navigate('/music-quiz')}
-            className="flex items-center gap-1.5 shrink-0 px-3 py-2 bg-black border-2 border-amber-400 text-amber-400 text-[10px] font-black uppercase tracking-wider cursor-pointer"
+            className="flex items-center gap-1.5 shrink-0 px-3 py-2 min-h-[44px] bg-black border-2 border-amber-400 text-amber-400 text-[10px] font-black uppercase tracking-wider cursor-pointer"
           >
             <Music size={14} strokeWidth={2.5} /> {t('anime_music_quiz')}
           </button>
           <button
             onClick={() => navigate('/watch-party')}
-            className="flex items-center gap-1.5 shrink-0 px-3 py-2 bg-black border-2 border-rose-500 text-rose-300 text-[10px] font-black uppercase tracking-wider cursor-pointer"
+            className="flex items-center gap-1.5 shrink-0 px-3 py-2 min-h-[44px] bg-black border-2 border-rose-500 text-rose-300 text-[10px] font-black uppercase tracking-wider cursor-pointer"
           >
             <Tv2 size={14} strokeWidth={2.5} /> {t('watch_party_title')}
           </button>
           <button
             onClick={() => setIsTasteModalOpen(true)}
-            className="flex items-center gap-1.5 shrink-0 px-3 py-2 bg-black border-2 border-cyan-400 text-cyan-300 text-[10px] font-black uppercase tracking-wider cursor-pointer"
+            className="flex items-center gap-1.5 shrink-0 px-3 py-2 min-h-[44px] bg-black border-2 border-cyan-400 text-cyan-300 text-[10px] font-black uppercase tracking-wider cursor-pointer"
           >
             <Sparkles size={14} strokeWidth={2.5} /> {t('taste_badge')}
           </button>
@@ -396,6 +396,7 @@ export const Home = () => {
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: 20 }}
+            className="pb-20"
           >
             {/* Create Post (Twitter/X style) */}
             <div className="bg-black p-4 md:p-6 border-2 border-white/20 neo-shadow-white mb-8">
@@ -411,10 +412,10 @@ export const Home = () => {
                   />
                   <div className="flex items-center justify-between pt-4 mt-2">
                     <div className="flex items-center gap-3">
-                      <button onClick={() => addToast(t('image_feature_soon'), 'info')} type="button" aria-label={t('image_feature_soon')} className="text-white hover:text-rose-500 transition-colors">
+                      <button onClick={() => addToast(t('image_feature_soon'), 'info')} type="button" aria-label={t('image_feature_soon')} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-white hover:text-rose-500 transition-colors">
                         <ImageIcon size={24} strokeWidth={2.5} />
                       </button>
-                      <button onClick={() => addToast(t('tag_feature_soon'), 'info')} type="button" aria-label={t('tag_feature_soon')} className="text-white hover:text-rose-500 transition-colors">
+                      <button onClick={() => addToast(t('tag_feature_soon'), 'info')} type="button" aria-label={t('tag_feature_soon')} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-white hover:text-rose-500 transition-colors">
                         <SearchIcon size={24} strokeWidth={2.5} />
                       </button>
                     </div>
@@ -535,7 +536,7 @@ export const Home = () => {
           </p>
           <button 
             onClick={() => setActiveTab('activity')}
-            className="w-full bg-amber-400 text-black font-black uppercase tracking-widest py-2.5 border-2 border-black hover:bg-amber-300 transition-all text-xs flex items-center justify-center gap-2 neo-shadow cursor-pointer active:translate-x-0.5 active:translate-y-0.5"
+            className="w-full bg-amber-400 text-black font-black uppercase tracking-widest py-2.5 min-h-[44px] border-2 border-black hover:bg-amber-300 transition-all text-xs flex items-center justify-center gap-2 neo-shadow cursor-pointer active:translate-x-0.5 active:translate-y-0.5"
           >
             <Activity size={15} strokeWidth={2.5} /> {t('open_live_stream')} →
           </button>
@@ -561,7 +562,7 @@ export const Home = () => {
           </div>
         ) : (
           <div className="bg-black p-6 border-2 border-white/20 relative overflow-hidden">
-            <h2 className="font-black text-white mb-2 flex items-center gap-2 relative z-10 uppercase tracking-widest text-md">
+            <h2 className="font-black text-white mb-2 flex items-center gap-2 relative z-10 uppercase tracking-widest text-lg">
               <Flame size={20} strokeWidth={2.5} className="text-neutral-500" /> {t('poll_empty_title')}
             </h2>
             <p className="text-sm text-neutral-400 font-bold mb-2 relative z-10 uppercase tracking-wider mt-3">
@@ -599,7 +600,7 @@ export const Home = () => {
 
           <button
             onClick={() => navigate('/music-quiz')}
-            className="w-full py-2.5 bg-amber-400 text-black hover:bg-white font-black text-xs uppercase tracking-wider border-2 border-black flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            className="w-full py-2.5 min-h-[44px] bg-amber-400 text-black hover:bg-white font-black text-xs uppercase tracking-wider border-2 border-black flex items-center justify-center gap-2 transition-colors cursor-pointer"
           >
             <span>{t('start_quiz')}</span>
             <ChevronRight size={14} strokeWidth={3} />
@@ -634,7 +635,7 @@ export const Home = () => {
 
           <button
             onClick={() => navigate('/watch-party')}
-            className="w-full py-2.5 bg-rose-600 text-white hover:bg-amber-400 hover:text-black font-black text-xs uppercase tracking-wider border-2 border-white flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            className="w-full py-2.5 min-h-[44px] bg-rose-600 text-white hover:bg-amber-400 hover:text-black font-black text-xs uppercase tracking-wider border-2 border-white flex items-center justify-center gap-2 transition-colors cursor-pointer"
           >
             <span>{t('join_rooms')}</span>
             <ChevronRight size={14} strokeWidth={3} />
@@ -701,7 +702,7 @@ export const Home = () => {
           </p>
           <button
             onClick={() => setIsTasteModalOpen(true)}
-            className="w-full py-2.5 bg-amber-400 hover:bg-white text-black font-black text-xs uppercase tracking-wider border-2 border-black flex items-center justify-center gap-2 transition-colors cursor-pointer neo-shadow"
+            className="w-full py-2.5 min-h-[44px] bg-amber-400 hover:bg-white text-black font-black text-xs uppercase tracking-wider border-2 border-black flex items-center justify-center gap-2 transition-colors cursor-pointer neo-shadow"
           >
             <span>{t('build_taste_profile')}</span>
             <ChevronRight size={14} strokeWidth={3} />

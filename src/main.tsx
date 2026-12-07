@@ -2,6 +2,7 @@ import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
 import {HelmetProvider} from 'react-helmet-async';
 import {I18nextProvider} from 'react-i18next';
+import {MotionConfig} from 'motion/react';
 import App from './App.tsx';
 import {AnimeErrorBoundary} from './components/AnimeErrorBoundary';
 import './index.css';
@@ -17,10 +18,18 @@ const mount = () => {
   <StrictMode>
     <I18nextProvider i18n={i18n}>
       <HelmetProvider>
-        {/* Tüm uygulamayı saran güvenlik ağı: Layout veya provider çökse bile beyaz ekran yerine hata kartı gösterir. */}
-        <AnimeErrorBoundary fallbackTitle="AniSync yüklenirken bir sorun oluştu">
-          <App />
-        </AnimeErrorBoundary>
+        {/* reducedMotion="user": OS genelindeki prefers-reduced-motion tercihi
+            motion transform/layout animasyonlarını kapatır (opacity kalır).
+            CSS animasyonları index.css'teki reduced-motion bloğuna tâbi;
+            bu sarmalayıcı JS katmanını kapatır. Dönüşümle GEOMETRİYE dayanan
+            (örn. sheet'in y:'100%' açılışı) desenler tercih açıksa anında
+            belirir — kabul edilebilir trade-off, bkz. design/03 raporu. */}
+        <MotionConfig reducedMotion="user">
+          {/* Tüm uygulamayı saran güvenlik ağı: Layout veya provider çökse bile beyaz ekran yerine hata kartı gösterir. */}
+          <AnimeErrorBoundary fallbackTitle="AniSync yüklenirken bir sorun oluştu">
+            <App />
+          </AnimeErrorBoundary>
+        </MotionConfig>
       </HelmetProvider>
     </I18nextProvider>
   </StrictMode>,

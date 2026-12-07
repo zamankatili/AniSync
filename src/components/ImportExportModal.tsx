@@ -176,7 +176,7 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({ isOpen, on
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.95 }}
-        className="bg-black border-4 border-white neo-shadow-white w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden outline-none"
+        className="neo-surface-dark w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden outline-none"
       >
         {/* Modal Header */}
         <div className="p-4 border-b-2 border-white flex items-center justify-between bg-neutral-900">
@@ -287,25 +287,25 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({ isOpen, on
                       <div className="text-base font-black text-white">
                         {preparedImport.items.filter(i => i.status === 'watching').length}
                       </div>
-                      <div className="text-[10px] text-neutral-400 font-bold uppercase">{t('watching')}</div>
+                      <div className="neo-eyebrow">{t('watching')}</div>
                     </div>
                     <div className="bg-black p-2 border border-white/20">
                       <div className="text-base font-black text-white">
                         {preparedImport.items.filter(i => i.status === 'completed').length}
                       </div>
-                      <div className="text-[10px] text-neutral-400 font-bold uppercase">{t('completed')}</div>
+                      <div className="neo-eyebrow">{t('completed')}</div>
                     </div>
                     <div className="bg-black p-2 border border-white/20">
                       <div className="text-base font-black text-white">
                         {preparedImport.items.filter(i => i.status === 'plan_to_watch').length}
                       </div>
-                      <div className="text-[10px] text-neutral-400 font-bold uppercase">{t('plan_to_watch')}</div>
+                      <div className="neo-eyebrow">{t('plan_to_watch')}</div>
                     </div>
                     <div className="bg-black p-2 border border-white/20">
                       <div className="text-base font-black text-white">
                         {preparedImport.items.filter(i => i.status === 'dropped' || i.status === 'on_hold').length}
                       </div>
-                      <div className="text-[10px] text-neutral-400 font-bold uppercase">{t('import_status_other')}</div>
+                      <div className="neo-eyebrow">{t('import_status_other')}</div>
                     </div>
                   </div>
                 </div>
@@ -369,7 +369,7 @@ export const ImportExportModal: React.FC<ImportExportModalProps> = ({ isOpen, on
                   <p className="text-xs font-black text-white uppercase tracking-wider">
                     {t('import_upload_zone_title')}
                   </p>
-                  <p className="text-[10px] text-neutral-400 font-bold uppercase mt-1">
+                  <p className="neo-eyebrow mt-1">
                     {t('import_upload_zone_sub')}
                   </p>
                 </div>

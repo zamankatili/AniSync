@@ -143,7 +143,7 @@ export const WatchPartyChat: React.FC<WatchPartyChatProps> = ({
   };
 
   return (
-    <div className="flex flex-col h-full bg-white border-4 border-black neo-shadow flex-1 min-h-[460px]">
+    <div className="flex flex-col h-full neo-surface-light flex-1 min-h-[460px]">
       {/* Chat / Tab Header */}
       <div className="bg-neutral-900 border-b-4 border-black p-2 flex items-center justify-between text-white">
         <div role="tablist" aria-label={t('wp_chat_tabs_label')} onKeyDown={handleTabKeyDown} className="flex items-center gap-1.5">
@@ -249,8 +249,8 @@ export const WatchPartyChat: React.FC<WatchPartyChatProps> = ({
                       className={cn(
                         "p-2.5 max-w-[85%] border-2 border-black font-bold break-words",
                         isMe
-                          ? "bg-rose-500 text-white shadow-[2px_2px_0px_0px_#000]"
-                          : "bg-white text-black shadow-[2px_2px_0px_0px_#000]"
+                          ? "bg-rose-500 text-white neo-shadow-2-black"
+                          : "bg-white text-black neo-shadow-2-black"
                       )}
                     >
                       {/* Video timestamp tag if present */}
@@ -320,7 +320,7 @@ export const WatchPartyChat: React.FC<WatchPartyChatProps> = ({
                 disabled={!inputText.trim() || isGuest || isSending}
                 aria-label={t('wp_chat_send_label')}
                 title={t('wp_chat_send_label')}
-                className="min-h-[44px] min-w-[44px] px-3.5 py-2 bg-amber-400 hover:bg-amber-300 disabled:bg-neutral-300 text-black border-2 border-black font-black text-xs uppercase flex items-center justify-center transition-transform active:translate-y-0.5 cursor-pointer shadow-[2px_2px_0px_0px_#000]"
+                className="min-h-[44px] min-w-[44px] px-3.5 py-2 bg-amber-400 hover:bg-amber-300 disabled:bg-neutral-300 text-black border-2 border-black font-black text-xs uppercase flex items-center justify-center transition-transform active:translate-y-0.5 cursor-pointer neo-shadow-2-black"
               >
                 <Send size={14} />
               </button>
@@ -356,7 +356,7 @@ export const WatchPartyChat: React.FC<WatchPartyChatProps> = ({
               <div
                 key={part.uid}
                 className={cn(
-                  "p-2 bg-white border-2 border-black flex items-center justify-between shadow-[2px_2px_0px_0px_#000]",
+                  "p-2 bg-white border-2 border-black flex items-center justify-between neo-shadow-2-black",
                   isMe && "border-rose-500 bg-rose-50"
                 )}
               >

@@ -143,7 +143,7 @@ export const RoomQueuePanel: React.FC<RoomQueuePanelProps> = ({ isOpen, onClose,
             </div>
             <div>
               <h3 id="room-queue-title" className="text-white font-black text-sm uppercase tracking-tight">{t('chat_queue_title')}</h3>
-              <p className="text-[10px] font-bold text-neutral-400 uppercase tracking-widest">
+              <p className="neo-eyebrow tracking-widest">
                 {t('chat_queue_subtitle', { count: sorted.length })}
               </p>
             </div>
@@ -182,7 +182,7 @@ export const RoomQueuePanel: React.FC<RoomQueuePanelProps> = ({ isOpen, onClose,
                       <span className="text-xl">{req.icon}</span>
                       <div className="min-w-0">
                         <span lang="en" className="text-white font-black text-sm uppercase truncate block">#{req.name}</span>
-                        <span className="text-[10px] text-neutral-400 font-bold uppercase">
+                        <span className="neo-eyebrow">
                           by {req.requestedBy?.name ?? 'Anon'} · {req.requestedBy?.karma ?? 0} XP
                         </span>
                       </div>

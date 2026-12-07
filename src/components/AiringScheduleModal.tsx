@@ -173,7 +173,7 @@ export const AiringScheduleModal: React.FC<AiringScheduleModalProps> = ({
         initial={{ opacity: 0, scale: 0.95, y: 15 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.95, y: 15 }}
-        className="bg-black border-4 border-white neo-shadow-white w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden my-auto outline-none"
+        className="neo-surface-dark w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden my-auto outline-none"
       >
         {/* Modal Header */}
         <div className="p-4 md:p-6 border-b-4 border-white/20 bg-neutral-950 flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -437,7 +437,7 @@ export const AiringScheduleModal: React.FC<AiringScheduleModalProps> = ({
                               {anime.title_english || anime.title}
                             </h3>
 
-                            <p className="text-[10px] text-neutral-400 font-bold uppercase truncate mt-0.5">
+                            <p className="neo-eyebrow truncate mt-0.5">
                               {t('studio')}: <span className="text-white">{anime.studio}</span>
                             </p>
 

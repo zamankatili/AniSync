@@ -156,7 +156,7 @@ export const AnimeCommunityReviews: React.FC<AnimeCommunityReviewsProps> = ({
   };
 
   return (
-    <div className="bg-black border-4 border-white neo-shadow-white p-6 md:p-8 mt-10 relative overflow-hidden">
+    <div className="neo-surface-dark p-6 md:p-8 mt-10 relative overflow-hidden">
       {/* Top Header Row */}
       <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b-4 border-white/20 mb-6">
         <div className="flex items-center gap-3">
@@ -254,7 +254,7 @@ export const AnimeCommunityReviews: React.FC<AnimeCommunityReviewsProps> = ({
           <button
             type="submit"
             disabled={isSubmitting || !blurbText.trim()}
-            className="px-6 py-2.5 bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white font-black text-xs uppercase border-2 border-white flex items-center gap-2 transition-all active:translate-y-0.5 cursor-pointer neo-shadow-white shadow-[2px_2px_0px_0px_#fff]"
+            className="px-6 py-2.5 bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white font-black text-xs uppercase border-2 border-white flex items-center gap-2 transition-all active:translate-y-0.5 cursor-pointer neo-shadow-white neo-shadow-2-white"
           >
             <Send size={14} />
             <span>{isSubmitting ? t('publishing') : t('publish_review')}</span>

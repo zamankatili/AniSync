@@ -446,7 +446,7 @@ export const MultiMediaHub: React.FC = () => {
                         {item.kind === 'light_novel' ? t('type_light_novel') : 'MANGA'}
                       </span>
                       <h4 lang="en" className="font-black text-xs uppercase text-white line-clamp-2">{item.displayTitle}</h4>
-                      <div className="text-[10px] text-neutral-400 font-bold uppercase mt-1 flex items-center gap-1">
+                      <div className="neo-eyebrow mt-1 flex items-center gap-1">
                         <Star size={10} className="text-amber-400" />
                         {toTenPointScore(item.averageScore) ?? '—'}
                         {item.chapters ? ` • ${t('multimedia_chapters_total', { total: item.chapters })}` : ''}
@@ -493,7 +493,7 @@ export const MultiMediaHub: React.FC = () => {
                         <div className="text-xs font-mono font-bold text-amber-400 mt-2">
                           {t('multimedia_chapter_progress', { done: item.currentChapter, total: item.totalChapters ?? '?' })}
                         </div>
-                        <div className="text-[10px] text-neutral-400 font-bold uppercase mt-0.5">
+                        <div className="neo-eyebrow mt-0.5">
                           {t('multimedia_volume', { count: item.currentVolume })} • {t('multimedia_score')}: ⭐ {item.score ?? '—'}
                         </div>
                       </div>
@@ -582,7 +582,7 @@ export const MultiMediaHub: React.FC = () => {
                   <div className="flex-1 min-w-0 flex flex-col justify-between">
                     <div>
                       <h4 lang="en" className="font-black text-xs uppercase text-white line-clamp-2">{game.displayTitle}</h4>
-                      <div className="text-[10px] text-neutral-400 font-bold uppercase mt-1 flex items-center gap-1">
+                      <div className="neo-eyebrow mt-1 flex items-center gap-1">
                         <Star size={10} className="text-amber-400" />
                         {toTenPointScore(game.averageScore) ?? '—'} • STEAM
                       </div>
@@ -625,7 +625,7 @@ export const MultiMediaHub: React.FC = () => {
                         <div className="text-xs font-mono font-bold text-amber-400 mt-2">
                           {t('multimedia_hours_played', { hours: game.hoursPlayed })}
                         </div>
-                        <div className="text-[10px] text-neutral-400 font-bold uppercase mt-0.5">
+                        <div className="neo-eyebrow mt-0.5">
                           {t('multimedia_score')}: ⭐ {game.score ?? '—'}
                         </div>
                       </div>

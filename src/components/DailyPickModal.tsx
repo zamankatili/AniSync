@@ -67,7 +67,7 @@ export const DailyPickModal: React.FC<DailyPickModalProps> = ({
             role="dialog"
             aria-modal="true"
             aria-labelledby="daily-pick-title"
-            className="relative w-full max-w-lg max-h-[90dvh] overflow-y-auto bg-white text-black border-4 border-black neo-shadow"
+            className="relative w-full max-w-lg max-h-[90dvh] overflow-y-auto neo-surface-light text-black"
           >
             <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b-4 border-black bg-rose-600 px-4 py-3 text-white">
               <div className="flex min-w-0 items-center gap-2">

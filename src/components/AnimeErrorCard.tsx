@@ -126,7 +126,7 @@ export const AnimeErrorCard: React.FC<AnimeErrorCardProps> = ({
   }
 
   return (
-    <div className="my-6 border-4 border-white bg-black p-6 md:p-8 neo-shadow-white relative overflow-hidden">
+    <div className="my-6 neo-surface-dark p-6 md:p-8 relative overflow-hidden">
       {/* Background Decorative Grid */}
       <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:16px_16px] pointer-events-none" />
 

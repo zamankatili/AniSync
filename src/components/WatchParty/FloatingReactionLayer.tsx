@@ -46,7 +46,7 @@ export const FloatingReactionLayer: React.FC<FloatingReactionLayerProps> = ({ re
               {react.emoji}
             </div>
             <div 
-              className="text-[9px] font-black uppercase px-2 py-0.5 border border-black shadow-[2px_2px_0px_0px_#000] text-black whitespace-nowrap mt-1"
+              className="text-[9px] font-black uppercase px-2 py-0.5 border border-black neo-shadow-2-black text-black whitespace-nowrap mt-1"
               style={{ backgroundColor: react.color }}
             >
               {react.label}

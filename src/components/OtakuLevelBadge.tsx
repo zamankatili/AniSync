@@ -96,7 +96,7 @@ export const OtakuLevelBadge: React.FC = () => {
             {totalXp.toLocaleString()} <span className="text-xs text-neutral-400 font-bold uppercase">XP</span>
           </p>
           {nextLevel ? (
-            <p className="text-[10px] font-bold text-neutral-400 uppercase mt-0.5">
+            <p className="neo-eyebrow mt-0.5">
               {t('otaku_rank_next', { level: nextLevel.level, xp: levelInfo.karmaNeededForNext })}
             </p>
           ) : (

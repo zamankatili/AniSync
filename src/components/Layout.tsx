@@ -425,14 +425,14 @@ export const Layout = () => {
              <div className="flex-1 min-w-0 flex gap-2 items-center relative" ref={searchRef}>
                <input 
                  type="text" 
-                 placeholder={t('search_placeholder')} 
+                 placeholder={t('search_placeholder')} aria-label={t('search_placeholder')} 
                  autoFocus
                  value={searchQuery}
                  onChange={(e) => setSearchQuery(e.target.value)}
                  onKeyDown={handleSearchKeyDown}
                  className="flex-1 bg-black border-2 border-white/30 py-2 px-3 text-sm focus:outline-none focus:border-rose-500 font-bold uppercase tracking-wider text-white placeholder-neutral-600 transition-all neo-shadow"
                />
-               <button onClick={() => { setIsSearchOpen(false); setSearchQuery(''); }} className="p-2 text-white border-2 border-white/20 hover:bg-rose-600 font-black neo-shadow-white">
+               <button type="button" aria-label={t('close')} onClick={() => { setIsSearchOpen(false); setSearchQuery(''); }} className="touch-target shrink-0 text-white border-2 border-white/20 hover:bg-rose-600 font-black neo-shadow-white transition-transform active:scale-95">
                  X
                </button>
                
@@ -450,7 +450,7 @@ export const Layout = () => {
                      ) : searchResults && searchResults.length > 0 ? (
                        <div className="p-2">
                          {searchResults.slice(0, 5).map(anime => (
-                           <div 
+                           <button type="button" 
                              key={anime.mal_id} 
                              onClick={() => {
                                  setIsSearchOpen(false);
@@ -458,7 +458,7 @@ export const Layout = () => {
                                  const path = animeDetailPath(anime);
                                  if (path) navigate(path);
                              }}
-                             className="flex gap-2 p-2 hover:bg-white/10 border-b border-white/10 last:border-0 transition-colors cursor-pointer group"
+                             className="flex w-full gap-2 p-2 text-left hover:bg-white/10 border-b border-white/10 last:border-0 transition-colors group"
                            >
                              <img 
                                src={getSafeImageUrl(anime.images.webp.image_url)} 
@@ -469,7 +469,7 @@ export const Layout = () => {
                              <div className="flex-1 flex flex-col justify-center">
                                <h4 className="text-xs font-black uppercase text-white line-clamp-1">{anime.title_english || anime.title}</h4>
                              </div>
-                           </div>
+                           </button>
                          ))}
                        </div>
                      ) : (
@@ -483,17 +483,17 @@ export const Layout = () => {
              </div>
            ) : (
              <>
-               <div className="flex items-center gap-2">
+               <div className="flex min-w-0 items-center gap-1 sm:gap-2">
                  <div 
                    className="w-8 h-8 border-2 border-white flex items-center justify-center font-black uppercase transition-colors duration-500 shrink-0"
                    style={{ backgroundColor: activeConfig.accentColor, color: getReadableTextColor(activeConfig.accentColor) }}
                  >
                    A
                  </div>
-                 <h1 className="font-black text-white uppercase tracking-tighter text-lg sm:text-xl truncate">AniSync</h1>
+                 <h1 className="min-w-0 font-black text-white uppercase tracking-tighter text-lg sm:text-xl truncate">AniSync</h1>
                </div>
 
-               <div className="flex items-center gap-2">
+               <div className="flex shrink-0 items-center gap-1 sm:gap-2">
                  {/* Atmosphere Theme Switcher — çok dar ekranlarda taşmayı önlemek için gizli */}
                  <div className="hidden min-[430px]:block">
                  <ThemeSwitcher />
@@ -507,7 +507,7 @@ export const Layout = () => {
                      aria-expanded={isLangMenuOpen}
                      aria-label={`${t('language')}: ${currentLang.toUpperCase()}`}
                      onClick={() => setIsLangMenuOpen((v) => !v)}
-                     className="touch-target px-1.5 sm:px-2 text-white border-2 border-transparent hover:border-white/20 uppercase font-black text-xs"
+                     className="touch-target shrink-0 px-1.5 sm:px-2 text-white border-2 border-transparent hover:border-white/20 uppercase font-black text-xs transition-transform active:scale-95"
                    >
                      {currentLang.toUpperCase()}
                    </button>
@@ -535,14 +535,14 @@ export const Layout = () => {
                  </div>
 
                  {/* Global Search Button */}
-                 <button onClick={() => openModal('globalSearch')} aria-label={t('search_placeholder')} className="p-1.5 sm:p-2 text-white border-2 border-transparent hover:border-white/20">
+                 <button onClick={() => openModal('globalSearch')} aria-label={t('search_placeholder')} className="touch-target shrink-0 text-white border-2 border-transparent hover:border-white/20 transition-transform active:scale-95">
                    <Search size={20} strokeWidth={2.5} />
                  </button>
 
                  {/* Airing Schedule & Reminders Bell */}
                  <button 
                    onClick={() => openScheduleModal('reminders')} 
-                   className="p-1.5 sm:p-2 text-white border-2 border-transparent hover:border-white/20 relative cursor-pointer"
+                   aria-label={reminders.length > 0 ? `${t('reminders')} (${reminders.length})` : t('reminders')} className="touch-target relative shrink-0 text-white border-2 border-transparent hover:border-white/20 transition-transform active:scale-95"
                    title={t('reminders')}
                  >
                    <Bell size={20} strokeWidth={2.5} />
@@ -554,20 +554,20 @@ export const Layout = () => {
                  {!authLoading && !currentUser && (
                    <button 
                      onClick={() => openModal('auth')}
-                     className="px-2 py-1.5 bg-white text-black border-2 border-white font-black uppercase tracking-wide text-[10px] neo-shadow-white"
+                     className="inline-flex min-h-[44px] shrink-0 items-center justify-center px-2 py-1.5 bg-white text-black border-2 border-white font-black uppercase tracking-wide text-[10px] neo-shadow-white transition-transform active:translate-x-0.5 active:translate-y-0.5"
                    >
                      {t('login')}
                    </button>
                  )}
                  {!authLoading && currentUser && (
-                   <div 
+                   <button type="button" 
                      onClick={() => navigate('/profile')}
-                     className="w-9 h-9 shrink-0 border-2 border-white p-[2px] cursor-pointer bg-white"
+                     aria-label={t('profile')} className="flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center"
                    >
-                     <div className="w-full h-full bg-black flex items-center justify-center overflow-hidden">
+                     <div className="w-9 h-9 shrink-0 bg-white flex items-center justify-center overflow-hidden border-2 border-white p-[2px]">
                        <img src={resolveAvatar(currentUser.photoURL, userProfile.avatarSeed)} alt={userProfile.name || ''} className="w-full h-full grayscale hover:grayscale-0 transition-all" loading="lazy" decoding="async" />
                      </div>
-                   </div>
+                   </button>
                  )}
                </div>
              </>
@@ -641,7 +641,7 @@ export const Layout = () => {
              >
                <Bell size={20} strokeWidth={2.5} />
                {reminders.length > 0 && (
-                 <span className="absolute -top-1.5 -right-1.5 px-1.5 py-0.2 bg-amber-400 text-black font-black text-[10px] border border-black shadow-[2px_2px_0px_0px_#000]">
+                 <span className="absolute -top-1.5 -right-1.5 px-1.5 py-0.2 bg-amber-400 text-black font-black text-[10px] border border-black neo-shadow-2-black">
                    {reminders.length}
                  </span>
                )}
@@ -752,7 +752,7 @@ export const Layout = () => {
                 end={item.path === '/' || item.path === '/list'}
                 aria-label={t(item.labelKey)}
                 aria-current={isActive ? 'page' : undefined}
-                className="relative flex flex-col items-center justify-center gap-0.5 py-2 px-1 min-w-[56px] min-h-[56px] flex-1"
+                className="relative flex flex-col items-center justify-center gap-0.5 py-2 px-1 min-w-[44px] sm:min-w-[56px] min-h-[56px] flex-1 transition-opacity active:opacity-70"
               >
                 {isActive && (
                   <motion.div
@@ -765,7 +765,7 @@ export const Layout = () => {
                 {item.requiresAuth && !currentUser && (
                   <Lock size={10} strokeWidth={3} className="absolute right-2 top-1.5 text-neutral-400" aria-hidden="true" />
                 )}
-                <span className={cn('text-[9px] font-black uppercase tracking-wider', !isActive && 'text-neutral-500')} style={isActive ? { color: getReadableTextColor(activeConfig.accentColor) } : undefined}>
+                <span className={cn('max-w-full truncate text-[9px] font-black uppercase tracking-wider', !isActive && 'text-neutral-500')} style={isActive ? { color: getReadableTextColor(activeConfig.accentColor) } : undefined}>
                   {t(item.labelKey)}
                 </span>
               </NavLink>
@@ -777,7 +777,7 @@ export const Layout = () => {
             aria-haspopup="dialog"
             aria-expanded={isMoreNavOpen}
             aria-label={t('more')}
-            className="relative flex flex-col items-center justify-center gap-0.5 py-2 px-1 min-w-[56px] min-h-[56px] flex-1"
+            className="relative flex flex-col items-center justify-center gap-0.5 py-2 px-1 min-w-[44px] sm:min-w-[56px] min-h-[56px] flex-1 transition-opacity active:opacity-70"
           >
             {isMoreActive && (
               <motion.div
@@ -793,7 +793,7 @@ export const Layout = () => {
               style={isMoreActive ? { color: getReadableTextColor(activeConfig.accentColor) } : undefined}
             />
             <span
-              className={cn('text-[9px] font-black uppercase tracking-wider', !isMoreActive && 'text-neutral-500')}
+              className={cn('max-w-full truncate text-[9px] font-black uppercase tracking-wider', !isMoreActive && 'text-neutral-500')}
               style={isMoreActive ? { color: getReadableTextColor(activeConfig.accentColor) } : undefined}
             >
               {t('more')}
@@ -821,13 +821,14 @@ export const Layout = () => {
               tabIndex={-1}
               initial={{ y: '100%' }}
               animate={{ y: 0 }}
-              exit={{ y: '100%' }}
+              exit={{ y: '100%', opacity: 0 }}
               transition={{ type: 'spring', damping: 30, stiffness: 300 }}
               role="dialog"
               aria-modal="true"
               aria-labelledby="layout-more-nav-title"
-              className="md:hidden fixed bottom-0 left-0 right-0 z-[61] bg-black border-t-2 border-white/20 safe-area-bottom max-h-[80dvh] overflow-y-auto outline-none"
+              className="md:hidden fixed bottom-0 left-0 right-0 z-[61] bg-black border-t-2 border-white/20 safe-area-bottom max-h-[80dvh] overflow-y-auto outline-none [scrollbar-width:thin]"
             >
+              <div className="flex justify-center pb-1 pt-2" aria-hidden="true"><span className="h-1.5 w-12 bg-white/30" /></div>
               <div className="flex items-center justify-between p-4 border-b-2 border-white/10 sticky top-0 bg-black z-10">
                 <span id="layout-more-nav-title" className="font-black uppercase tracking-widest text-sm">{t('more')}</span>
                 <button
@@ -839,7 +840,7 @@ export const Layout = () => {
                   <CloseIcon size={20} />
                 </button>
               </div>
-              <div className="p-4 pb-6 space-y-4 max-h-[70dvh] overflow-y-auto [scrollbar-width:thin]">
+              <div className="p-4 pb-6 space-y-4">
                 {MORE_GROUPS.map((group) => (
                   <div key={group.sectionKey}>
                     <div className="flex items-center gap-2 px-1 pb-1.5">

@@ -140,7 +140,7 @@ export const ChatCafe: React.FC<ChatCafeProps> = ({ chat, onClose }) => {
               {chat.roomBadge(chat.activeRoom)}
             </span>
           </div>
-          <p className="truncate text-[10px] font-bold uppercase text-neutral-400">
+          <p className="truncate neo-eyebrow">
             {chat.roomTopic(chat.activeRoom)}
           </p>
         </div>
@@ -183,7 +183,7 @@ export const ChatCafe: React.FC<ChatCafeProps> = ({ chat, onClose }) => {
         <span className="shrink-0 border border-amber-400/60 bg-amber-400/10 px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wider text-amber-400">
           {chat.roomBadge(chat.activeRoom)}
         </span>
-        <p className="min-w-0 truncate text-[10px] font-bold uppercase tracking-wide text-neutral-400">
+        <p className="min-w-0 truncate neo-eyebrow tracking-wide">
           {chat.roomTopic(chat.activeRoom)}
         </p>
       </div>

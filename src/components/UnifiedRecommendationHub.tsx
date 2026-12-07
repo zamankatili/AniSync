@@ -44,7 +44,7 @@ export const UnifiedRecommendationHub: React.FC = () => {
   };
 
   return (
-    <div className="bg-black border-4 border-white neo-shadow-white p-5 md:p-6 mb-8 relative overflow-hidden">
+    <div className="neo-surface-dark p-5 md:p-6 mb-8 relative overflow-hidden">
       {/* Top Header & Tab Switcher */}
       <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b-2 border-white/20 mb-6">
         <div className="flex items-center gap-3">
@@ -148,7 +148,7 @@ export const UnifiedRecommendationHub: React.FC = () => {
               <button
                 onClick={handleRollRandom}
                 disabled={isRolling}
-                className="px-4 py-2 bg-cyan-400 hover:bg-cyan-300 text-black font-black text-xs uppercase border-2 border-black flex items-center gap-2 transition-transform active:translate-y-0.5 cursor-pointer disabled:opacity-50 neo-shadow shadow-[2px_2px_0px_0px_#fff]"
+                className="px-4 py-2 bg-cyan-400 hover:bg-cyan-300 text-black font-black text-xs uppercase border-2 border-black flex items-center gap-2 transition-transform active:translate-y-0.5 cursor-pointer disabled:opacity-50 neo-shadow neo-shadow-2-white"
               >
                 {isRolling ? <Loader2 size={14} className="animate-spin" /> : <Shuffle size={14} />}
                 <span>{isRolling ? t('unified_hub_rolling') : t('unified_hub_roll')}</span>
@@ -186,7 +186,7 @@ export const UnifiedRecommendationHub: React.FC = () => {
                       onClick={handleSaveRandom}
                       disabled={isRandomSaved}
                       className={cn(
-                        "px-4 py-1.5 border-2 border-black font-black text-xs uppercase flex items-center gap-1.5 cursor-pointer transition-colors shadow-[2px_2px_0px_0px_#fff]",
+                        "px-4 py-1.5 border-2 border-black font-black text-xs uppercase flex items-center gap-1.5 cursor-pointer transition-colors neo-shadow-2-white",
                         isRandomSaved
                           ? "bg-emerald-400 text-black border-emerald-500"
                           : "bg-white text-black hover:bg-cyan-400"

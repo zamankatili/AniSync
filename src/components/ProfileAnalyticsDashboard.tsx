@@ -123,7 +123,7 @@ export const ProfileAnalyticsDashboard: React.FC<ProfileAnalyticsDashboardProps>
   };
 
   return (
-    <div className="bg-white border-4 border-black p-6 md:p-8 neo-shadow space-y-8 relative overflow-hidden">
+    <div className="neo-surface-light p-6 md:p-8 space-y-8 relative overflow-hidden">
       {/* Top Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b-4 border-black pb-4">
         <div className="flex items-center gap-3">
@@ -141,7 +141,7 @@ export const ProfileAnalyticsDashboard: React.FC<ProfileAnalyticsDashboardProps>
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="bg-black text-amber-400 font-black text-xs px-3 py-1 border-2 border-black uppercase flex items-center gap-1.5 shadow-[2px_2px_0px_0px_#000]">
+          <span className="bg-black text-amber-400 font-black text-xs px-3 py-1 border-2 border-black uppercase flex items-center gap-1.5 neo-shadow-2-black">
             <Award size={14} /> {t('analytics_total_hours', { hours: statsMetrics.totalHours })}
           </span>
         </div>
@@ -156,7 +156,7 @@ export const ProfileAnalyticsDashboard: React.FC<ProfileAnalyticsDashboardProps>
             <span className="text-amber-400 font-black text-xs uppercase tracking-wider flex items-center gap-1.5">
               <Layers size={14} /> {t('analytics_top_genres')}
             </span>
-            <span className="text-[10px] text-neutral-400 font-mono font-bold uppercase">
+            <span className="neo-eyebrow font-mono">
               RECHARTS RADAR
             </span>
           </div>
@@ -199,7 +199,7 @@ export const ProfileAnalyticsDashboard: React.FC<ProfileAnalyticsDashboardProps>
             </div>
           )}
 
-          <p className="text-[10px] text-neutral-400 font-bold uppercase text-center mt-1">
+          <p className="neo-eyebrow text-center mt-1">
             {t('analytics_radar_note')}
           </p>
         </div>

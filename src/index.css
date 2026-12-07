@@ -59,6 +59,42 @@
     display: none;
   }
 
+  /* ---- Tasarım sistemi desen çekmeleri (bkz. docs/design/01-design-system-audit.md) ----
+     NOT (sıralama): 2px ve 3px'lik mikro-gölge kuralları bilinçli olarak
+     .neo-shadow/.neo-shadow-white kurallarından ÖNCE durur. Eskiden hem
+     neo-shadow hem shadow-[2px_...] taşıyan öğelerde (örn.
+     UnifiedRecommendationHub) 4px'lik neo gölge kazanıyordu; aynı öğelerde
+     görsel değişmemesi için yeni mikro-gölge sınıfları onlardan önce gelir. */
+  .neo-shadow-2-black {
+    box-shadow: 2px 2px 0px 0px #000;
+  }
+  .neo-shadow-2-white {
+    box-shadow: 2px 2px 0px 0px #fff;
+  }
+  .neo-shadow-3-black {
+    box-shadow: 3px 3px 0px 0px #000;
+  }
+  /* Yüzey deseni: koyu kart/modal (bg-black + border-4 border-white +
+     neo-shadow-white) ve açık kart/modal (bg-white + border-4 border-black +
+     neo-shadow) üçlüsünün tek sınıf karşılığı. */
+  .neo-surface-dark {
+    background-color: #000;
+    border: 4px solid #fff;
+    box-shadow: 4px 4px 0px 0px #fff;
+  }
+  .neo-surface-light {
+    background-color: #fff;
+    border: 4px solid #000;
+    box-shadow: 4px 4px 0px 0px var(--theme-accent, #e11d48);
+  }
+  /* Bölüm etiketi (eyebrow): text-[10px] font-bold text-neutral-400 uppercase */
+  .neo-eyebrow {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--color-neutral-400, #a3a3a3);
+    text-transform: uppercase;
+  }
+
   .neo-shadow {
     box-shadow: 4px 4px 0px 0px var(--theme-accent, #e11d48);
   }
@@ -237,7 +273,12 @@ html[data-time-theme="light"] {
   --theme-glow: rgba(0, 0, 0, 0.08);
   --theme-shadow: 4px 4px 0px 0px #000000;
 }
-/* ERİŞİLEBİLİRLİK: hareket tercihine saygı duy */
+/* ERİŞİLEBİLİRLİK: hareket tercihine saygı duy.
+   Bu blok CSS animasyon/geçişlerini kapsar; JS (framer-motion/motion)
+   animasyonları buraya tâbi değildir — onların karşılığı src/main.tsx'teki
+   <MotionConfig reducedMotion="user"> sarmalayıcısıdır (transform/layout
+   animasyonlarını kapatır, opacity geçişlerini korur). İki katmanı
+   birlikte düşünmeden bu bloğu kaldırma/değiştirme. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

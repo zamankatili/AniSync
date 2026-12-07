@@ -29,7 +29,7 @@ export const StatsModal: React.FC<StatsModalProps> = ({ onClose, stats }) => {
 
   return (
     <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-      <div ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('dle_stats_title')} className="bg-black border-4 border-white neo-shadow-white w-full max-w-md text-white p-6 relative outline-none">
+      <div ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('dle_stats_title')} className="neo-surface-dark w-full max-w-md text-white p-6 relative outline-none">
         <button
           type="button"
           onClick={onClose}

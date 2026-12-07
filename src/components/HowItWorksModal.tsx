@@ -96,7 +96,7 @@ export const HowItWorksModal: React.FC = () => {
             role="dialog"
             aria-modal="true"
             aria-labelledby="how-it-works-title"
-            className="relative w-full max-w-xl max-h-[90dvh] overflow-y-auto bg-white text-black border-4 border-black neo-shadow outline-none"
+            className="relative w-full max-w-xl max-h-[90dvh] overflow-y-auto neo-surface-light text-black outline-none"
           >
             <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b-4 border-black bg-black px-4 py-3 text-white">
               <p className="text-[10px] font-black uppercase tracking-[0.35em] text-amber-400">{t('how_it_works_badge')}</p>

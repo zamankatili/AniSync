@@ -235,7 +235,7 @@ export const MonthlyActivityChart: React.FC<MonthlyActivityChartProps> = ({
   };
 
   return (
-    <div className="bg-white border-4 border-black p-6 md:p-8 neo-shadow relative overflow-hidden">
+    <div className="neo-surface-light p-6 md:p-8 relative overflow-hidden">
       {/* Background watermark */}
       <div className="absolute -right-8 -bottom-10 opacity-5 pointer-events-none text-black">
         <TrendingUp size={260} strokeWidth={1.5} />
@@ -267,8 +267,8 @@ export const MonthlyActivityChart: React.FC<MonthlyActivityChartProps> = ({
             title={useSampleData ? t('chart_toggle_to_real_title') : t('chart_toggle_to_sample_title')}
             className={`px-3 py-1.5 text-xs font-black uppercase tracking-wider border-2 border-black transition-colors flex items-center gap-1.5 ${
               useSampleData 
-                ? 'bg-amber-400 text-black shadow-[2px_2px_0px_0px_#000]' 
-                : 'bg-white hover:bg-neutral-100 text-black shadow-[2px_2px_0px_0px_#000]'
+                ? 'bg-amber-400 text-black neo-shadow-2-black' 
+                : 'bg-white hover:bg-neutral-100 text-black neo-shadow-2-black'
             }`}
           >
             <Sparkles size={13} strokeWidth={2.5} />
@@ -276,7 +276,7 @@ export const MonthlyActivityChart: React.FC<MonthlyActivityChartProps> = ({
           </button>
 
           {/* Time range: 6m vs 12m */}
-          <div className="flex border-2 border-black bg-white shadow-[2px_2px_0px_0px_#000]">
+          <div className="flex border-2 border-black bg-white neo-shadow-2-black">
             <button
               onClick={() => setTimeRange('6m')}
               className={`px-3 py-1.5 text-xs font-black uppercase tracking-wider transition-colors ${
@@ -296,7 +296,7 @@ export const MonthlyActivityChart: React.FC<MonthlyActivityChartProps> = ({
           </div>
 
           {/* Chart Type: Bar vs Area */}
-          <div className="flex border-2 border-black bg-white shadow-[2px_2px_0px_0px_#000]">
+          <div className="flex border-2 border-black bg-white neo-shadow-2-black">
             <button
               onClick={() => setChartType('bar')}
               title={t('chart_bar_title')}
@@ -321,7 +321,7 @@ export const MonthlyActivityChart: React.FC<MonthlyActivityChartProps> = ({
 
       {/* Summary KPI Badges */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6 relative z-10">
-        <div className="border-2 border-black p-3.5 bg-neutral-50 shadow-[3px_3px_0px_0px_#000]">
+        <div className="border-2 border-black p-3.5 bg-neutral-50 neo-shadow-3-black">
           <div className="text-[10px] font-black text-black/60 uppercase tracking-widest flex items-center gap-1 mb-1">
             <Film size={12} strokeWidth={2.5} className="text-rose-500" />
             {t('total_period_anime')}
@@ -331,7 +331,7 @@ export const MonthlyActivityChart: React.FC<MonthlyActivityChartProps> = ({
           </div>
         </div>
 
-        <div className="border-2 border-black p-3.5 bg-neutral-50 shadow-[3px_3px_0px_0px_#000]">
+        <div className="border-2 border-black p-3.5 bg-neutral-50 neo-shadow-3-black">
           <div className="text-[10px] font-black text-black/60 uppercase tracking-widest flex items-center gap-1 mb-1">
             <CheckCircle2 size={12} strokeWidth={2.5} className="text-emerald-600" />
             {t('completed_anime', 'Tamamlanan')}
@@ -341,7 +341,7 @@ export const MonthlyActivityChart: React.FC<MonthlyActivityChartProps> = ({
           </div>
         </div>
 
-        <div className="border-2 border-black p-3.5 bg-neutral-50 shadow-[3px_3px_0px_0px_#000]">
+        <div className="border-2 border-black p-3.5 bg-neutral-50 neo-shadow-3-black">
           <div className="text-[10px] font-black text-black/60 uppercase tracking-widest flex items-center gap-1 mb-1">
             <Flame size={12} strokeWidth={2.5} className="text-amber-500" />
             {t('peak_month', 'En Aktif Ay')}
@@ -351,7 +351,7 @@ export const MonthlyActivityChart: React.FC<MonthlyActivityChartProps> = ({
           </div>
         </div>
 
-        <div className="border-2 border-black p-3.5 bg-neutral-50 shadow-[3px_3px_0px_0px_#000]">
+        <div className="border-2 border-black p-3.5 bg-neutral-50 neo-shadow-3-black">
           <div className="text-[10px] font-black text-black/60 uppercase tracking-widest flex items-center gap-1 mb-1">
             <TrendingUp size={12} strokeWidth={2.5} className="text-blue-600" />
             {t('monthly_avg')}

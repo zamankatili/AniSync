@@ -69,7 +69,7 @@ const CustomTooltip = ({ active, payload }: any) => {
   if (active && payload && payload.length) {
     const data = payload[0].payload;
     return (
-      <div className="bg-white border-4 border-black p-3 neo-shadow text-black font-black uppercase text-xs space-y-1">
+      <div className="neo-surface-light p-3 text-black font-black uppercase text-xs space-y-1">
         <div className="flex items-center gap-2 border-b-2 border-black pb-1">
           <span className="w-3.5 h-3.5 border border-black inline-block" style={{ backgroundColor: data.color }} />
           <span className="text-sm tracking-tight">{data.name}</span>
@@ -261,7 +261,7 @@ export const MyListStatusDonutChart: React.FC<MyListStatusDonutChartProps> = ({
       {/* Donut Chart Visual & Interactive Inspector */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
         {/* Donut Canvas (Left 7 Cols) */}
-        <div className="lg:col-span-7 bg-white border-4 border-black p-4 neo-shadow relative h-[300px] flex items-center justify-center">
+        <div className="lg:col-span-7 neo-surface-light p-4 relative h-[300px] flex items-center justify-center">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
               <Tooltip content={<CustomTooltip />} />

@@ -51,7 +51,7 @@ export const XpLeaderboard: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Liderlik tablosu */}
-      <div className="bg-black border-4 border-white neo-shadow-white">
+      <div className="neo-surface-dark">
         <div className="flex items-center justify-between gap-2 border-b-4 border-white/20 px-4 py-3">
           <div className="flex items-center gap-2">
             <Crown size={16} className="text-amber-400" strokeWidth={2.5} />

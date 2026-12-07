@@ -196,7 +196,7 @@ export const AIRecommendationsSection: React.FC = () => {
               <h2 className="text-xl md:text-2xl font-black uppercase text-white tracking-tight">
                 {isAiGenerated ? t('ai_recs_title') : t('ai_recs_curated')}
               </h2>
-              <span className={`${isAiGenerated ? 'bg-rose-600' : 'bg-neutral-800'} text-white font-black text-[10px] px-2 py-0.5 border border-white uppercase flex items-center gap-1 shadow-[2px_2px_0px_0px_#fff]`}>
+              <span className={`${isAiGenerated ? 'bg-rose-600' : 'bg-neutral-800'} text-white font-black text-[10px] px-2 py-0.5 border border-white uppercase flex items-center gap-1 neo-shadow-2-white`}>
                 <Sparkles size={11} /> {isAiGenerated ? t('ai_powered_badge') : t('ai_editor_badge')}
               </span>
             </div>
@@ -211,7 +211,7 @@ export const AIRecommendationsSection: React.FC = () => {
         <button
           onClick={fetchAIRecommendations}
           disabled={loading}
-          className="px-4 py-2 bg-amber-400 hover:bg-amber-300 text-black font-black text-xs uppercase border-2 border-black flex items-center gap-2 transition-all active:translate-y-0.5 cursor-pointer disabled:opacity-50 neo-shadow shadow-[2px_2px_0px_0px_#fff] shrink-0"
+          className="px-4 py-2 bg-amber-400 hover:bg-amber-300 text-black font-black text-xs uppercase border-2 border-black flex items-center gap-2 transition-all active:translate-y-0.5 cursor-pointer disabled:opacity-50 neo-shadow neo-shadow-2-white shrink-0"
         >
           <RefreshCw size={14} className={cn(loading && "animate-spin")} strokeWidth={3} />
           <span>{loading ? t('analyzing') : t('refresh_recs')}</span>
@@ -243,7 +243,7 @@ export const AIRecommendationsSection: React.FC = () => {
             >
               {/* AI üretimi işaret — sayısal "uyum %" gösterilmez (hesaplanmış değil) */}
               {isAiGenerated && (
-                <div className="absolute top-2 right-2 bg-amber-400 text-black font-black text-[10px] px-2 py-0.5 border border-black uppercase flex items-center gap-1 shadow-[2px_2px_0px_0px_#000] z-10">
+                <div className="absolute top-2 right-2 bg-amber-400 text-black font-black text-[10px] px-2 py-0.5 border border-black uppercase flex items-center gap-1 neo-shadow-2-black z-10">
                   <Zap size={10} fill="currentColor" />
                   <span>{t('ai_pick_badge')}</span>
                 </div>
@@ -297,7 +297,7 @@ export const AIRecommendationsSection: React.FC = () => {
                     onClick={() => handleAddToList(rec)}
                     disabled={isAdded}
                     className={cn(
-                      "flex-1 py-1.5 px-3 border-2 border-black font-black text-xs uppercase flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-[2px_2px_0px_0px_#fff]",
+                      "flex-1 py-1.5 px-3 border-2 border-black font-black text-xs uppercase flex items-center justify-center gap-1.5 transition-all cursor-pointer neo-shadow-2-white",
                       isAdded
                         ? "bg-emerald-400 text-black border-emerald-500"
                         : "bg-white hover:bg-amber-400 text-black"

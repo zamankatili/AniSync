@@ -45,14 +45,21 @@ const MiniAnimeList = ({ title, icon: Icon, spec, path }: { title: string; icon:
 
   return (
     <div ref={rootRef} className="space-y-4">
-      <div className="flex items-center gap-3 border-b-4 border-black pb-2">
+      <div className="flex items-center gap-3 border-b-4 border-white/20 pb-2">
         <Icon size={24} className="text-white" strokeWidth={2.5} />
         <h2 className="text-xl font-black text-white uppercase tracking-tighter">{title}</h2>
       </div>
       
       <div className="bg-white border-4 border-black p-1 neo-shadow h-[400px] overflow-y-auto">
         {loading ? (
-          <div className="p-8 text-center text-black font-black uppercase tracking-widest">{t('loading')}</div>
+          <>
+            <span className="sr-only" role="status">{t('loading')}</span>
+            <div aria-hidden="true" className="space-y-1">
+              {[...Array(5)].map((_, i) => (
+                <div key={i} className="h-14 border-2 border-black/20 bg-black/10 animate-pulse" />
+              ))}
+            </div>
+          </>
         ) : !data || data.length === 0 ? (
           <div className="p-8 text-center text-black font-black uppercase tracking-widest text-sm flex flex-col items-center gap-3">
             <span>{t('load_failed')}</span>
@@ -82,7 +89,7 @@ const MiniAnimeList = ({ title, icon: Icon, spec, path }: { title: string; icon:
                   referrerPolicy="no-referrer" 
                   onError={handleImageError} loading="lazy" decoding="async" />
                 <div className="flex-1 min-w-0">
-                  <h4 lang="en" className="font-black uppercase truncate text-sm">{anime.title}</h4>
+                  <h3 lang="en" className="font-black uppercase truncate text-sm">{anime.title}</h3>
                   <p className="text-[10px] uppercase font-bold text-neutral-400 group-hover:text-rose-200">
                     <Star size={10} className="inline mr-1" /> {anime.score || 'N/A'}
                   </p>
@@ -123,14 +130,21 @@ const MiniMangaList = ({ title, icon: Icon, kind }: { title: string; icon: any; 
 
   return (
     <div ref={rootRef} className="space-y-4">
-      <div className="flex items-center gap-3 border-b-4 border-black pb-2">
+      <div className="flex items-center gap-3 border-b-4 border-white/20 pb-2">
         <Icon size={24} className="text-white" strokeWidth={2.5} />
         <h2 className="text-xl font-black text-white uppercase tracking-tighter">{title}</h2>
       </div>
 
       <div className="bg-white border-4 border-black p-1 neo-shadow h-[400px] overflow-y-auto">
         {loading ? (
-          <div className="p-8 text-center text-black font-black uppercase tracking-widest">{t('loading')}</div>
+          <>
+            <span className="sr-only" role="status">{t('loading')}</span>
+            <div aria-hidden="true" className="space-y-1">
+              {[...Array(5)].map((_, i) => (
+                <div key={i} className="h-14 border-2 border-black/20 bg-black/10 animate-pulse" />
+              ))}
+            </div>
+          </>
         ) : !data || data.length === 0 ? (
           <div className="p-8 text-center text-black font-black uppercase tracking-widest text-sm flex flex-col items-center gap-3">
             <span>{t('load_failed')}</span>
@@ -157,7 +171,7 @@ const MiniMangaList = ({ title, icon: Icon, kind }: { title: string; icon: any; 
                   referrerPolicy="no-referrer"
                   onError={handleImageError} loading="lazy" decoding="async" />
                 <div className="flex-1 min-w-0">
-                  <h4 lang="en" className="font-black uppercase truncate text-sm">{item.displayTitle}</h4>
+                  <h3 lang="en" className="font-black uppercase truncate text-sm">{item.displayTitle}</h3>
                   <p className="text-[10px] uppercase font-bold text-neutral-400 group-hover:text-cyan-100">
                     <Star size={10} className="inline mr-1" />
                     {item.averageScore ? (item.averageScore / 10).toFixed(1) : 'N/A'}
@@ -254,16 +268,16 @@ export const ListsPage = () => {
           {t('lists_page_desc')}
         </p>
 
-        <div className="flex gap-4 border-b-4 border-black pb-4 overflow-x-auto">
+        <div className="flex gap-4 border-b-4 border-white/20 pb-4 overflow-x-auto">
           <button 
             onClick={() => setActiveTab('official')}
-            className={`px-6 py-3 font-black uppercase tracking-widest transition-all border-4 ${activeTab === 'official' ? 'bg-rose-600 border-black text-white neo-shadow-white' : 'bg-black border-black text-white/50 hover:text-white hover:bg-neutral-900 border-transparent'}`}
+            className={`shrink-0 px-6 py-3 min-h-[44px] font-black uppercase tracking-widest transition-all border-4 ${activeTab === 'official' ? 'bg-rose-600 border-black text-white neo-shadow-white' : 'bg-black border-black text-white/50 hover:text-white hover:bg-neutral-900 border-transparent'}`}
           >
             {t('lists_tab_official')}
           </button>
           <button 
             onClick={() => setActiveTab('community')}
-            className={`px-6 py-3 font-black uppercase tracking-widest transition-all border-4 ${activeTab === 'community' ? 'bg-cyan-600 border-black text-white neo-shadow-white' : 'bg-black border-black text-white/50 hover:text-white hover:bg-neutral-900 border-transparent'}`}
+            className={`shrink-0 px-6 py-3 min-h-[44px] font-black uppercase tracking-widest transition-all border-4 ${activeTab === 'community' ? 'bg-cyan-600 border-black text-white neo-shadow-white' : 'bg-black border-black text-white/50 hover:text-white hover:bg-neutral-900 border-transparent'}`}
           >
             {t('lists_tab_community')}
           </button>
@@ -311,7 +325,14 @@ export const ListsPage = () => {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {listsLoading ? (
-                 <div className="col-span-1 md:col-span-2 p-8 text-center text-white font-black uppercase tracking-widest">{t('lists_loading')}</div>
+                 <div role="status" className="col-span-1 md:col-span-2 p-8 text-center text-white font-black uppercase tracking-widest">
+                   <p>{t('lists_loading')}</p>
+                   <div aria-hidden="true" className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-6 text-left">
+                     {[0, 1].map((i) => (
+                       <div key={i} className="h-40 border-4 border-white/20 bg-white/5 animate-pulse" />
+                     ))}
+                   </div>
+                 </div>
               ) : listsError ? (
                  <div className="col-span-1 md:col-span-2 p-8 text-center bg-black border-4 border-white neo-shadow-white space-y-4">
                    <p className="text-rose-500 font-black uppercase tracking-widest">{t('data_load_error_title')}</p>
@@ -321,7 +342,8 @@ export const ListsPage = () => {
                    </button>
                  </div>
               ) : customLists.length === 0 ? (
-                 <div className="col-span-1 md:col-span-2 p-8 text-center bg-black border-4 border-white neo-shadow-white">
+                 <div className="col-span-1 md:col-span-2 p-8 flex flex-col items-center gap-3 text-center bg-black border-4 border-white neo-shadow-white">
+                   <LayoutList size={32} strokeWidth={2.5} aria-hidden="true" className="text-neutral-500" />
                    <p className="text-white font-black uppercase tracking-widest">{t('no_lists_yet')}</p>
                  </div>
               ) : (
@@ -331,7 +353,7 @@ export const ListsPage = () => {
                      <div key={list.id} className="bg-black border-4 border-black p-4 neo-shadow-white flex flex-col gap-4 hover:translate-y-[-4px] transition-transform">
                        {/* Info side */}
                        <div className="space-y-2">
-                         <h3 className="text-xl font-black text-white uppercase leading-tight line-clamp-1">{list.title}</h3>
+                         <h2 className="text-xl font-black text-white uppercase leading-tight line-clamp-1">{list.title}</h2>
                          <p className="text-sm text-neutral-400 font-bold uppercase line-clamp-2 min-h-[40px]">{list.description}</p>
                          <p className="text-xs text-white/50 font-black uppercase">{t('lists_by_creator', { name: list.creatorName })}</p>
                          

@@ -169,7 +169,7 @@ export const DailyChallengeModal: React.FC<DailyChallengeModalProps> = ({ isOpen
 
   return (
     <div onClick={(e) => { if (e.target === e.currentTarget) onClose(); }} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in">
-      <div ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="daily-challenge-title" className="w-full max-w-xl bg-white border-4 border-black neo-shadow flex flex-col max-h-[92vh] overflow-hidden outline-none">
+      <div ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="daily-challenge-title" className="w-full max-w-xl neo-surface-light flex flex-col max-h-[92vh] overflow-hidden outline-none">
         
         {/* Header */}
         <div className="p-3.5 bg-neutral-950 text-white border-b-4 border-black flex items-center justify-between">
@@ -268,7 +268,7 @@ export const DailyChallengeModal: React.FC<DailyChallengeModalProps> = ({ isOpen
                         disabled={isAnswered}
                         onClick={() => handleSelectOption(option.id)}
                         className={cn(
-                          "w-full min-h-[44px] p-3 border-2 text-left font-black text-xs uppercase flex items-center justify-between transition-all cursor-pointer shadow-[2px_2px_0px_0px_#000] relative overflow-hidden",
+                          "w-full min-h-[44px] p-3 border-2 text-left font-black text-xs uppercase flex items-center justify-between transition-all cursor-pointer neo-shadow-2-black relative overflow-hidden",
                           optionStyle
                         )}
                       >
@@ -380,7 +380,7 @@ export const DailyChallengeModal: React.FC<DailyChallengeModalProps> = ({ isOpen
                 type="button"
                 disabled={!selectedOptionId}
                 onClick={handleConfirmAnswer}
-                className="min-h-[44px] px-5 py-2 bg-amber-400 hover:bg-amber-300 disabled:bg-neutral-200 text-black border-2 border-black font-black text-xs uppercase transition-transform active:translate-y-0.5 cursor-pointer shadow-[2px_2px_0px_0px_#000]"
+                className="min-h-[44px] px-5 py-2 bg-amber-400 hover:bg-amber-300 disabled:bg-neutral-200 text-black border-2 border-black font-black text-xs uppercase transition-transform active:translate-y-0.5 cursor-pointer neo-shadow-2-black"
               >
                 {t('challenge_confirm_answer')}
               </button>
