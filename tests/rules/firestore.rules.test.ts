@@ -958,3 +958,47 @@ describe('watchPartyRooms presence — kalp atışı', () => {
     );
   });
 });
+
+describe('users/{uid}/customData/retention — kalıcılık senkron dokümanı', () => {
+  // İstemcinin yazdığı şekil bire bir: { v: 1, startedExpeditions, masteryUnlocked }.
+  // Kural değişikliği YOK: mevcut customData bloğu (sahip imzalı okuma/yazma)
+  // bu dokümanı kapsar; bu blok kapsamı emülatörde kilitler (tasarım §8.2).
+  const retentionDoc = {
+    v: 1,
+    startedExpeditions: ['exp-90s', 'exp-seinen'],
+    masteryUnlocked: ['seinen:tier1'],
+  };
+  it('sahip okur, yazar ve günceller (merge)', async () => {
+    const db = aliceCtx().firestore();
+    await assertSucceeds(setDoc(doc(db, 'users', 'alice', 'customData', 'retention'), retentionDoc));
+    const snap = await getDoc(doc(db, 'users', 'alice', 'customData', 'retention'));
+    expect(snap.exists()).toBe(true);
+    expect(snap.data()?.startedExpeditions).toEqual(['exp-90s', 'exp-seinen']);
+    await assertSucceeds(
+      setDoc(
+        doc(db, 'users', 'alice', 'customData', 'retention'),
+        { ...retentionDoc, masteryUnlocked: ['seinen:tier1', 'seinen:tier2'] },
+        { merge: true },
+      )
+    );
+  });
+
+  it('başka imzalı kullanıcı okuyamaz ve yazamaz', async () => {
+    await seed('users/alice/customData/retention', retentionDoc);
+    const bobDb = bobCtx().firestore();
+    await assertFails(getDoc(doc(bobDb, 'users', 'alice', 'customData', 'retention')));
+    await assertFails(setDoc(doc(bobDb, 'users', 'alice', 'customData', 'retention'), retentionDoc));
+    await assertFails(
+      setDoc(doc(bobDb, 'users', 'alice', 'customData', 'retention'), { v: 1, startedExpeditions: ['kurcalandı'], masteryUnlocked: [] })
+    );
+    await assertFails(deleteDoc(doc(bobDb, 'users', 'alice', 'customData', 'retention')));
+  });
+
+  it('anonim okuyamaz ve yazamaz', async () => {
+    await seed('users/alice/customData/retention', retentionDoc);
+    const anonDb = anonCtx().firestore();
+    await assertFails(getDoc(doc(anonDb, 'users', 'alice', 'customData', 'retention')));
+    await assertFails(setDoc(doc(anonDb, 'users', 'alice', 'customData', 'retention'), retentionDoc));
+    await assertFails(deleteDoc(doc(anonDb, 'users', 'alice', 'customData', 'retention')));
+  });
+});

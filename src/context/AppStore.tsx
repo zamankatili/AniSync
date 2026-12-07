@@ -11,6 +11,9 @@ import { useXpStore } from '../store/useXpStore';
 import { useQuizStore } from '../store/useQuizStore';
 import { BADGES, awardUnlockedBadgeRewards, badgeUnlockLedgerKey, evaluateBadges } from '../data/badgeData';
 import { getLocalDayKey } from '../lib/dayKey';
+import { sanitizeRetentionProgress, emptyRetentionProgress, type RetentionProgressDoc } from '../lib/retentionProgress';
+
+export type { RetentionProgressDoc };
 import { useToastStore } from '../store/useToastStore';
 import { authErrorMessage, isAuthCancellation } from '../lib/authErrors';
 import { getDailyDateKey } from '../lib/dailyDate';
@@ -38,6 +41,12 @@ interface AppState {
   updateUserNamedList: (listId: string, updates: Partial<UserNamedList>) => void;
   deleteUserNamedList: (listId: string) => void;
   toggleAnimeInNamedList: (listId: string, mal_id: number) => void;
+  /** Kalıcılık ilerlemesi: başlatılan seferler + açılan ustalık kademeleri. İmzalıda `customData/retention`, misafirde yalnız bu cihaz. */
+  retention: RetentionProgressDoc;
+  /** Seferi başlatılmış işaretler (idempotent; aynı kayıt tekrar yazılmaz). */
+  markExpeditionStarted: (campaignId: string) => void;
+  /** Ustalık kilidini kaydeder (idempotent; aynı kayıt tekrar yazılmaz). */
+  recordMasteryUnlocked: (branchKey: string) => void;
   forumPosts: ForumPost[];
   /** Canlı pencere son `FORUM_PAGE_SIZE` gönderiyi tutar; daha eskisi istek üzerine gelir. */
   forumHasMore: boolean;
@@ -111,9 +120,94 @@ const DEFAULT_GUEST_PROFILE: UserProfile = {
   joinYear: new Date().getFullYear(),
 };
 
+// ── Kalıcılık (retention) senkron çekirdeği ─────────────────────────────
+// Şema çekirdek katmandadır: `src/lib/retentionProgress.ts`
+// `{ v: 1, startedExpeditions: string[], masteryUnlocked: string[] }` +
+// `sanitizeRetentionProgress` (+ `emptyRetentionProgress`). Bu bölüm yalnız
+// AppStore senkron karar mantığını taşır: idempotent ekleme, misafir↔uzak
+// küme birleşimi, alan bazlı fail-closed temizlik (bozuk uzak alan
+// varsayılana düşer, diğerleri kalır).
+/** Misafir ilerlemesinin yalnız-bu-cihaz anahtarı (aynı şema). */
+export const RETENTION_GUEST_STORAGE_KEY = 'anisync_retention_guest_v1';
+
+/** Çekirdeğin boş v1 dokümanı (taze dizi kopyalarıyla). */
+export const createDefaultRetentionDoc = emptyRetentionProgress;
+
+/** Çekirdek sanitizer'dan geçirir; yok/bozuksa alan bazlı varsayılana düşer. */
+export const toRetentionDoc = (raw: unknown): RetentionProgressDoc => {
+  const cleaned = sanitizeRetentionProgress(raw);
+  return {
+    v: 1,
+    startedExpeditions: [...cleaned.startedExpeditions],
+    masteryUnlocked: [...cleaned.masteryUnlocked],
+  };
+};
+
+/** Sabit alan sırasıyla serileştirir (son-senkron karşılaştırması için). */
+export const serializeRetentionDoc = (doc: RetentionProgressDoc): string =>
+  JSON.stringify({
+    v: 1,
+    startedExpeditions: doc.startedExpeditions,
+    masteryUnlocked: doc.masteryUnlocked,
+  });
+
+/** Kimliği ekler; boş/tekrar ise null (değişiklik yok → yazım yok). */
+const addRetentionId = (ids: string[], rawId: string): string[] | null => {
+  const id = typeof rawId === 'string' ? rawId.trim() : '';
+  if (!id || ids.includes(id)) return null;
+  return [...ids, id];
+};
+
+/** Sefer başlangıcını ekler; kayıt zaten varsa aynı referansı döner (idempotent). */
+export const withExpeditionStarted = (doc: RetentionProgressDoc, campaignId: string): RetentionProgressDoc => {
+  const next = addRetentionId(doc.startedExpeditions, campaignId);
+  return next ? { v: 1, startedExpeditions: next, masteryUnlocked: doc.masteryUnlocked } : doc;
+};
+
+/** Ustalık kilidini ekler; kayıt zaten varsa aynı referansı döner (idempotent). */
+export const withMasteryUnlocked = (doc: RetentionProgressDoc, branchKey: string): RetentionProgressDoc => {
+  const next = addRetentionId(doc.masteryUnlocked, branchKey);
+  return next ? { v: 1, startedExpeditions: doc.startedExpeditions, masteryUnlocked: next } : doc;
+};
+
+/** İki dokümanın küme birleşimi (sıra: base önce, sonra extra'nın yenileri). */
+export const mergeRetentionDocs = (
+  base: RetentionProgressDoc,
+  extra: RetentionProgressDoc,
+): RetentionProgressDoc => {
+  const union = (a: string[], b: string[]) => {
+    const merged = [...a];
+    b.forEach((id) => {
+      if (!merged.includes(id)) merged.push(id);
+    });
+    return merged;
+  };
+  const startedExpeditions = union(base.startedExpeditions, extra.startedExpeditions);
+  const masteryUnlocked = union(base.masteryUnlocked, extra.masteryUnlocked);
+  if (
+    startedExpeditions.length === base.startedExpeditions.length
+    && masteryUnlocked.length === base.masteryUnlocked.length
+  ) {
+    return base;
+  }
+  return { v: 1, startedExpeditions, masteryUnlocked };
+};
+
+/** Misafir kaydını okur (sanitizer'lı); yok/bozuksa varsayılanla başlar. */
+const loadGuestRetentionDoc = (): RetentionProgressDoc => {
+  try {
+    const raw = localStorage.getItem(RETENTION_GUEST_STORAGE_KEY);
+    if (!raw) return createDefaultRetentionDoc();
+    return toRetentionDoc(JSON.parse(raw));
+  } catch {
+    return createDefaultRetentionDoc();
+  }
+};
+
 type AuthContextValue = Pick<AppState, 'currentUser' | 'authLoading' | 'loginWithGoogle' | 'loginWithApple' | 'loginWithEmail' | 'registerWithEmail' | 'resetPassword' | 'logout'>;
 type WatchlistContextValue = Pick<AppState, 'watchlist' | 'addToWatchlist' | 'updateWatchlistItem' | 'incrementEpisode' | 'decrementEpisode' | 'setEpisodeCount' | 'importWatchlistItems' | 'removeFromWatchlist'>;
 type NamedListsContextValue = Pick<AppState, 'userNamedLists' | 'createUserNamedList' | 'updateUserNamedList' | 'deleteUserNamedList' | 'toggleAnimeInNamedList'>;
+type RetentionContextValue = Pick<AppState, 'retention' | 'markExpeditionStarted' | 'recordMasteryUnlocked'>;
 type ForumContextValue = Pick<AppState, 'forumPosts' | 'forumHasMore' | 'forumMoreLoading' | 'loadMoreForumPosts' | 'addForumPost' | 'deletePost' | 'toggleLike' | 'addComment'>;
 type ProfileContextValue = Pick<AppState, 'userProfile' | 'updateUserProfile' | 'featuredBadgeId' | 'setFeaturedBadgeId'>;
 type PollContextValue = Pick<AppState, 'activePoll'>;
@@ -128,6 +222,7 @@ type PollContextValue = Pick<AppState, 'activePoll'>;
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 const WatchlistContext = createContext<WatchlistContextValue | undefined>(undefined);
 const NamedListsContext = createContext<NamedListsContextValue | undefined>(undefined);
+const RetentionContext = createContext<RetentionContextValue | undefined>(undefined);
 const ForumContext = createContext<ForumContextValue | undefined>(undefined);
 const ProfileContext = createContext<ProfileContextValue | undefined>(undefined);
 const PollContext = createContext<PollContextValue | undefined>(undefined);
@@ -191,6 +286,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const namedListsRef = useRef<UserNamedList[]>(userNamedLists);
   const namedListsLastSyncedRef = useRef<string>('');
   const namedListsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Retention senkronu: namedLists deseni (700 ms debounce, kullanıcı
+  // değişiminde timer iptal + state sıfırla, hata warn-only). Açılışta
+  // durum misafir kaydından başlar; imzalı oturum hydration'da uzak
+  // dokümanla birleşir. Misafir anahtarına yalnız misafir oturumunda yazılır.
+  const [retention, setRetentionState] = useState<RetentionProgressDoc>(() => loadGuestRetentionDoc());
+  const retentionRef = useRef<RetentionProgressDoc>(retention);
+  const retentionLastSyncedRef = useRef<string>('');
+  const retentionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Halka açık profil aynası (`usersPublic/{uid}`) senkronu: namedLists deseni
   // (700 ms debounce + değişmeyeni tekrar yazma). Yalnız açık olması
   // amaçlanan alanlar aynalanır; e-posta önekinden türetilen handle ASLA
@@ -409,6 +512,21 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           // localStorage kapalıysa yoksay
         }
         setFeaturedBadgeIdState(null);
+        // Retention: önceki imzalı hesabın durumu yeni oturuma sızmaz;
+        // bekleyen debounce iptal edilir, senkron izi sıfırlanır. Gerçek
+        // çıkışta durum bu cihazdaki misafir kaydına döner (hesap verisi
+        // misafir anahtarına asla yazılmaz); hesaplar arası geçişte sıfırdan
+        // başlar. Misafir→giriş geçişinde dokunulmaz (hydration birleştirir).
+        if (previousUidRef.current != null) {
+          if (retentionTimerRef.current) {
+            clearTimeout(retentionTimerRef.current);
+            retentionTimerRef.current = null;
+          }
+          retentionLastSyncedRef.current = '';
+          const freshRetention = signedOut ? loadGuestRetentionDoc() : createDefaultRetentionDoc();
+          retentionRef.current = freshRetention;
+          setRetentionState(freshRetention);
+        }
       }
       previousUidRef.current = nextUid;
 
@@ -813,6 +931,97 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     };
   }, [userNamedLists, currentUser]);
 
+  // ── Retention: `users/{uid}/customData/retention` senkronu ────────────
+  // namedLists deseninin aynısı: girişte uzak doküman bir kez okunur +
+  // sanitizer'dan geçer; yerel ilerlemeyle küme birleşimi yapılır (misafir
+  // ilerlemesi hesaba taşınır, hesaplar arası geçişte auth callback state'i
+  // sıfırladığı için karışma olmaz). Yazımlar 700 ms debounce'lı, değişmeyen
+  // içerik tekrar yazılmaz; hatalar warn-only'dir ve ana akışı kırmaz.
+  useEffect(() => {
+    retentionRef.current = retention;
+  }, [retention]);
+
+  useEffect(() => {
+    const uid = currentUser?.uid;
+    if (!uid) {
+      retentionLastSyncedRef.current = '';
+      return;
+    }
+    let alive = true;
+    (async () => {
+      try {
+        const snap = await getDoc(doc(db, `users/${uid}/customData`, 'retention'));
+        if (!alive) return;
+        const remote = snap.exists() ? toRetentionDoc(snap.data()) : null;
+        // Son-senkron izi uzak dokümanın sanitize edilmiş hâli; doküman
+        // yoksa '' ki yerel ilerleme bir kez yukarı yazılsın.
+        retentionLastSyncedRef.current = remote ? serializeRetentionDoc(remote) : '';
+        const merged = mergeRetentionDocs(remote ?? createDefaultRetentionDoc(), retentionRef.current);
+        if (serializeRetentionDoc(merged) !== serializeRetentionDoc(retentionRef.current)) {
+          retentionRef.current = merged;
+          setRetentionState(merged);
+        }
+      } catch (err) {
+        console.warn('Could not hydrate retention from Firestore:', err);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [currentUser?.uid]);
+
+  useEffect(() => {
+    if (!currentUser?.uid) {
+      // Misafir oturumu: ilerleme yalnız bu cihazda yaşar (sayfa "yalnız bu
+      // cihazda" etiketini gösterir). Hesap değişiminde auth callback
+      // state'i misafir kaydıyla değiştirdiğinden hesap verisi bu anahtara
+      // sızmaz.
+      try {
+        localStorage.setItem(RETENTION_GUEST_STORAGE_KEY, JSON.stringify(toRetentionDoc(retention)));
+      } catch {
+        // depolama yoksa ilerleme oturumluk kalır
+      }
+      return;
+    }
+    const serialized = serializeRetentionDoc(retention);
+    if (serialized === retentionLastSyncedRef.current) return;
+
+    if (retentionTimerRef.current) clearTimeout(retentionTimerRef.current);
+    const uid = currentUser.uid;
+    retentionTimerRef.current = setTimeout(() => {
+      retentionTimerRef.current = null;
+      const payload = toRetentionDoc(retentionRef.current);
+      const payloadSerialized = serializeRetentionDoc(payload);
+      if (payloadSerialized === retentionLastSyncedRef.current) return;
+      setDoc(doc(db, `users/${uid}/customData`, 'retention'), payload, { merge: true })
+        .then(() => {
+          retentionLastSyncedRef.current = payloadSerialized;
+        })
+        .catch((err) => console.warn('Could not sync retention to Firestore:', err));
+    }, 700);
+
+    return () => {
+      if (retentionTimerRef.current) {
+        clearTimeout(retentionTimerRef.current);
+        retentionTimerRef.current = null;
+      }
+    };
+  }, [retention, currentUser]);
+
+  const applyRetentionDoc = useCallback((next: RetentionProgressDoc) => {
+    if (next === retentionRef.current) return;
+    retentionRef.current = next;
+    setRetentionState(next);
+  }, []);
+
+  const markExpeditionStarted = useCallback((campaignId: string) => {
+    applyRetentionDoc(withExpeditionStarted(retentionRef.current, campaignId));
+  }, [applyRetentionDoc]);
+
+  const recordMasteryUnlocked = useCallback((branchKey: string) => {
+    applyRetentionDoc(withMasteryUnlocked(retentionRef.current, branchKey));
+  }, [applyRetentionDoc]);
+
   const createUserNamedList = useCallback((data: { name: string; description?: string; emoji?: string; color?: string; animeIds?: number[] }) => {
     const id = 'list_' + Date.now().toString(36) + Math.random().toString(36).substring(2, 6);
     const newList: UserNamedList = {
@@ -1195,6 +1404,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     userNamedLists, createUserNamedList, updateUserNamedList, deleteUserNamedList, toggleAnimeInNamedList,
   }), [userNamedLists, createUserNamedList, updateUserNamedList, deleteUserNamedList, toggleAnimeInNamedList]);
 
+  const retentionValue = useMemo<RetentionContextValue>(() => ({
+    retention, markExpeditionStarted, recordMasteryUnlocked,
+  }), [retention, markExpeditionStarted, recordMasteryUnlocked]);
+
   const forumValue = useMemo<ForumContextValue>(() => ({
     forumPosts, forumHasMore, forumMoreLoading, loadMoreForumPosts, addForumPost, deletePost, toggleLike, addComment,
   }), [forumPosts, forumHasMore, forumMoreLoading, loadMoreForumPosts, addForumPost, deletePost, toggleLike, addComment]);
@@ -1209,6 +1422,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     <AuthContext.Provider value={authValue}>
       <WatchlistContext.Provider value={watchlistValue}>
         <NamedListsContext.Provider value={namedListsValue}>
+          <RetentionContext.Provider value={retentionValue}>
           <ForumContext.Provider value={forumValue}>
             <ProfileContext.Provider value={profileValue}>
               <PollContext.Provider value={pollValue}>
@@ -1216,6 +1430,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
               </PollContext.Provider>
             </ProfileContext.Provider>
           </ForumContext.Provider>
+          </RetentionContext.Provider>
         </NamedListsContext.Provider>
       </WatchlistContext.Provider>
     </AuthContext.Provider>
@@ -1231,13 +1446,14 @@ export const useAppStore = (): AppState => {
   const auth = useContext(AuthContext);
   const watchlist = useContext(WatchlistContext);
   const namedLists = useContext(NamedListsContext);
+  const retention = useContext(RetentionContext);
   const forum = useContext(ForumContext);
   const profile = useContext(ProfileContext);
   const poll = useContext(PollContext);
   const value = useMemo<AppState | null>(() => {
-    if (!auth || !watchlist || !namedLists || !forum || !profile || !poll) return null;
-    return { ...auth, ...watchlist, ...namedLists, ...forum, ...profile, ...poll };
-  }, [auth, watchlist, namedLists, forum, profile, poll]);
+    if (!auth || !watchlist || !namedLists || !retention || !forum || !profile || !poll) return null;
+    return { ...auth, ...watchlist, ...namedLists, ...retention, ...forum, ...profile, ...poll };
+  }, [auth, watchlist, namedLists, retention, forum, profile, poll]);
   if (!value) {
     throw new Error('useAppStore must be used within an AppProvider');
   }
@@ -1258,6 +1474,12 @@ const useWatchlistContextValue = (): WatchlistContextValue => {
 
 const useNamedListsContextValue = (): NamedListsContextValue => {
   const context = useContext(NamedListsContext);
+  if (!context) throw new Error('useAppStore must be used within an AppProvider');
+  return context;
+};
+
+const useRetentionContextValue = (): RetentionContextValue => {
+  const context = useContext(RetentionContext);
   if (!context) throw new Error('useAppStore must be used within an AppProvider');
   return context;
 };
@@ -1332,6 +1554,18 @@ export const useNamedListActions = () => {
   return useMemo(
     () => ({ createUserNamedList, updateUserNamedList, deleteUserNamedList, toggleAnimeInNamedList }),
     [createUserNamedList, updateUserNamedList, deleteUserNamedList, toggleAnimeInNamedList],
+  );
+};
+
+/** Retention ilerlemesi: başlatılan seferler + açılan ustalık kademeleri. */
+export const useRetention = () => useRetentionContextValue().retention;
+
+/** Retention mutator'ları (idempotent; tekrarı yazım üretmez). */
+export const useRetentionActions = () => {
+  const { markExpeditionStarted, recordMasteryUnlocked } = useRetentionContextValue();
+  return useMemo(
+    () => ({ markExpeditionStarted, recordMasteryUnlocked }),
+    [markExpeditionStarted, recordMasteryUnlocked],
   );
 };
 

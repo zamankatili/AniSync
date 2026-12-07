@@ -58,6 +58,12 @@ describe('analytics', () => {
       BADGE_UNLOCKED: 'badge_unlocked',
       WEEKLY_ANSWERED: 'weekly_answered',
       WEEKLY_DAY_COMPLETE: 'weekly_day_complete',
+      EXPEDITION_STARTED: 'expedition_started',
+      EXPEDITION_STEP_DONE: 'expedition_step_done',
+      EXPEDITION_COMPLETED: 'expedition_completed',
+      MASTERY_TIER_UNLOCKED: 'mastery_tier_unlocked',
+      EXPLORATION_MAP_OPENED: 'exploration_map_opened',
+      EXPLORATION_REGION_OPENED: 'exploration_region_opened',
     });
     Object.values(PROGRESS_EVENTS).forEach((name) => {
       expect(sanitizeEventName(name)).toBe(name);

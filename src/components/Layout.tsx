@@ -79,6 +79,7 @@ const NAV_GROUPS: { sectionKey: string; items: { path: string; labelKey: string;
     items: [
       { path: '/lore', labelKey: 'fan_lore', icon: BookOpen },
       { path: '/scenes', labelKey: 'nav_iconic_scenes', icon: Clapperboard },
+      { path: '/expeditions', labelKey: 'exp_title', icon: Compass },
       { path: '/grid-maker', labelKey: 'grid_maker', icon: Grid3X3, requiresAuth: true },
       { path: '/anime-life-sim', labelKey: 'anime_life_sim', icon: Dices },
     ],

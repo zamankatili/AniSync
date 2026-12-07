@@ -58,6 +58,10 @@ export const NOINDEX_EXACT = [
   '/grid-maker',
   '/admin',
   '/onboarding',
+  // Kişisel türetme içerir (kendi listenizden ilerleme); herkese açık
+  // sitemap'e girmez — bkz. docs/product/03 §8.2 (varsayılan: ekle kararı
+  // ana ajanın; sitemap senkronu PUBLIC_SITEMAP_ROUTES'a taşımayı gerektirir).
+  '/expeditions',
 ] as const;
 
 export const NOINDEX_PREFIXES = ['/profile/', '/watch-party/'] as const;

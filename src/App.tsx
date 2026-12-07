@@ -16,6 +16,7 @@ import { useAppTranslation } from './hooks/useAppTranslation';
 // Route-level code splitting using React.lazy for optimized bundle loading
 const Home = lazy(() => import('./pages/Home').then(m => ({ default: m.Home })));
 const Discover = lazy(() => import('./pages/Discover').then(m => ({ default: m.Discover })));
+const Expeditions = lazy(() => import('./pages/Expeditions').then((m) => ({ default: m.Expeditions })));
 const MyList = lazy(() => import('./pages/MyList').then(m => ({ default: m.MyList })));
 const Profile = lazy(() => import('./pages/Profile').then(m => ({ default: m.Profile })));
 const AnimeDetail = lazy(() => import('./pages/AnimeDetail').then(m => ({ default: m.AnimeDetail })));
@@ -77,6 +78,7 @@ export default function App() {
               <Route path="anime-life-sim" element={<AnimeLifeSim />} />
               <Route path="calendar" element={<AiringCalendar />} />
               <Route path="discover" element={<Discover />} />
+              <Route path="expeditions" element={<Expeditions />} />
               <Route path="lore" element={<FanLore />} />
               <Route path="scenes" element={<IconicScenes />} />
               <Route path="lists" element={<ListsPage />} />

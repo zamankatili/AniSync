@@ -63,6 +63,15 @@ export const TASTE_LOOP_EVENTS = {
  *  - `badge_unlocked`: `result`=rozet kimliği, `mode`=rozet kategorisi.
  *  - `weekly_answered`: `result`=`correct|incorrect|opinion`, `count`=XP.
  *  - `weekly_day_complete`: `mode`=gün indeksi (0-7), `count`=toplam cevap.
+ *  - Faz 2 (docs/product/03 §8.4): `expedition_started` / `expedition_completed`:
+ *    `result`=sefer kimliği (≤40 kr), `surface`=yüzey;
+ *    `expedition_step_done`: `result`=sefer kimliği, `mode`=adım fiili,
+ *    `count`=tamamlanan adım sayısı;
+ *    `mastery_tier_unlocked`: `result`=kol anahtarı (`genre:action` /
+ *    `era:1990s` biçimi, ≤40 kr), `mode`=kademe (1-3);
+ *    `exploration_map_opened` / `exploration_region_opened`:
+ *    `result`=bölge anahtarı, `source`=`map`.
+ *    Çağrı noktaları Faz 2 UI katmanındadır; burada yalnız olay adları yaşar.
  */
 export const PROGRESS_EVENTS = {
   XP_AWARDED: 'xp_awarded',
@@ -71,6 +80,12 @@ export const PROGRESS_EVENTS = {
   BADGE_UNLOCKED: 'badge_unlocked',
   WEEKLY_ANSWERED: 'weekly_answered',
   WEEKLY_DAY_COMPLETE: 'weekly_day_complete',
+  EXPEDITION_STARTED: 'expedition_started',
+  EXPEDITION_STEP_DONE: 'expedition_step_done',
+  EXPEDITION_COMPLETED: 'expedition_completed',
+  MASTERY_TIER_UNLOCKED: 'mastery_tier_unlocked',
+  EXPLORATION_MAP_OPENED: 'exploration_map_opened',
+  EXPLORATION_REGION_OPENED: 'exploration_region_opened',
 } as const;
 
 declare global {
