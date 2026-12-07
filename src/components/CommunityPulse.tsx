@@ -191,7 +191,7 @@ export const CommunityPulse: React.FC = () => {
 
           <button
             onClick={() => setIsCreateOpen(true)}
-            className="px-6 py-3 bg-rose-600 hover:bg-rose-500 text-white font-black text-xs uppercase tracking-wider border-2 border-white flex items-center gap-2 transition-transform active:translate-y-0.5 cursor-pointer neo-shadow-white shrink-0"
+            className="min-h-[44px] px-6 py-3 bg-rose-600 hover:bg-rose-500 text-white font-black text-xs uppercase tracking-wider border-2 border-white flex items-center justify-center gap-2 transition-transform active:translate-y-0.5 cursor-pointer neo-shadow-white shrink-0"
           >
             <Plus size={18} strokeWidth={3} />
             <span>{t('share_post_cta')}</span>
@@ -215,7 +215,7 @@ export const CommunityPulse: React.FC = () => {
               key={tab.id}
               onClick={() => setActiveCategory(tab.id as PulseCategory)}
               className={cn(
-                "px-4 py-2.5 font-black text-xs uppercase tracking-wider border-2 border-white flex items-center gap-2 transition-all shrink-0 cursor-pointer",
+                "min-h-[44px] px-4 py-2.5 font-black text-xs uppercase tracking-wider border-2 border-white flex items-center justify-center gap-2 transition-all shrink-0 cursor-pointer",
                 isActive
                   ? "bg-white text-black neo-shadow-white"
                   : "bg-black text-neutral-300 hover:text-white hover:bg-neutral-900"
@@ -252,15 +252,15 @@ export const CommunityPulse: React.FC = () => {
             )}
           </>
         ) : (
-          <div className="bg-black border-2 border-white/20 p-12 text-center neo-shadow">
-            <Activity size={48} className="mx-auto mb-3 text-neutral-600" />
+          <div className="bg-black border-4 border-white/20 p-12 text-center neo-shadow">
+            <Activity size={48} className="mx-auto mb-3 text-neutral-600" aria-hidden="true" />
             <h3 className="font-black text-xl uppercase text-white mb-2">{t('no_posts_category')}</h3>
             <p className="text-xs text-neutral-400 font-bold uppercase mb-6">
               {t('no_posts_category_desc')}
             </p>
             <button
               onClick={() => setIsCreateOpen(true)}
-              className="px-6 py-2.5 bg-amber-400 hover:bg-amber-300 text-black border-2 border-black font-black text-xs uppercase neo-shadow cursor-pointer"
+              className="inline-flex min-h-[44px] items-center justify-center px-6 py-2.5 bg-amber-400 hover:bg-amber-300 text-black border-2 border-black font-black text-xs uppercase neo-shadow cursor-pointer"
             >
               {t('share_now')}
             </button>
@@ -481,13 +481,13 @@ export const CommunityPulse: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setIsCreateOpen(false)}
-                    className="px-5 py-2.5 bg-neutral-800 hover:bg-neutral-700 text-white font-black text-xs uppercase border border-white/30 cursor-pointer"
+                    className="inline-flex min-h-[44px] items-center justify-center px-5 py-2.5 bg-neutral-800 hover:bg-neutral-700 text-white font-black text-xs uppercase border border-white/30 cursor-pointer"
                   >
                     {t('cancel')}
                   </button>
                   <button
                     type="submit"
-                    className="px-6 py-2.5 bg-amber-400 hover:bg-white text-black font-black text-xs uppercase border-2 border-black neo-shadow cursor-pointer"
+                    className="inline-flex min-h-[44px] items-center justify-center px-6 py-2.5 bg-amber-400 hover:bg-white text-black font-black text-xs uppercase border-2 border-black neo-shadow cursor-pointer"
                   >
                     {t('publish_post')}
                   </button>

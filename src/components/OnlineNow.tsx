@@ -44,16 +44,16 @@ export const OnlineNow: React.FC<OnlineNowProps> = ({
       )}
     >
       <div className="flex items-center justify-between gap-2">
-        <h2
+        <h3
           id={titleId}
           className={cn(
             'flex min-w-0 items-center gap-1.5 font-black uppercase tracking-wider',
             compact ? 'text-[11px]' : 'text-sm',
           )}
         >
-          <Users size={compact ? 14 : 16} strokeWidth={2.5} className="shrink-0 text-amber-400" />
+          <Users size={compact ? 14 : 16} strokeWidth={2.5} className="shrink-0 text-amber-400" aria-hidden="true" />
           <span className="truncate">{t('online_now_title')}</span>
-        </h2>
+        </h3>
         <span
           aria-live="polite"
           className="shrink-0 border border-white/30 bg-neutral-900 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-amber-300"
@@ -81,7 +81,8 @@ export const OnlineNow: React.FC<OnlineNowProps> = ({
           {t('online_now_loading')}
         </p>
       ) : members.length === 0 ? (
-        <p role="status" className="mt-3 text-[11px] font-bold text-neutral-400">
+        <p role="status" className="mt-3 flex items-center gap-1.5 text-[11px] font-bold text-neutral-400">
+          <Users size={14} strokeWidth={2.5} className="shrink-0 text-neutral-500" aria-hidden="true" />
           {t('online_now_empty')}
         </p>
       ) : (

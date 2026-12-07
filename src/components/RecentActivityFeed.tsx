@@ -264,10 +264,10 @@ export const RecentActivityFeed: React.FC<RecentActivityFeedProps> = ({
         {/* Live Ticker Bar */}
         <div className="bg-neutral-950 px-4 py-2.5 border-b-4 border-white flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-2.5">
-            <span className="flex items-center gap-1.5 px-2 py-0.5 bg-red-600 text-white font-black text-[11px] uppercase tracking-widest border border-white">
-              <span className="w-2 h-2 rounded-full bg-white animate-ping" />
+            <h2 className="flex items-center gap-1.5 px-2 py-0.5 bg-red-600 text-white font-black text-[11px] uppercase tracking-widest border border-white">
+              <span className="w-2 h-2 rounded-full bg-white animate-ping" aria-hidden="true" />
               {t('recent_activity_live_feed')}
-            </span>
+            </h2>
           </div>
 
           <div className="flex items-center gap-2">
@@ -276,7 +276,7 @@ export const RecentActivityFeed: React.FC<RecentActivityFeedProps> = ({
               aria-pressed={soundEnabled}
               aria-label={soundEnabled ? t('recent_activity_sound_off_title') : t('recent_activity_sound_on_title')}
               title={soundEnabled ? t('recent_activity_sound_off_title') : t('recent_activity_sound_on_title')}
-              className="p-1 text-xs border border-white/40 hover:border-white text-neutral-300 hover:text-white transition-colors cursor-pointer"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center p-1 text-xs border border-white/40 hover:border-white text-neutral-300 hover:text-white transition-colors cursor-pointer"
             >
               {soundEnabled ? <Volume2 size={14} className="text-amber-400" /> : <VolumeX size={14} className="text-neutral-500" />}
             </button>
@@ -284,7 +284,7 @@ export const RecentActivityFeed: React.FC<RecentActivityFeedProps> = ({
             {onViewAll && (
               <button
                 onClick={onViewAll}
-                className="px-2.5 py-1 text-xs font-black bg-white text-black hover:bg-neutral-200 uppercase tracking-wider transition-colors flex items-center gap-1 border border-black cursor-pointer"
+                className="min-h-[44px] px-2.5 py-1 text-xs font-black bg-white text-black hover:bg-neutral-200 uppercase tracking-wider transition-colors flex items-center justify-center gap-1 border border-black cursor-pointer"
               >
                 <span>{t('common_all')}</span>
                 <ArrowRight size={12} strokeWidth={3} />
@@ -311,9 +311,10 @@ export const RecentActivityFeed: React.FC<RecentActivityFeedProps> = ({
               </div>
               <button
                 onClick={() => setLatestLiveAlert(null)}
-                className="p-0.5 hover:bg-black/20 text-black ml-2 cursor-pointer shrink-0"
+                aria-label={t('close')}
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center p-0.5 hover:bg-black/20 text-black ml-2 cursor-pointer shrink-0"
               >
-                <X size={14} strokeWidth={3} />
+                <X size={14} strokeWidth={3} aria-hidden="true" />
               </button>
             </motion.div>
           )}
@@ -321,6 +322,17 @@ export const RecentActivityFeed: React.FC<RecentActivityFeedProps> = ({
 
         {/* Compact Cards Grid */}
         <div className="p-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+          {loading ? (
+            <p role="status" className="col-span-full flex items-center justify-center gap-2 py-4 text-[11px] font-black uppercase tracking-widest text-neutral-400">
+              <RefreshCw size={14} className="animate-spin text-amber-400" aria-hidden="true" />
+              {t('recent_activity_loading')}
+            </p>
+          ) : activities.length === 0 ? (
+            <p role="status" className="col-span-full flex items-center justify-center gap-2 py-4 text-[11px] font-black uppercase tracking-widest text-neutral-400">
+              <Activity size={14} className="shrink-0 text-neutral-500" aria-hidden="true" />
+              {t('recent_activity_no_activity_desc')}
+            </p>
+          ) : null}
           <AnimatePresence mode="popLayout">
             {activities.slice(0, 3).map((act) => {
               const inList = isAnimeInWatchlist(act.animeId);
@@ -376,7 +388,7 @@ export const RecentActivityFeed: React.FC<RecentActivityFeedProps> = ({
                         onClick={(e) => handleQuickAdd(e, act)}
                         title={inList ? t('recent_activity_in_list') : t('recent_activity_add_to_list')}
                         className={cn(
-                          "px-2 py-1 border-2 transition-colors text-[10px] font-black uppercase flex items-center gap-1 cursor-pointer",
+                          "min-h-[32px] px-2 py-1 border-2 transition-colors text-[10px] font-black uppercase flex items-center justify-center gap-1 cursor-pointer",
                           inList
                             ? "bg-emerald-600 border-emerald-400 text-white"
                             : "bg-black border-white/40 text-white hover:bg-white hover:text-black hover:border-white"
@@ -402,7 +414,7 @@ export const RecentActivityFeed: React.FC<RecentActivityFeedProps> = ({
           {onViewAll && (
             <button
               onClick={onViewAll}
-              className="text-amber-400 hover:text-white uppercase font-black tracking-wider transition-colors flex items-center gap-1 cursor-pointer"
+              className="min-h-[44px] text-amber-400 hover:text-white uppercase font-black tracking-wider transition-colors flex items-center justify-center gap-1 cursor-pointer"
             >
               {t('recent_activity_open_all', { count: activities.length })}
             </button>
@@ -446,7 +458,7 @@ export const RecentActivityFeed: React.FC<RecentActivityFeedProps> = ({
               onClick={toggleSound}
               aria-pressed={soundEnabled}
               className={cn(
-                "p-2.5 border-2 transition-all cursor-pointer flex items-center gap-2 text-xs font-black uppercase tracking-wider",
+                "min-h-[44px] p-2.5 border-2 transition-all cursor-pointer flex items-center justify-center gap-2 text-xs font-black uppercase tracking-wider",
                 soundEnabled 
                   ? "bg-amber-400 text-black border-black neo-shadow" 
                   : "bg-black text-neutral-400 border-white/30 hover:border-white"
@@ -471,7 +483,7 @@ export const RecentActivityFeed: React.FC<RecentActivityFeedProps> = ({
           <button
             onClick={() => setFilter('all')}
             className={cn(
-              "px-3 py-1 text-xs font-black uppercase tracking-wider border-2 transition-all cursor-pointer",
+              "inline-flex min-h-[44px] items-center justify-center px-3 py-1 text-xs font-black uppercase tracking-wider border-2 transition-all cursor-pointer",
               filter === 'all'
                 ? "bg-white text-black border-white neo-shadow-white"
                 : "bg-black text-neutral-300 border-white/30 hover:border-white"
@@ -482,7 +494,7 @@ export const RecentActivityFeed: React.FC<RecentActivityFeedProps> = ({
           <button
             onClick={() => setFilter('plan_to_watch')}
             className={cn(
-              "px-3 py-1 text-xs font-black uppercase tracking-wider border-2 transition-all cursor-pointer",
+              "inline-flex min-h-[44px] items-center justify-center px-3 py-1 text-xs font-black uppercase tracking-wider border-2 transition-all cursor-pointer",
               filter === 'plan_to_watch'
                 ? "bg-yellow-400 text-black border-yellow-400 neo-shadow-white"
                 : "bg-black text-neutral-300 border-white/30 hover:border-yellow-400"
@@ -493,7 +505,7 @@ export const RecentActivityFeed: React.FC<RecentActivityFeedProps> = ({
           <button
             onClick={() => setFilter('watching')}
             className={cn(
-              "px-3 py-1 text-xs font-black uppercase tracking-wider border-2 transition-all cursor-pointer",
+              "inline-flex min-h-[44px] items-center justify-center px-3 py-1 text-xs font-black uppercase tracking-wider border-2 transition-all cursor-pointer",
               filter === 'watching'
                 ? "bg-emerald-500 text-black border-emerald-500 neo-shadow-white"
                 : "bg-black text-neutral-300 border-white/30 hover:border-emerald-500"
@@ -504,7 +516,7 @@ export const RecentActivityFeed: React.FC<RecentActivityFeedProps> = ({
           <button
             onClick={() => setFilter('completed')}
             className={cn(
-              "px-3 py-1 text-xs font-black uppercase tracking-wider border-2 transition-all cursor-pointer",
+              "inline-flex min-h-[44px] items-center justify-center px-3 py-1 text-xs font-black uppercase tracking-wider border-2 transition-all cursor-pointer",
               filter === 'completed'
                 ? "bg-blue-500 text-white border-blue-500 neo-shadow-white"
                 : "bg-black text-neutral-300 border-white/30 hover:border-blue-500"
@@ -515,7 +527,7 @@ export const RecentActivityFeed: React.FC<RecentActivityFeedProps> = ({
           <button
             onClick={() => setFilter('custom')}
             className={cn(
-              "px-3 py-1 text-xs font-black uppercase tracking-wider border-2 transition-all cursor-pointer",
+              "inline-flex min-h-[44px] items-center justify-center px-3 py-1 text-xs font-black uppercase tracking-wider border-2 transition-all cursor-pointer",
               filter === 'custom'
                 ? "bg-purple-600 text-white border-purple-600 neo-shadow-white"
                 : "bg-black text-neutral-300 border-white/30 hover:border-purple-600"
@@ -548,9 +560,10 @@ export const RecentActivityFeed: React.FC<RecentActivityFeedProps> = ({
             </div>
             <button
               onClick={() => setLatestLiveAlert(null)}
-              className="p-1 hover:bg-black hover:text-white transition-colors cursor-pointer border-2 border-black"
+              aria-label={t('close')}
+              className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center p-1 hover:bg-black hover:text-white transition-colors cursor-pointer border-2 border-black"
             >
-              <X size={16} strokeWidth={3} />
+              <X size={16} strokeWidth={3} aria-hidden="true" />
             </button>
           </motion.div>
         )}
@@ -695,7 +708,7 @@ export const RecentActivityFeed: React.FC<RecentActivityFeedProps> = ({
                         <button
                           onClick={(e) => handleQuickAdd(e, activity)}
                           className={cn(
-                            "px-4 py-2 font-black text-xs uppercase tracking-widest border-2 transition-all flex items-center gap-2 cursor-pointer",
+                            "min-h-[44px] px-4 py-2 font-black text-xs uppercase tracking-widest border-2 transition-all flex items-center justify-center gap-2 cursor-pointer",
                             inList
                               ? "bg-emerald-600 text-white border-emerald-400 cursor-default"
                               : "bg-white text-black border-white hover:bg-amber-400 hover:border-amber-400 hover:text-black neo-shadow-white active:translate-x-0.5 active:translate-y-0.5"
@@ -716,7 +729,7 @@ export const RecentActivityFeed: React.FC<RecentActivityFeedProps> = ({
 
                         <button
                           onClick={() => navigate(`/anime/${activity.animeId}`)}
-                          className="px-4 py-2 font-black text-xs uppercase tracking-widest border-2 border-white/40 text-white hover:border-white hover:bg-neutral-800 transition-all flex items-center gap-1.5 cursor-pointer"
+                          className="min-h-[44px] px-4 py-2 font-black text-xs uppercase tracking-widest border-2 border-white/40 text-white hover:border-white hover:bg-neutral-800 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                         >
                           <ExternalLink size={14} /> {t('recent_activity_view_details')}
                         </button>

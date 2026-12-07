@@ -88,7 +88,14 @@ describe('Home — günün önerisi popup', () => {
     expect(home).toContain('onClick={() => setIsDailyPickOpen(true)}');
     expect(home).toContain('<DailyPickModal');
     expect(home).toContain('aria-haspopup="dialog"');
-    expect(home).toContain('anisync_daily_pick_seen_');
+  });
+
+  it('does not auto-open the daily pick on first visit', () => {
+    // Yalnız manuel tetik düğmesi açabilir; auto-open state'i ve günlük
+    // "görüldü" işaretlemesi geri gelmemeli (lüzumsuz modal kaldırıldı).
+    expect(home.match(/setIsDailyPickOpen\(true\)/g)?.length).toBe(1);
+    expect(home).not.toContain('dailyPickAutoOpened');
+    expect(home).not.toContain('anisync_daily_pick_seen_');
   });
 
   it('closes the dialog and restores focus to the trigger', () => {

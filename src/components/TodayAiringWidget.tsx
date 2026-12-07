@@ -88,13 +88,13 @@ export const TodayAiringWidget: React.FC = () => {
   };
 
   return (
-    <div className="bg-black p-5 border-2 border-white/20 neo-shadow-white">
-      <div className="flex items-center justify-between mb-4 pb-3 border-b border-white/10">
+    <div className="bg-black p-5 border-4 border-white/20 neo-shadow-white">
+      <div className="flex items-center justify-between mb-4 pb-3 border-b-2 border-white/10">
         <div className="flex items-center gap-2">
-          <Calendar size={18} className="text-amber-400" strokeWidth={2.5} />
-          <h2 className="font-black tracking-widest uppercase text-white text-sm">
+          <Calendar size={18} className="text-amber-400 shrink-0" strokeWidth={2.5} aria-hidden="true" />
+          <h3 className="font-black tracking-widest uppercase text-white text-sm">
             {t('today_airing_title', { day: todayLabel })}
-          </h2>
+          </h3>
           {showingLiveSchedule ? (
             <span className="bg-amber-400 text-black text-[9px] font-black px-1.5 py-0.2 border border-black uppercase">
               {t('season_2026_badge')}
@@ -107,7 +107,7 @@ export const TodayAiringWidget: React.FC = () => {
         </div>
         <button
           onClick={() => openScheduleModal('schedule')}
-          className="text-[10px] font-black uppercase bg-rose-600 hover:bg-white hover:text-black text-white px-2 py-0.5 border border-white transition-colors cursor-pointer"
+          className="inline-flex min-h-[44px] shrink-0 items-center justify-center text-[10px] font-black uppercase bg-rose-600 hover:bg-white hover:text-black text-white px-3 py-2 border border-white transition-colors cursor-pointer"
         >
           {t('open_schedule')}
         </button>
@@ -115,7 +115,8 @@ export const TodayAiringWidget: React.FC = () => {
 
       <div className="space-y-3">
         {todayAnime.length === 0 && (
-          <p className="text-[10px] font-black uppercase tracking-widest text-neutral-500 border border-white/15 bg-neutral-950 px-3 py-4 text-center">
+          <p role="status" className="text-[10px] font-black uppercase tracking-widest text-neutral-500 border border-white/15 bg-neutral-950 px-3 py-4 text-center">
+            <Calendar size={20} strokeWidth={2.5} className="mx-auto mb-1.5 text-neutral-600" aria-hidden="true" />
             {t('airing_empty_title')}
           </p>
         )}
@@ -151,9 +152,9 @@ export const TodayAiringWidget: React.FC = () => {
                     <> • {t('airing_ep_watched', { count: anime.currentEpisode })}</>
                   )}
                 </span>
-                <h3 lang="en" className="text-xs font-black uppercase text-white truncate group-hover:text-amber-400 transition-colors mt-0.5">
+                <h4 lang="en" className="text-xs font-black uppercase text-white truncate group-hover:text-amber-400 transition-colors mt-0.5">
                   {anime.title_english || anime.title}
-                </h3>
+                </h4>
                 <p lang="en" className="neo-eyebrow truncate mt-0.5">
                   {anime.studio}
                 </p>
@@ -183,7 +184,7 @@ export const TodayAiringWidget: React.FC = () => {
       <div className="mt-4 grid grid-cols-2 gap-2">
         <button
           onClick={() => openScheduleModal('reminders')}
-          className="py-2 px-2 bg-black text-amber-400 hover:bg-amber-400 hover:text-black font-black text-xs uppercase tracking-wider border-2 border-amber-400 flex items-center justify-center gap-1 transition-colors cursor-pointer"
+          className="min-h-[44px] py-2 px-2 bg-black text-amber-400 hover:bg-amber-400 hover:text-black font-black text-xs uppercase tracking-wider border-2 border-amber-400 flex items-center justify-center gap-1 transition-colors cursor-pointer"
         >
           <Bell size={12} strokeWidth={2.5} />
           <span>{t('reminders_short')}</span>
@@ -191,7 +192,7 @@ export const TodayAiringWidget: React.FC = () => {
 
         <button
           onClick={() => navigate('/calendar')}
-          className="py-2 px-2 bg-white text-black hover:bg-neutral-200 font-black text-xs uppercase tracking-wider border-2 border-black flex items-center justify-center gap-1 transition-colors cursor-pointer"
+          className="min-h-[44px] py-2 px-2 bg-white text-black hover:bg-neutral-200 font-black text-xs uppercase tracking-wider border-2 border-black flex items-center justify-center gap-1 transition-colors cursor-pointer"
         >
           <span>{t('full_calendar')}</span>
           <ChevronRight size={13} strokeWidth={3} />

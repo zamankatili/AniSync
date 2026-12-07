@@ -23,8 +23,6 @@ import { ThemeSwitcher } from './ThemeSwitcher';
 import { SeasonalAmbience } from './SeasonalAmbience';
 import { AmbienceControl } from './AmbienceControl';
 import { GlobalChat } from './GlobalChat';
-import { EngagementPopup } from './EngagementPopup';
-import { useEngagementPopup } from '../hooks/useEngagementPopup';
 import { usePresenceHeartbeat } from '../hooks/usePresence';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 import { useReminderStore } from '../store/useReminderStore';
@@ -123,7 +121,6 @@ export const Layout = () => {
   const [hasOpenedErrorConsole, setHasOpenedErrorConsole] = useState(false);
   const openModal = useModalStore((s) => s.open);
   const closeModal = useModalStore((s) => s.close);
-  const modalStackLength = useModalStore((s) => s.stack.length);
   const [isMoreNavOpen, setIsMoreNavOpen] = useState(false);
   const [isLangMenuOpen, setIsLangMenuOpen] = useState(false);
 
@@ -151,7 +148,6 @@ export const Layout = () => {
   // Mobil "Daha fazla" çekmecesi gerçek bir dialog: sözleşmeye al (Esc/tuzak/odak-iadesi/scroll kilidi).
   useDialogA11y(moreNavPanelRef, { active: isMoreNavOpen, onClose: () => setIsMoreNavOpen(false) });
   const notifiedRemindersRef = useRef<Set<string>>(new Set());
-  const { payload: engagementPayload, dismiss: dismissEngagement, dismissForDay: dismissEngagementForDay } = useEngagementPopup();
   usePresenceHeartbeat(currentUser?.uid ?? null);
 
   // Ban bilgisi `users/{uid}` dinleyicisinden gelir; yazma kuralları da aynı alanı okur.
@@ -258,7 +254,7 @@ export const Layout = () => {
   }, [isMoreNavOpen]);
 
   // Çekmece açıkken merkezi modal kaydına yaz (DailyPollModal self-registration deseni):
-  // Ctrl+K guard'ı ve Engagement ertelemesi çekmeceyi görünür sayar.
+  // Ctrl+K guard'ı çekmeceyi görünür sayar.
   useEffect(() => {
     if (!isMoreNavOpen) return;
     useModalStore.getState().open('mobileMoreNav');
@@ -725,7 +721,6 @@ export const Layout = () => {
           <ErrorConsoleModal />
         </Suspense>
       )}
-      <EngagementPopup payload={modalStackLength === 0 ? engagementPayload : null} onDismiss={dismissEngagement} onDismissForDay={dismissEngagementForDay} />
 
       {/* Mobile Bottom Navigation — en fazla 5 birincil sekme + "Daha fazla" */}
       <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-black border-t-2 border-white/20 safe-area-bottom z-50">

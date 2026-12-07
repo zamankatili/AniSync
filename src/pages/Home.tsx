@@ -5,7 +5,7 @@ import {
   Sparkles, Search as SearchIcon, Image as ImageIcon, Flame,
   Activity, Music, ChevronRight, Tv2, Newspaper, BookOpen,
 } from 'lucide-react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../lib/utils';
 import { unifiedDetailPath } from '../lib/mediaLinks';
@@ -92,7 +92,6 @@ export const Home = () => {
   const [isChallengeModalOpen, setIsChallengeModalOpen] = useState(false);
   const [isTasteModalOpen, setIsTasteModalOpen] = useState(false);
   const [isDailyPickOpen, setIsDailyPickOpen] = useState(false);
-  const [dailyPickAutoOpened, setDailyPickAutoOpened] = useState(false);
   const dailyPickTriggerRef = React.useRef<HTMLButtonElement>(null);
 
   /**
@@ -140,7 +139,6 @@ export const Home = () => {
   };
 
   const postInputRef = React.useRef<HTMLTextAreaElement>(null);
-  const howItWorksOpen = useHowItWorksStore((s) => s.isOpen);
   const howItWorksSeen = useHowItWorksStore((s) => s.hasSeen);
   const openHowItWorks = useHowItWorksStore((s) => s.open);
   const maybeAutoOpenHowItWorks = useHowItWorksStore((s) => s.maybeAutoOpen);
@@ -152,14 +150,6 @@ export const Home = () => {
     window.setTimeout(() => postInputRef.current?.focus(), 60);
   };
 
-  const location = useLocation();
-  useEffect(() => {
-    const prompt = (location.state as { engagementPrompt?: unknown } | null)?.engagementPrompt;
-    if (typeof prompt !== 'string' || !prompt.trim()) return;
-    handleDailyQuestionAnswer(prompt);
-    navigate('/', { replace: true, state: {} });
-  }, [location.state, navigate]);
-
   // İlk ziyaret rehberini otomatik aç (günde değil, ilk kez).
   useEffect(() => {
     if (howItWorksSeen) return;
@@ -169,25 +159,6 @@ export const Home = () => {
 
   const { items: picksToday, personalized: picksPersonalized, state: picksState } = useDailyPicks(1);
   const todayPick = picksToday[0] ?? null;
-
-  // Günün ilk ziyaretinde Günün Önerisi popup'ını otomatik aç.
-  // İlk ziyaret rehberi açıkken veya henüz görülmediyse bekle; çakışma olmasın.
-  useEffect(() => {
-    if (dailyPickAutoOpened || picksState !== 'ready' || !todayPick) return;
-    if (howItWorksOpen || !howItWorksSeen) return;
-    const todayKey = `anisync_daily_pick_seen_${new Date().toLocaleDateString('en-CA')}`;
-    try {
-      if (localStorage.getItem(todayKey)) {
-        setDailyPickAutoOpened(true);
-        return;
-      }
-      localStorage.setItem(todayKey, '1');
-    } catch {
-      // localStorage erişilemezse sessizce devam et; popup yine de gösterilir.
-    }
-    setIsDailyPickOpen(true);
-    setDailyPickAutoOpened(true);
-  }, [dailyPickAutoOpened, picksState, todayPick, howItWorksOpen, howItWorksSeen]);
 
   const closeDailyPick = () => {
     setIsDailyPickOpen(false);

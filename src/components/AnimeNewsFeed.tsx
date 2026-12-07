@@ -113,7 +113,7 @@ export const AnimeNewsFeed: React.FC = () => {
         <button
           onClick={() => fetchLatestAnimeNews(true)}
           disabled={loading}
-          className="px-4 py-2 bg-white hover:bg-cyan-400 text-black font-black text-xs uppercase border-2 border-white flex items-center gap-2 transition-all active:translate-y-0.5 cursor-pointer disabled:opacity-50 neo-shadow-white shrink-0"
+          className="min-h-[44px] px-4 py-2 bg-white hover:bg-cyan-400 text-black font-black text-xs uppercase border-2 border-white flex items-center justify-center gap-2 transition-all active:translate-y-0.5 cursor-pointer disabled:opacity-50 neo-shadow-white shrink-0"
         >
           <RefreshCw size={14} className={cn(loading && "animate-spin")} strokeWidth={3} />
           <span>{loading ? t('updating') : t('news_refresh')}</span>
@@ -135,7 +135,7 @@ export const AnimeNewsFeed: React.FC = () => {
               key={cat.id}
               onClick={() => setActiveCategory(cat.id)}
               className={cn(
-                "px-3 py-1.5 border-2 border-white font-black text-[11px] uppercase whitespace-nowrap cursor-pointer transition-colors",
+                "inline-flex min-h-[44px] items-center justify-center px-3 py-1.5 border-2 border-white font-black text-[11px] uppercase whitespace-nowrap cursor-pointer transition-colors",
                 activeCategory === cat.id
                   ? "bg-cyan-500 text-black neo-shadow-white"
                   : "bg-neutral-900 hover:bg-neutral-800 text-white"
@@ -219,7 +219,7 @@ export const AnimeNewsFeed: React.FC = () => {
                       href={item.linkUrl || '#'}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 text-xs font-black uppercase text-black bg-white hover:bg-cyan-400 px-3 py-1.5 border border-black transition-colors cursor-pointer neo-shadow-2-black"
+                      className="inline-flex min-h-[44px] items-center justify-center gap-1.5 text-xs font-black uppercase text-black bg-white hover:bg-cyan-400 px-3 py-1.5 border border-black transition-colors cursor-pointer neo-shadow-2-black"
                     >
                       <span>{t('continue_reading')}</span>
                       <ChevronRight size={14} strokeWidth={3} />
@@ -228,13 +228,15 @@ export const AnimeNewsFeed: React.FC = () => {
                     <div className="flex items-center gap-2">
                       <button
                         onClick={() => toggleSaveNews(item.id)}
+                        aria-label={isSaved ? t('unsave_news') : t('save_news')}
+                        aria-pressed={isSaved}
                         className={cn(
-                          "p-1.5 border border-white/40 text-xs font-black uppercase flex items-center gap-1 transition-colors cursor-pointer",
+                          "inline-flex min-h-[44px] min-w-[44px] items-center justify-center p-1.5 border border-white/40 text-xs font-black uppercase transition-colors cursor-pointer",
                           isSaved ? "bg-amber-400 text-black border-amber-400" : "text-neutral-300 hover:text-white hover:border-white"
                         )}
                         title={isSaved ? t('unsave_news') : t('save_news')}
                       >
-                        <Bookmark size={13} className={isSaved ? "fill-black" : ""} />
+                        <Bookmark size={13} className={isSaved ? "fill-black" : ""} aria-hidden="true" />
                       </button>
 
                       <button
@@ -246,10 +248,11 @@ export const AnimeNewsFeed: React.FC = () => {
                             addToast(t('link_copied'), 'success');
                           }
                         }}
-                        className="p-1.5 border border-white/40 text-neutral-300 hover:text-white hover:border-white transition-colors cursor-pointer"
+                        aria-label={t('share_news')}
+                        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center p-1.5 border border-white/40 text-neutral-300 hover:text-white hover:border-white transition-colors cursor-pointer"
                         title={t('share_news')}
                       >
-                        <Share2 size={13} />
+                        <Share2 size={13} aria-hidden="true" />
                       </button>
                     </div>
                   </div>
