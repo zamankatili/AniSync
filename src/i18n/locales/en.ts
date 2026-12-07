@@ -1407,6 +1407,7 @@ export default {
       "click_discover": "CLICK THE BUTTON AND DISCOVER YOUR NEXT MASTERPIECE!",
       "daily_recs": "DAILY RECOMMENDATIONS",
       "picks_live": "FROM LIVE ANILIST SEASON TRENDS",
+      "picks_finished_subtitle": "FROM ANILIST'S POPULAR FINISHED TITLES",
       "picks_personalized": "FOR YOUR TASTE",
       "taste_matches_title": "MEMBERS WITH SIMILAR TASTE",
       "taste_matches_desc": "BASED ON GENRES ON PUBLIC PROFILES",

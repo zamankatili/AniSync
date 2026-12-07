@@ -354,13 +354,13 @@ export const Discover = () => {
             <h2 className="text-3xl font-black text-white uppercase tracking-tighter flex items-center gap-4 flex-wrap">
               <Calendar size={28} strokeWidth={2.5} className="text-rose-500" />
               {t('daily_recs')}
-              {personalized && (
+              {personalized && picksState === 'ready' && (
                 <span className="text-[9px] bg-amber-400 text-black font-black px-2 py-1 border border-black uppercase tracking-widest">
                   {t('picks_personalized')}
                 </span>
               )}
             </h2>
-            <p className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest mt-1">{t('picks_live')}</p>
+            <p className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest mt-1">{t('picks_finished_subtitle')}</p>
           </div>
           <button
             type="button"

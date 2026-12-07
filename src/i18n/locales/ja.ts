@@ -1407,6 +1407,7 @@ export default {
       "click_discover": "ボタンをクリックして、次の傑作を見つけましょう！",
       "daily_recs": "毎日のおすすめ",
       "picks_live": "AniListのライブシーズントレンドより",
+      "picks_finished_subtitle": "AniListの人気完結作品から",
       "picks_personalized": "あなたの好み",
       "taste_matches_title": "似た好みのメンバー",
       "taste_matches_desc": "公開プロフィールのジャンルに基づく",

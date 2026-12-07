@@ -1407,6 +1407,7 @@ export default {
       "click_discover": "BUTONA TIKLA VE İZLEYECEĞİN SIRADAKİ ŞAHESERİ KEŞFET!",
       "daily_recs": "GÜNÜN ÖNERİLERİ",
       "picks_live": "CANLI ANİLİST SEZON TRENDLERİNDEN",
+      "picks_finished_subtitle": "ANILIST'İN POPÜLER BİTMİŞ ESERLERİNDEN",
       "picks_personalized": "ZEVKİNE UYAN",
       "taste_matches_title": "BENZER ZEVKLİ ÜYELER",
       "taste_matches_desc": "PROFİLLERDEKİ TÜRLERE GÖRE",

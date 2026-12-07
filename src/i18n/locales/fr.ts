@@ -1407,6 +1407,7 @@ export default {
       "click_discover": "CLIQUEZ ET DÉCOUVREZ VOTRE PROCHAIN CHEF-D'ŒUVRE !",
       "daily_recs": "RECOMMANDATIONS DU JOUR",
       "picks_live": "ISSUES DES TENDANCES ANILIST DU MOMENT",
+      "picks_finished_subtitle": "PARMI LES ŒUVRES POPULAIRES TERMINÉES D'ANILIST",
       "picks_personalized": "POUR TON GOÛT",
       "taste_matches_title": "MEMBRES AUX GOÛTS SIMILAIRES",
       "taste_matches_desc": "D'APRÈS LES GENRES DES PROFILS PUBLICS",

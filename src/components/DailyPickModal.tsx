@@ -4,7 +4,7 @@ import { ChevronRight, MessageSquare, Sparkles, Star, X } from 'lucide-react';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 import { localizeGenres } from '../lib/genreNames';
 import { getSafeImageUrl } from '../lib/utils';
-import type { UnifiedMedia } from '../types/unified';
+import { normalizeMediaStatus, type UnifiedMedia } from '../types/unified';
 import { ChibiMascot } from './ChibiMascot';
 
 interface DailyPickModalProps {
@@ -113,6 +113,11 @@ export const DailyPickModal: React.FC<DailyPickModalProps> = ({
                   <div className="mt-2 flex items-center gap-1 text-sm font-black text-rose-400">
                     <Star size={16} strokeWidth={2.5} fill="currentColor" /> {score}
                   </div>
+                  {normalizeMediaStatus(anime.status) === 'finished' && (
+                    <span className="mt-2 inline-block self-start border border-emerald-300 bg-emerald-400 px-2 py-0.5 text-[10px] font-black uppercase tracking-widest text-black">
+                      {t('status_finished')}
+                    </span>
+                  )}
                 </div>
               </div>
 

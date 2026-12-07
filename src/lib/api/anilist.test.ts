@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   buildAniListSearchQuery,
+  fetchAniListList,
+  fetchSeasonalTrendingAnime,
   getAniListMediaByMalId,
   mapAniListMedia,
   searchAniList,
@@ -220,6 +222,44 @@ describe('searchAniList — mock fetch ile GraphQL sözleşmesi', () => {
     expect(sentBody.variables?.format).toBe('NOVEL');
     expect(novel.items.map((item) => item.title.romaji)).toEqual(['Novel One']);
     expect(novel.items[0]?.kind).toBe('light_novel');
+  }, 20000);
+
+  it('FINISHED listesi durum filtreli gider; sezon trendi (TRENDING NOW) filtresiz kalır', async () => {
+    const bodies: Array<{ query?: string; variables?: Record<string, unknown> }> = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string, init: RequestInit) => {
+        bodies.push(JSON.parse(String(init.body ?? '{}')));
+        return stubResponse({
+          body: {
+            data: {
+              Page: {
+                pageInfo: { currentPage: 1, hasNextPage: false },
+                media: [mediaNode()],
+              },
+            },
+          },
+        });
+      }),
+    );
+
+    // Günün Önerileri havuzu: durum filtreli, popülerlik sıralı, 30'luk.
+    const finished = await fetchAniListList({ sort: 'POPULARITY_DESC', status: 'FINISHED', perPage: 30 });
+    expect(finished).toHaveLength(1);
+    expect(bodies[0]?.variables?.status).toBe('FINISHED');
+    expect(bodies[0]?.variables?.sort).toEqual(['POPULARITY_DESC']);
+    expect(bodies[0]?.variables?.perPage).toBe(30);
+    expect(bodies[0]?.query).toContain('$status: MediaStatus');
+    expect(bodies[0]?.query).toContain('status: $status');
+
+    // TRENDING NOW kaynağı değişmedi: aynı testte çağrılsa bile sorgusunda
+    // durum değişkeni/filtresi yoktur; devam eden sezon eserleri elenmez.
+    const seasonal = await fetchSeasonalTrendingAnime(12);
+    expect(seasonal.items).toHaveLength(1);
+    expect(bodies[1]?.variables?.status).toBeUndefined();
+    expect(bodies[1]?.query).not.toContain('$status');
+    expect(bodies[1]?.query).not.toContain('status:');
+    expect(bodies[1]?.query).toContain('sort: TRENDING_DESC');
   }, 20000);
 
   it('MAL id bulunamazsa (404) kaydet dönmek yerine null döner', async () => {

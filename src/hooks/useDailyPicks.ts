@@ -1,16 +1,20 @@
 /**
- * Günün Önerileri — bu sezonun CANLI AniList trendlerinden günün seçkisi.
+ * Günün Önerileri — AniList'te POPULARITY_DESC + status=FINISHED havuzundan
+ * günün seçkisi (yalnız yayınlanmış/bitmiş eserler, `fetchAniListList`).
  *
  * Zevk sinyali seçilen türlerden ve izleme listesindeki durum/puanlardan
  * türetilir; aynı ana tür peş peşe gelmesin diye basit çeşitlilik uygulanır.
  * Sinyal yoksa gün-indeksi ile liste kaydırılır (her gün farklı ama tutarlı).
  * Uydurma yok: kapak/puan/bölüm/genres hepsi canlı kayıttan gelir.
+ * Seçim mantığının kendisi `lib/dailyPicks` içindeki saf katmandadır;
+ * havuz bir kez daha `filterFinishedPicks` ile bitmiş eserlere indirgenir,
+ * böylece havuz kaynağı karışık durum dönse bile öneri yalnız bitişten olur.
  */
 import { useCallback, useEffect, useState } from 'react';
-import { fetchSeasonalTrendingAnime } from '../lib/api/anilist';
+import { fetchAniListList } from '../lib/api/anilist';
+import { selectDailyPicks } from '../lib/dailyPicks';
 import type { UnifiedMedia } from '../types/unified';
 import { useTasteProfile } from './useTasteProfile';
-import { pickDiverse, rankByTaste } from '../lib/tasteProfile';
 
 export type PicksState = 'loading' | 'ready' | 'error';
 
@@ -35,26 +39,15 @@ export function useDailyPicks(count = 3): UseDailyPicksResult {
     let cancelled = false;
     setState('loading');
 
-    fetchSeasonalTrendingAnime(24)
-      .then((result) => {
+    // 15 dk TTL'li paylaşılan AniList önbelleği `fetchAniListList` içinde
+    // durum/sıra/perPage içeren ayrı bir anahtarla kullanılır; sezon
+    // trendi ("TRENDING NOW") kendi anahtarıyla etkilenmeden kalır.
+    fetchAniListList({ sort: 'POPULARITY_DESC', status: 'FINISHED', perPage: 30 })
+      .then((pool) => {
         if (cancelled) return;
-        const ranked = rankByTaste(result.items, (item) => item.genres, weights);
-        const hasMatches = hasSignal && ranked.length > 0 && ranked[0].score > 0;
-        let picked: UnifiedMedia[];
-
-        if (hasMatches) {
-          picked = pickDiverse(ranked, count);
-        } else {
-          // Sinyal yoksa gün-indeksi ile kaydır; aynı gün herkeste tutarlı.
-          const dayIndex = Math.floor(Date.now() / 86400000);
-          const base = Math.max(1, ranked.length);
-          const offset = dayIndex % base;
-          const rotated = [...ranked.slice(offset), ...ranked.slice(0, offset)];
-          picked = pickDiverse(rotated, count);
-        }
-
-        setItems(picked);
-        setPersonalized(hasMatches);
+        const selection = selectDailyPicks(pool, { count, weights, hasSignal });
+        setItems(selection.items);
+        setPersonalized(selection.personalized);
         setState('ready');
       })
       .catch(() => {
