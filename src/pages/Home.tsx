@@ -258,7 +258,6 @@ export const Home = () => {
               onClick={() => setActiveTab('activity')}
               className={cn("shrink-0 min-h-[44px] px-2.5 font-black uppercase tracking-wide text-[10px] sm:text-xs whitespace-nowrap transition-colors border-l-4 border-white flex items-center justify-center gap-1 cursor-pointer", activeTab === 'activity' ? "bg-amber-400 text-black" : "text-white hover:bg-neutral-900")}
             >
-              <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-ping shrink-0" />
               <Activity size={14} strokeWidth={3} className={activeTab === 'activity' ? "text-black" : "text-amber-400"} />
               {t('home_tab_activity')}
             </button>
@@ -411,9 +410,6 @@ export const Home = () => {
             {/* Community Pulse Social Stream (Watch status, reviews, collection updates) */}
             <CommunityPulse />
 
-            {/* Compact Recent Activity Feed showing community list additions */}
-            <RecentActivityFeed compact={true} maxItems={3} />
-
             {/* Günün Önerisi — popup tetikleyicisi */}
             {picksState === 'ready' && todayPick && (
             <div className="bg-rose-600 p-4 md:p-5 border-2 border-white neo-shadow-white mb-8 relative overflow-hidden">
@@ -498,31 +494,10 @@ export const Home = () => {
       {/* Right Sidebar - Widgets */}
       <div className="hidden lg:block w-full lg:w-80 shrink-0 space-y-8">
         
-        {/* Recent Community Activity Widget */}
-        <div className="bg-black p-6 border-2 border-white/30 neo-shadow-white relative overflow-hidden group">
-          <div className="flex items-center justify-between mb-3 border-b-2 border-white/10 pb-3">
-            <h3 className="font-black text-white uppercase tracking-widest text-sm flex items-center gap-2">
-              <Activity size={18} className="text-amber-400" strokeWidth={2.5} /> {t('live_stream')}
-            </h3>
-            <span className="px-2 py-0.5 bg-red-600 text-white font-black text-[10px] uppercase tracking-wider flex items-center gap-1 border border-white">
-              <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping" /> {t('live_badge')}
-            </span>
-          </div>
-          <p className="font-bold text-neutral-400 text-xs uppercase tracking-wide mb-4 leading-relaxed">
-            {t('live_stream_desc')}
-          </p>
-          <button 
-            onClick={() => setActiveTab('activity')}
-            className="w-full bg-amber-400 text-black font-black uppercase tracking-widest py-2.5 min-h-[44px] border-2 border-black hover:bg-amber-300 transition-all text-xs flex items-center justify-center gap-2 neo-shadow cursor-pointer active:translate-x-0.5 active:translate-y-0.5"
-          >
-            <Activity size={15} strokeWidth={2.5} /> {t('open_live_stream')} →
-          </button>
-        </div>
-
         {isLargeScreen && <OnlineNow />}
 
         {/* Daily Poll Widget */}
-        {activePoll ? (
+        {activePoll && (
           <div className="bg-black p-6 border-4 border-white neo-shadow-white relative overflow-hidden group">
             <h3 className="font-black text-white mb-2 flex items-center gap-2 relative z-10 uppercase tracking-widest text-lg">
               <Flame size={24} strokeWidth={2.5} className="text-orange-500" /> {t('daily_poll')}
@@ -536,15 +511,6 @@ export const Home = () => {
             >
               {t('join_poll')}
             </button>
-          </div>
-        ) : (
-          <div className="bg-black p-6 border-2 border-white/20 relative overflow-hidden">
-            <h3 className="font-black text-white mb-2 flex items-center gap-2 relative z-10 uppercase tracking-widest text-lg">
-              <Flame size={20} strokeWidth={2.5} className="text-neutral-500" /> {t('poll_empty_title')}
-            </h3>
-            <p className="text-sm text-neutral-400 font-bold mb-2 relative z-10 uppercase tracking-wider mt-3">
-              {t('poll_empty_desc')}
-            </p>
           </div>
         )}
 
@@ -595,15 +561,8 @@ export const Home = () => {
                 <h3 className="font-black text-white text-sm uppercase tracking-wider">
                   {t('watch_party_title')}
                 </h3>
-                <span className="text-[10px] text-amber-400 font-bold uppercase flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
-                  {t('live_synced')}
-                </span>
               </div>
             </div>
-            <span className="text-[9px] font-black uppercase bg-emerald-500 text-black px-1.5 py-0.5 border border-black shrink-0">
-              {t('live_badge')}
-            </span>
           </div>
 
           <p className="text-xs text-neutral-300 font-medium leading-relaxed mb-4">
