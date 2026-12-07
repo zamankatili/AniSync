@@ -4,6 +4,7 @@ import LanguageDetector from 'i18next-browser-languagedetector';
 import { animeLifeSimTranslations } from './i18nAnimeLifeSim';
 import { adminTranslations } from './i18nAdmin';
 import { productPassTranslations } from './i18nProductPass';
+import { languageForCountry } from './lib/countryLanguage';
 
 /**
  * Locale kaynakları route-level bölme için dinamik yüklenir:
@@ -68,9 +69,52 @@ const syncHtmlLang = (lng?: string) => {
 
 // Başlangıç: algılanan dil + en (fallback). Suspense'e güvenmek yerine
 // main.tsx ilk render'dan önce bu promise'i bekler.
-export const i18nReady = Promise.all([loadLocale(i18n.language), loadLocale('en')]).then(() => {
+export const i18nReady = Promise.all([loadLocale(i18n.language), loadLocale('en')]).then(async () => {
+  syncHtmlLang(i18n.language);
+  await applyCountryLanguage();
   syncHtmlLang(i18n.language);
 });
+
+/**
+ * Bölgeye göre otomatik dil (ilk ziyarette): kayıtlı açık tercih
+ * (localStorage dedektör önbelleği veya ?lang=) varsa dokunulmaz;
+ * yoksa /api/geo ülke/bölge kodundan dil seçilir ve dedektör
+ * önbelleği üzerinden kalıcılaşır. Başarısızlıkta dedektör sonucu kalır.
+ */
+const COUNTRY_IP_TIMEOUT_MS = 1200;
+
+async function applyCountryLanguage(): Promise<void> {
+  try {
+    if (typeof localStorage !== 'undefined' && localStorage.getItem('i18nextLng')) return;
+  } catch {
+    // Depolama kapalıysa sorgu dizesi kontrolüne düşülür.
+  }
+  try {
+    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('lang')) return;
+  } catch {
+    // URL okunamazsa bölge adımına devam edilir.
+  }
+
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = controller
+    ? window.setTimeout(() => controller.abort(), COUNTRY_IP_TIMEOUT_MS)
+    : null;
+  try {
+    const response = await fetch('/api/geo', {
+      credentials: 'omit',
+      signal: controller?.signal,
+    });
+    if (!response.ok) return;
+    const data = (await response.json()) as { country?: unknown; region?: unknown };
+    const lang = languageForCountry(data?.country, data?.region);
+    if (!lang || baseLang(i18n.language) === lang) return;
+    await i18n.changeLanguage(lang);
+  } catch {
+    // Geo alınamazsa dedektör sonucu (tarayıcı dili) korunur.
+  } finally {
+    if (timer !== null) window.clearTimeout(timer);
+  }
+}
 
 i18n.on('languageChanged', (lng) => {
   const base = baseLang(lng);
