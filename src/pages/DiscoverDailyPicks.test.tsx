@@ -130,9 +130,13 @@ const finishedMedia = (anilistId: number, english: string): UnifiedMedia =>
     externalIds: { anilist: anilistId, mal: anilistId },
   }) as unknown as UnifiedMedia;
 
-/** Günün Önerileri bölümünün <section> kökü (başlık üzerinden). */
+/**
+ * Günün Önerileri bölümünün <section> kökü (başlık üzerinden).
+ * Bölüm gezgini (sticky çip şeridi) aynı etiketi taşıdığı için metin
+ * sorgusu artık çoğul eşleşir; başlık rolü + isimle bulunur (niyet aynı).
+ */
 const picksSection = (): HTMLElement => {
-  const heading = screen.getByText('daily_recs');
+  const heading = screen.getByRole('heading', { name: /daily_recs/ });
   const section = heading.closest('section');
   if (!section) throw new Error('daily_recs section bulunamadı');
   return section;

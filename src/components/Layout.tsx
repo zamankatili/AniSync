@@ -410,7 +410,7 @@ export const Layout = () => {
       </aside>
 
       {/* Main Content Area */}
-      <main ref={mainRef} className="flex-1 min-w-0 flex flex-col h-full relative overflow-y-auto overflow-x-hidden safe-area-top">
+      <main ref={mainRef} className="flex-1 min-w-0 flex flex-col h-full relative overflow-y-auto overflow-x-hidden scroll-smooth safe-area-top">
         {/* Dynamic Atmospheric Top Ambiance Bar */}
         <div 
           className="h-1.5 w-full shrink-0 transition-all duration-700 z-50 sticky top-0"

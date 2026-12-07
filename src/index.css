@@ -273,6 +273,202 @@ html[data-time-theme="light"] {
   --theme-glow: rgba(0, 0, 0, 0.08);
   --theme-shadow: 4px 4px 0px 0px #000000;
 }
+
+/* LIGHT-THEME-FLIP:START */
+/* ---- AÇIK TEMA UTILITY-FLIP (docs/design/01-design-system-audit.md T1) ----
+   "light" seçilince koyu gövde/utility'leri çeviren katman (T1 düzeltmesi).
+   Yaklaşım — tutarlı açık neo-brutalizm:
+   - Koyu yüzeyler beyaza/açık griye, beyaz metinler koyuya, beyaz
+     kenarlıklar/gölgeler siyaha döner; renkli vurgular (rose/amber/cyan/
+     emerald ...) AYNEN kalır (onlar bu listede yok).
+   - Kapsam YALNIZ `html[data-time-theme="light"]` altıdır; koyu temalara
+     sıfır etki. Özniteliği useThemeStore hem <html> hem <body>'ye yazar;
+     seçiciler <html> atası üzerinden yazılır (body her zaman html içindedir).
+   - !important: yukarıdaki light bloğuyla tutarlı — çevirimler Tailwind'in
+     @layer utilities içindeki utility'lerini kesin yensin diye. Utility'ler
+     specificity ile yenilir: `html[attr] .sınıf` (0,2,1), düz utility'den
+     (0,1,0) üstündür; hover çevirimleri pseudo-class ile (0,3,1) taban
+     çevirimini hover anında ezer. Bu yüzden taban ve hover kuralları aynı
+     !important düzeninde yazılmalıdır — aksi hâlde taban çevirim hover'ı
+     boğar (örn. bg-neutral-900 -> hover:bg-neutral-800).
+   - Bilinçli BIRAKILANLAR (aşağıda gerekçeli): alfa yüzeyler
+     (bg-black/60 vb. — resim/overlay üstü koyu scrim okunabilirliği)
+     çevrilmez; gradient from-black/to-black scrim'leri, bg-white/xx yarı
+     saydam beyazları ve focus: varyantları da dokunulmaz. Renkli hover
+     utility'leri (hover:bg-rose-* vb.) taban çevirimine yenilir — kabul
+     edilen küçük nüans kaybı. */
+
+/* Gövde: koyu paylaşılan kural `html, body` ikisini birden #050505 boyadığı
+   için html'e yazılan açık zemin body'de görünmezdi (T1'in kökü). Body'nin
+   kendi açık zemini + nokta dokusunun açık karşılığı burada zorlanır;
+   boyut/tekrar paylaşılan koyu kuraldan miras kalır. */
+html[data-time-theme="light"] body {
+  background-color: #f4f4f5 !important;
+  color: #171717 !important;
+  background-image:
+    radial-gradient(ellipse at 50% 0%, rgba(0, 0, 0, 0.05) 0%, transparent 60%),
+    radial-gradient(#00000010 1px, transparent 1px) !important;
+  color-scheme: light;
+}
+
+/* Yüzeyler: koyu kart/panel/input zeminleri açık karşılıklarına. */
+html[data-time-theme="light"] .bg-black {
+  background-color: #ffffff !important;
+}
+html[data-time-theme="light"] .bg-neutral-950 {
+  background-color: #fafafa !important;
+}
+html[data-time-theme="light"] .bg-neutral-900 {
+  background-color: #f4f4f5 !important;
+}
+html[data-time-theme="light"] .bg-neutral-800 {
+  background-color: #e7e5e4 !important;
+}
+html[data-time-theme="light"] .bg-neutral-700 {
+  background-color: #d4d4d8 !important;
+}
+
+/* Metin: beyaz/çok açık metin koyulaşır. neutral-500 stok #737373 yerine
+   #666666: #f4f4f5 üzerinde ~5.3:1 (AA normal metin), 400'ün #52525b'sinden
+   hafif olduğu için vurgu-soluk hiyerarşisi korunur. text-neutral-600
+   (#525252) açık zeminde zaten AA olduğu için çevrilmez. */
+html[data-time-theme="light"] .text-white,
+html[data-time-theme="light"] .text-neutral-100 {
+  color: #171717 !important;
+}
+html[data-time-theme="light"] .text-neutral-200 {
+  color: #27272a !important;
+}
+html[data-time-theme="light"] .text-neutral-300 {
+  color: #3f3f46 !important;
+}
+html[data-time-theme="light"] .text-neutral-400 {
+  color: #52525b !important;
+}
+html[data-time-theme="light"] .text-neutral-500 {
+  color: #666666 !important;
+}
+
+/* Kenarlıklar: beyaz çerçeve/ayraç siyaha; koyu neutral kenarlıklar açık
+   zeminde görünür griye (800 daha soluk, 700 daha belirgin — koyu temadaki
+   göreli vurgu sırası korunur). */
+html[data-time-theme="light"] .border-white {
+  border-color: #171717 !important;
+}
+html[data-time-theme="light"] .border-white\/10 {
+  border-color: rgba(23, 23, 23, 0.1) !important;
+}
+html[data-time-theme="light"] .border-white\/15 {
+  border-color: rgba(23, 23, 23, 0.15) !important;
+}
+html[data-time-theme="light"] .border-white\/20 {
+  border-color: rgba(23, 23, 23, 0.2) !important;
+}
+html[data-time-theme="light"] .border-white\/25 {
+  border-color: rgba(23, 23, 23, 0.25) !important;
+}
+html[data-time-theme="light"] .border-white\/30 {
+  border-color: rgba(23, 23, 23, 0.3) !important;
+}
+html[data-time-theme="light"] .border-white\/40 {
+  border-color: rgba(23, 23, 23, 0.4) !important;
+}
+html[data-time-theme="light"] .border-white\/50 {
+  border-color: rgba(23, 23, 23, 0.5) !important;
+}
+html[data-time-theme="light"] .border-white\/60 {
+  border-color: rgba(23, 23, 23, 0.6) !important;
+}
+html[data-time-theme="light"] .border-white\/70 {
+  border-color: rgba(23, 23, 23, 0.7) !important;
+}
+html[data-time-theme="light"] .border-white\/80 {
+  border-color: rgba(23, 23, 23, 0.8) !important;
+}
+html[data-time-theme="light"] .border-neutral-800 {
+  border-color: #d4d4d8 !important;
+}
+html[data-time-theme="light"] .border-neutral-700 {
+  border-color: #a1a1aa !important;
+}
+html[data-time-theme="light"] .divide-white\/10 > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(23, 23, 23, 0.1) !important;
+}
+html[data-time-theme="light"] .ring-white {
+  --tw-ring-color: #171717 !important;
+}
+
+/* Gölgeler ve özel yüzeyler: beyaz neo gölge açık zeminde kaybolurdu.
+   .neo-shadow (accent) ile siyah mikro gölgeler zaten doğru — dokunulmaz;
+   .neo-surface-light da öyle (accent light'ta siyah). neo-eyebrow,
+   text-neutral-400'ün sınıf karşılığı olduğu için aynı koyulaştırmayı alır. */
+html[data-time-theme="light"] .neo-shadow-white {
+  box-shadow: 4px 4px 0px 0px #171717 !important;
+}
+html[data-time-theme="light"] .neo-shadow-2-white {
+  box-shadow: 2px 2px 0px 0px #171717 !important;
+}
+html[data-time-theme="light"] .neo-surface-dark {
+  background-color: #ffffff !important;
+  border-color: #171717 !important;
+  box-shadow: 4px 4px 0px 0px #171717 !important;
+}
+html[data-time-theme="light"] .neo-eyebrow {
+  color: #52525b !important;
+}
+
+/* Hover durumları: çevrilmiş tabanların hover'ı ya açık karşılığıyla
+   çevrilir ya da koyu hover + beyaz metin çiftiyle korunur. */
+html[data-time-theme="light"] .hover\:text-white:hover {
+  color: #171717 !important;
+}
+html[data-time-theme="light"] .group:hover .group-hover\:text-white {
+  color: #171717 !important;
+}
+html[data-time-theme="light"] .hover\:border-white:hover {
+  border-color: #171717 !important;
+}
+html[data-time-theme="light"] .hover\:border-white\/20:hover {
+  border-color: rgba(23, 23, 23, 0.2) !important;
+}
+html[data-time-theme="light"] .hover\:border-white\/30:hover {
+  border-color: rgba(23, 23, 23, 0.3) !important;
+}
+html[data-time-theme="light"] .hover\:border-white\/40:hover {
+  border-color: rgba(23, 23, 23, 0.4) !important;
+}
+html[data-time-theme="light"] .hover\:border-white\/50:hover {
+  border-color: rgba(23, 23, 23, 0.5) !important;
+}
+html[data-time-theme="light"] .hover\:bg-neutral-950:hover {
+  background-color: #fafafa !important;
+}
+html[data-time-theme="light"] .hover\:bg-neutral-900:hover {
+  background-color: #f4f4f5 !important;
+}
+html[data-time-theme="light"] .hover\:bg-neutral-800:hover {
+  background-color: #e7e5e4 !important;
+}
+html[data-time-theme="light"] .hover\:bg-neutral-700:hover {
+  background-color: #d4d4d8 !important;
+}
+/* hover:bg-white: açık zeminde beyaz hover görünmez olurdu; koyuya çevrilir
+   ve metin beyaza zorlanır (hover:text-black eşleşmesini de ezer — koyu
+   üzerinde beyaz metin her durumda okunur). */
+html[data-time-theme="light"] .hover\:bg-white:hover {
+  background-color: #171717 !important;
+  color: #ffffff !important;
+}
+/* hover:bg-black çevrilmez (koyu hover, açık temada da güçlü geri bildirim);
+   ama taban metin çevirimiyle kişi koyu metinle kalırdı — hover'da metni
+   beyaza zorla. Bu kural hover:bg-white kuralından SONRA durmalı: aynı
+   specificity'de kaynak sırası kazanır (ikisi aynı öğede çakışmasa da
+   hover:text-white kuralını ezmesi için taban kurallarından sonra gelir). */
+html[data-time-theme="light"] .hover\:bg-black:hover {
+  color: #ffffff !important;
+}
+/* LIGHT-THEME-FLIP:END */
+
 /* ERİŞİLEBİLİRLİK: hareket tercihine saygı duy.
    Bu blok CSS animasyon/geçişlerini kapsar; JS (framer-motion/motion)
    animasyonları buraya tâbi değildir — onların karşılığı src/main.tsx'teki

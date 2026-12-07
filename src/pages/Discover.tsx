@@ -170,10 +170,26 @@ export const Discover = () => {
     </>
   );
 
+  /**
+   * Bölüm gezgini (hero altı sticky şerit) + bölüm kaydırma payı.
+   * Pay hesabı Layout'taki sticky başlıklara dayanır (Layout.tsx): şerit
+   * (6px) + mobil başlık (alt kenar 68px; sm'de 84px) / masaüstü başlık
+   * (alt kenar ~104px) + gezgin yüksekliği (py-2 + 44px çip + kenarlık ≈ 64px)
+   * + 8px nefes. Başlık yükseklikleri Layout'ta değişirse bu değerler de
+   * güncellenmeli. Kök `flex flex-col gap-*`: space-y marjları sticky
+   * hesabını belirsizleştirmesin diye aralık gap ile verilir, marj yok.
+   * Çip tıklaması çapa (href="#id") gider; LazyMount bölümleri görünür
+   * olunca mount olur — id'ler dış <section> sarmalayıcısında, mount
+   * öncesinde de vardır.
+   */
+  const discNavLinkClass =
+    'inline-flex min-h-[44px] shrink-0 items-center justify-center whitespace-nowrap px-3 py-2 border-2 border-white/30 bg-black text-white text-[10px] sm:text-xs font-black uppercase tracking-wider transition-colors hover:bg-white hover:text-black';
+  const discSectionClass = 'scroll-mt-[140px] sm:scroll-mt-[156px] md:scroll-mt-[176px]';
+
   return (
-    <div className="space-y-10 md:space-y-16">
+    <div className="flex flex-col gap-10 md:gap-16">
       {/* Hero Section - Infinite Random Discovery Engine */}
-      <section className="relative overflow-hidden bg-white border-4 border-black p-6 md:p-10 neo-shadow-white group">
+      <section id="discover-random" className={`${discSectionClass} relative overflow-hidden bg-white border-4 border-black p-6 md:p-10 neo-shadow-white group`}>
         <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10 mix-blend-overlay pointer-events-none"></div>
         <div className="relative z-10 flex flex-col md:flex-row items-center gap-10">
           <div className="flex-1 space-y-6 text-center md:text-left w-full h-full flex flex-col justify-center">
@@ -347,8 +363,47 @@ export const Discover = () => {
         </div>
       </section>
 
+      {/* Bölüm gezgini: gerçek DOM sırasındaki 9 bölüme çapa bağlantıları.
+          Etiketler bölüm başlık anahtarlarından (daily_recs, trending_now,
+          discover_region_title, shelf_title, genre_watchlist_title,
+          social_feed_title); kısa başlığı olmayanlar için discNav_* anahtarları. */}
+      <nav
+        aria-label={t('discNav_label')}
+        className="sticky top-[68px] sm:top-[84px] md:top-[104px] z-40 bg-black/95 backdrop-blur-md border-2 border-white/25 neo-shadow-white px-2 py-2"
+      >
+        <ul className="flex gap-2 overflow-x-auto hide-scrollbar">
+          <li className="shrink-0">
+            <a href="#discover-random" aria-label={t('discNav_random')} className={discNavLinkClass}>{t('discNav_random')}</a>
+          </li>
+          <li className="shrink-0">
+            <a href="#discover-daily" aria-label={t('daily_recs')} className={discNavLinkClass}>{t('daily_recs')}</a>
+          </li>
+          <li className="shrink-0">
+            <a href="#discover-trending" aria-label={t('trending_now')} className={discNavLinkClass}>{t('trending_now')}</a>
+          </li>
+          <li className="shrink-0">
+            <a href="#discover-region" aria-label={t('discover_region_title')} className={discNavLinkClass}>{t('discover_region_title')}</a>
+          </li>
+          <li className="shrink-0">
+            <a href="#discover-donghua" aria-label={t('shelf_title')} className={discNavLinkClass}>{t('shelf_title')}</a>
+          </li>
+          <li className="shrink-0">
+            <a href="#discover-similar" aria-label={t('discNav_similar')} className={discNavLinkClass}>{t('discNav_similar')}</a>
+          </li>
+          <li className="shrink-0">
+            <a href="#discover-genres" aria-label={t('genre_watchlist_title')} className={discNavLinkClass}>{t('genre_watchlist_title')}</a>
+          </li>
+          <li className="shrink-0">
+            <a href="#discover-media" aria-label={t('discNav_media')} className={discNavLinkClass}>{t('discNav_media')}</a>
+          </li>
+          <li className="shrink-0">
+            <a href="#discover-social" aria-label={t('social_feed_title')} className={discNavLinkClass}>{t('social_feed_title')}</a>
+          </li>
+        </ul>
+      </nav>
+
       {/* Günün Önerileri — keşif motorunun hemen altında, trendlerin üstünde */}
-      <section>
+      <section id="discover-daily" className={discSectionClass}>
         <div className="flex items-center justify-between mb-8 pb-4 border-b-4 border-white/20 gap-4 flex-wrap">
           <div>
             <h2 className="text-3xl font-black text-white uppercase tracking-tighter flex items-center gap-4 flex-wrap">
@@ -406,7 +461,7 @@ export const Discover = () => {
       </section>
 
       {/* Trending Section */}
-      <section>
+      <section id="discover-trending" className={discSectionClass}>
         <div className="flex items-center justify-between mb-8 pb-4 border-b-4 border-white/20">
           <h2 className="text-3xl font-black text-white uppercase tracking-tighter flex items-center gap-4">
             {t('trending_now')}
@@ -457,7 +512,7 @@ export const Discover = () => {
       </section>
 
       {/* Bölgesel Keşif — Çin (donghua) dahil menşe ülke filtresi */}
-      <section ref={regionSectionRef}>
+      <section ref={regionSectionRef} id="discover-region" className={discSectionClass}>
         <div className="flex items-start justify-between mb-8 pb-4 border-b-4 border-white/20 gap-4 flex-wrap">
           <div>
             <h2 className="text-3xl font-black text-white uppercase tracking-tighter flex items-center gap-4 flex-wrap">
@@ -547,21 +602,21 @@ export const Discover = () => {
       </section>
 
       {/* Elle küratörlü Xianxia & Donghua rafı */}
-      <section>
+      <section id="discover-donghua" className={discSectionClass}>
         <LazyMount fallback={sectionSkeleton}>
           <DonghuaShelf />
         </LazyMount>
       </section>
 
       {/* NEW FEATURE: Similar Anime Recommendation Engine */}
-      <section>
+      <section id="discover-similar" className={discSectionClass}>
         <LazyMount fallback={sectionSkeleton}>
           <SimilarAnimeFinder />
         </LazyMount>
       </section>
 
       {/* Recharts Genre Data Visualization Section */}
-      <section>
+      <section id="discover-genres" className={discSectionClass}>
         <LazyMount fallback={sectionSkeleton}>
           <Suspense fallback={sectionSkeleton}>
             <GenreTrendingVisualization />
@@ -570,7 +625,7 @@ export const Discover = () => {
       </section>
 
       {/* Multi-Media (Manga, Novel, Games) & Waifu/Husbando Character Shrine */}
-      <section>
+      <section id="discover-media" className={discSectionClass}>
         <LazyMount fallback={sectionSkeleton}>
           <Suspense fallback={sectionSkeleton}>
             <MultiMediaHub />
@@ -579,7 +634,7 @@ export const Discover = () => {
       </section>
 
       {/* Community Social Feed Section */}
-      <section className="pt-4">
+      <section id="discover-social" className={`${discSectionClass} pt-4`}>
         <LazyMount fallback={sectionSkeleton}>
           <Suspense fallback={sectionSkeleton}>
             <SocialFeedSection />
