@@ -17,6 +17,8 @@ import { TasteProfileSurveyModal } from '../components/TasteProfileSurveyModal';
 import { OtakuLevelBadge } from '../components/OtakuLevelBadge';
 import { DailyPromptCard } from '../components/DailyPromptCard';
 import { DailyQuestsPanel } from '../components/DailyQuestsPanel';
+import { WelcomeBackCard } from '../components/WelcomeBackCard';
+import { diffDayKeys, getLocalDayKey, isValidDayKey } from '../lib/dayKey';
 import { DailyPickModal } from '../components/DailyPickModal';
 import { UnifiedRecommendationHub } from '../components/UnifiedRecommendationHub';
 import { TasteMatchSection } from '../components/TasteMatchSection';
@@ -39,6 +41,42 @@ import { LazyMount } from '../components/LazyMount';
 /** Sekme sırası — klavye (ok tuşları) gezinmesi ve roving tabindex bunu kullanır. */
 const HOME_TAB_IDS = ['feed', 'activity', 'multimedia', 'memes', 'news'] as const;
 type HomeTabId = (typeof HOME_TAB_IDS)[number];
+
+/**
+ * Son-görülme takibi (Faz 3, 03 §5.7.2): yerel gün anahtarı (`dayKey` lib)
+ * localStorage'da saklanır; bugünle farkı ≥7 günse Hoş Geldin Dönüşü kartı
+ * gösterilmeye aday olur. İlk ziyarette önceki gün yoktur → kart çıkmaz.
+ * Anlık görüntü modülde bir kez hesaplanır (StrictMode çift mount'unda
+ * "bugün" karşılaştırması sıfırlanmasın diye); yazım effect'te yapılır.
+ */
+const LAST_SEEN_DAY_STORAGE_KEY = 'anisync_last_seen_day';
+
+interface LastSeenSnapshot {
+  today: string;
+  lastSeenDay: string | null;
+  gapDays: number | null;
+}
+
+let cachedLastSeenSnapshot: LastSeenSnapshot | null = null;
+
+function readLastSeenSnapshot(): LastSeenSnapshot {
+  if (cachedLastSeenSnapshot) return cachedLastSeenSnapshot;
+  const today = getLocalDayKey();
+  let lastSeenDay: string | null = null;
+  try {
+    const raw = localStorage.getItem(LAST_SEEN_DAY_STORAGE_KEY);
+    if (raw && isValidDayKey(raw)) lastSeenDay = raw;
+  } catch {
+    // Depolama kapalıysa ilk ziyaret sayılır; kart çıkmaz.
+  }
+  const gap = lastSeenDay ? diffDayKeys(lastSeenDay, today) : null;
+  cachedLastSeenSnapshot = {
+    today,
+    lastSeenDay,
+    gapDays: gap !== null && Number.isFinite(gap) ? gap : null,
+  };
+  return cachedLastSeenSnapshot;
+}
 
 export const Home = () => {
   const { t } = useAppTranslation();
@@ -83,6 +121,16 @@ export const Home = () => {
 
   /** Günün Görevleri paneli: anket modalı kapanınca oy durumunu tazeler. */
   const [panelRefreshKey, setPanelRefreshKey] = useState(0);
+
+  /** Hoş Geldin Dönüşü (03 §5.7.2): son görülme gününü bugünle işaretle. */
+  const welcomeSnapshot = readLastSeenSnapshot();
+  useEffect(() => {
+    try {
+      localStorage.setItem(LAST_SEEN_DAY_STORAGE_KEY, welcomeSnapshot.today);
+    } catch {
+      // Depolama kapalıysa takip oturumluk kalır; kart da çıkmaz.
+    }
+  }, [welcomeSnapshot.today]);
 
   /** Panelden meydan okuma: DailyModalManager deseniyle bugünün günü seçilerek açılır. */
   const openTodayChallenge = () => {
@@ -315,6 +363,17 @@ export const Home = () => {
         </div>
 
         {!isLargeScreen && <OnlineNow variant="compact" className="mb-6" />}
+
+        {/* Hoş Geldin Dönüşü kartı (03 §5.7.2) — ≥7 gün aradan dönüşte tek seferlik, panelin üstünde */}
+        {welcomeSnapshot.gapDays !== null && welcomeSnapshot.gapDays >= 7 && welcomeSnapshot.lastSeenDay && (
+          <div className="mb-6">
+            <WelcomeBackCard
+              gapDays={welcomeSnapshot.gapDays}
+              lastSeenDay={welcomeSnapshot.lastSeenDay}
+              onOpenPoll={() => setIsPollModalOpen(true)}
+            />
+          </div>
+        )}
 
         {/* Günün Görevleri paneli (03 §5.5) — ana sütunda, tüm ekranlarda görünür */}
         <div className="mb-6">

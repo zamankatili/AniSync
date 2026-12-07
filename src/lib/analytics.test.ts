@@ -64,6 +64,11 @@ describe('analytics', () => {
       MASTERY_TIER_UNLOCKED: 'mastery_tier_unlocked',
       EXPLORATION_MAP_OPENED: 'exploration_map_opened',
       EXPLORATION_REGION_OPENED: 'exploration_region_opened',
+      SEASON_VIEWED: 'season_viewed',
+      SEASON_MILESTONE_DONE: 'season_milestone_done',
+      SEASON_COMPLETED: 'season_completed',
+      WELCOME_BACK_SHOWN: 'welcome_back_shown',
+      WELCOME_BACK_QUEST_DONE: 'welcome_back_quest_done',
     });
     Object.values(PROGRESS_EVENTS).forEach((name) => {
       expect(sanitizeEventName(name)).toBe(name);

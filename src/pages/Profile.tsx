@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useEffect, lazy, Suspense } from 'react';
-import { useAppStore } from '../context/AppStore';
+import { useAppStore, completedSeasonIdsFromRetention } from '../context/AppStore';
 import { useToastStore } from '../store/useToastStore';
-import { Settings, Play, CheckCircle, Heart, Clock, BarChart3, Navigation as NavigationIcon, ChevronRight, LogOut, PieChart as PieChartIcon, Grid3X3, FileUp, Compass, Download, Trash2 } from 'lucide-react';
+import { Settings, Play, CheckCircle, Heart, Clock, BarChart3, Navigation as NavigationIcon, ChevronRight, LogOut, PieChart as PieChartIcon, Grid3X3, FileUp, Compass, Download, Trash2, Trophy } from 'lucide-react';
 import { motion } from 'motion/react';
 import { cn, getSafeImageUrl } from '../lib/utils';
 import { resolveAvatar } from '../lib/avatar';
@@ -30,11 +30,12 @@ import { OtakuRankBadges } from '../components/OtakuRankBadges';
 import { XpLeaderboard } from '../components/XpLeaderboard';
 import { calculateKarma, getLevelForKarma, BADGES } from '../data/badgeData';
 import { localizeBadgeTitle, localizeLevelTitle } from '../lib/badgeLocalization';
+import { civilizationById } from '../lib/civilization';
 import { useQuizStore } from '../store/useQuizStore';
 
 export const Profile = () => {
   const { t } = useAppTranslation();
-  const { watchlist: myWatchlist, userProfile: myProfile, currentUser, logout, userNamedLists, setFeaturedBadgeId: syncFeaturedBadgeId } = useAppStore();
+  const { watchlist: myWatchlist, userProfile: myProfile, currentUser, logout, userNamedLists, retention, setFeaturedBadgeId: syncFeaturedBadgeId } = useAppStore();
   const { addToast } = useToastStore();
   const navigate = useNavigate();
   const { uid } = useParams();
@@ -211,6 +212,18 @@ export const Profile = () => {
     ?? (isOwnProfile ? (featuredBadgeId ?? ownPublicFeaturedBadgeId ?? seedFeaturedBadgeId) : undefined);
   const featuredBadge = BADGES.find(b => b.id === effectiveFeaturedBadgeId);
 
+  // Faz 3 (K2) uygarlık kimliği: başka profilde yalnız sahibin
+  // `usersPublic.civId` aynası okunur; alan yoksa ya da kimlik bilinmiyorsa
+  // rozet gösterilmez (uydurma kimlik yok). Kendi profilinde kimlik
+  // Expeditions DNA kartında yaşar — burada tekrar gösterilmez.
+  const targetCivId = !isOwnProfile
+    ? (targetProfile as (Partial<UserProfile> & { civId?: unknown }) | null)?.civId
+    : undefined;
+  const visitorCiv = civilizationById(targetCivId);
+  // Kendi sezon satırı retention'daki tamamlanmış sezondan türetilir;
+  // tamamlanmış sezon yoksa satır hiç render edilmez.
+  const ownSeasonBadgeIds = isOwnProfile ? completedSeasonIdsFromRetention(retention) : [];
+
   const stats = [
     { labelKey: 'total_anime', value: watchlist.length, icon: Play, color: 'text-black', bg: 'bg-white' },
     { labelKey: 'completed', value: completed.length, icon: CheckCircle, color: 'text-black', bg: 'bg-white' },
@@ -286,6 +299,15 @@ export const Profile = () => {
                     >
                       <span>{featuredBadge.icon}</span>
                       <span>{localizeBadgeTitle(featuredBadge.id, featuredBadge.titleTr)}</span>
+                    </span>
+                  )}
+                  {visitorCiv && (
+                    <span
+                      className="text-white border-2 border-black font-black text-[11px] px-2 py-0.5 uppercase tracking-wider flex items-center gap-1 shadow-[2px_2px_0px_0px_#000]"
+                      style={{ backgroundColor: visitorCiv.color }}
+                    >
+                      <span>{visitorCiv.icon}</span>
+                      <span>{t(visitorCiv.titleKey)}</span>
                     </span>
                   )}
                 </div>
@@ -430,6 +452,33 @@ export const Profile = () => {
           onSelectFeaturedBadge={handleSelectFeaturedBadge}
         />
       </motion.div>
+
+      {/* Kendi sezon rozetleri (Faz 3): yalnız tamamlanmış sezon varsa */}
+      {ownSeasonBadgeIds.length > 0 && (
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.28 }}
+        >
+          <div className="bg-white border-4 border-black p-6 neo-shadow">
+            <h2 className="flex items-center gap-2 text-sm font-black uppercase tracking-widest text-black">
+              <Trophy size={18} strokeWidth={2.5} aria-hidden="true" />
+              {t('season_news')}
+            </h2>
+            <div className="mt-4 flex flex-wrap gap-2">
+              {ownSeasonBadgeIds.map((seasonId) => (
+                <span
+                  key={seasonId}
+                  className="bg-amber-400 text-black border-2 border-black font-black text-[11px] px-2 py-0.5 uppercase tracking-wider flex items-center gap-1 shadow-[2px_2px_0px_0px_#000]"
+                >
+                  <Trophy size={12} strokeWidth={2.5} aria-hidden="true" />
+                  <span>{seasonId}</span>
+                </span>
+              ))}
+            </div>
+          </div>
+        </motion.div>
+      )}
 
       {/* XP liderlik tablosu + kazanım kuralları */}
       <motion.div

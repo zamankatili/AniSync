@@ -128,8 +128,17 @@ service cloud.firestore {
     // ve presence gösterimi için kaba 5 dakikalık aktivite kovası + gün
     // anahtarı. Tam `lastSeen`
     // zaman damgası, e-posta, `role` ve ban alanları aynaya giremez.
+    //
+    // Kapı K2 (Kalıcılık Faz 3, docs/product/03 §5.3/§5.6/§8.3): aynaya iki
+    // alan daha açıldı — türetilmiş uygarlık kimliği (`civId`) ve son üç
+    // tamamlanmış sezonun rozet kimlikleri (`seasonBadgeIds`). İkisi de
+    // kozmetiktir, yetki vermez; yazım yalnız sahibe aittir (aşağıdaki blok).
+    // YAYIN SIRASI: bu kural değişikliği istemci sürümünden ÖNCE (ya da
+    // aynı anda) canlıya çıkmalıdır; istemci önce çıkarsa yeni alanları
+    // içeren ayna yazımları ret alır (istemci hatayı yutar, ana yazımı
+    // etkilemez; kurallar güncellenince bir sonraki senkronda yazılır).
     function isValidPublicProfile(data) {
-      return data.keys().hasOnly(['name', 'handle', 'photoURL', 'avatarSeed', 'bio', 'favoriteGenres', 'xpTotal', 'activeBucket', 'activeDay', 'featuredBadgeId'])
+      return data.keys().hasOnly(['name', 'handle', 'photoURL', 'avatarSeed', 'bio', 'favoriteGenres', 'xpTotal', 'activeBucket', 'activeDay', 'featuredBadgeId', 'civId', 'seasonBadgeIds'])
         && (!data.keys().hasAny(['name'])
             || (data.name is string && data.name.size() >= 1 && data.name.size() <= 80))
         && (!data.keys().hasAny(['handle'])
@@ -156,7 +165,20 @@ service cloud.firestore {
         // Öne çıkan rozet kimliği: sahibin seçimi; rozet kimliği kısa sistem
         // anahtarıdır (≤64). Boş metin "seçim yok" sayılır, okuyucu yok sayar.
         && (!data.keys().hasAny(['featuredBadgeId'])
-            || (data.featuredBadgeId is string && data.featuredBadgeId.size() <= 64));
+            || (data.featuredBadgeId is string && data.featuredBadgeId.size() <= 64))
+        // K2 uygarlık kimliği: sistem tanımlı kısa slug (örn. `library`);
+        // serbest metin unvan buradan giremez. Boş metin desen gereği reddedilir.
+        && (!data.keys().hasAny(['civId'])
+            || (data.civId is string && data.civId.size() <= 40
+                && data.civId.matches('^[a-z0-9-]+$')))
+        // K2 sezon rozetleri: son üç tamamlanmış sezon kimliği. SINIR:
+        // kural dili eleman döngüsü kuramadığı için eleman bazlı tip/uzunluk
+        // denetimi burada yapılamaz; burada yalnız liste tipi + ≤3 eleman
+        // sınırı zorlanır. Her elemanın kısa metin (≤40) olması istemci
+        // sanitizer'ıyla sağlanır; kalan güven dürüst istemcidir (yazım
+        // yalnız sahibe ait, alan kozmetiktir — bkz. G-01 ayna varsayımı).
+        && (!data.keys().hasAny(['seasonBadgeIds'])
+            || (data.seasonBadgeIds is list && data.seasonBadgeIds.size() <= 3));
     }
 
     // ─── Kullanıcı profili ────────────────────────────────────

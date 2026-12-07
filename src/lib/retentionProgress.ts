@@ -1,12 +1,15 @@
 /**
  * Sefer ilerlemesi türetme + retention dokümanı sanitizer'ı
- * (Kalıcılık Faz 2 çekirdeği, docs/product/03 §5.1/§5.2/§8.2).
+ * (Kalıcılık Faz 2 çekirdeği, docs/product/03 §5.1/§5.2/§8.2;
+ * Faz 3 §5.6 sezon ilerlemesi alanı).
  *
- * Saklanan tek şey kimliklerdir (`startedExpeditions`, `masteryUnlocked`);
- * adım ilerlemesi her seferinde watchlist/knowledge'tan türetilir.
- * Bu modül AppStore'a dokunmaz — senkron köprüsü UI/sync ajanının işidir.
+ * Saklanan tek şey kimliklerdir (`startedExpeditions`, `masteryUnlocked`,
+ * `seasonProgress`); adım ilerlemesi her seferinde watchlist/knowledge'tan
+ * türetilir. Bu modül AppStore'a dokunmaz — senkron köprüsü UI/sync
+ * ajanının işidir.
  */
 import type { Campaign, CampaignStep } from '../data/campaigns';
+import { SEASON_MILESTONE_KEYS } from '../data/seasons';
 import type { WatchStatus } from '../types';
 import {
   hasAnyKnowledgeEvidence,
@@ -110,14 +113,32 @@ export function deriveAllExpeditionProgress(
 }
 
 /**
+ * Faz 3 sezon ilerlemesi (`seasonJourney.getCurrentSeason` çıktısıyla
+ * kullanılan tek aktif/son sezon kaydı, §5.6):
+ *  - `seasonId`: `getCurrentSeason` biçimi (`YYYY-<winter|spring|summer|autumn>`,
+ *    Aralık bir sonraki yılın kışına yazılır; örn. `2027-winter`),
+ *  - `milestones`: kanıtlanmış milestone anahtarları (`started` / `midpoint` /
+ *    `final` / `community`, `src/data/seasons.ts`),
+ *  - `completedAt`: sezon tamamlandığında ISO zaman damgası (isteğe bağlı).
+ */
+export interface SeasonProgress {
+  seasonId: string;
+  milestones: string[];
+  completedAt?: string;
+}
+
+/**
  * `users/{uid}/customData/retention` dokümanının istemci şeması (v1).
  * `masteryUnlocked` girdileri `masteryUnlockKey()` biçimindedir
  * (örn. `genre:action:2`); sanitizer biçimi doğrulamaz, yalnız temizler.
+ * `seasonProgress` Faz 3'te eklenen isteğe bağlı alandır; eski (Faz 2)
+ * dokümanlarda yoktur ve yokluğu geçerli sayılır — şema sürümü `v: 1` kalır.
  */
 export interface RetentionProgressDoc {
   v: 1;
   startedExpeditions: string[];
   masteryUnlocked: string[];
+  seasonProgress?: SeasonProgress;
 }
 
 /** Boş v1 dokümanı (her çağrıda taze dizi kopyalarıyla). */
@@ -145,6 +166,56 @@ function sanitizeStringList(value: unknown, maxEntries: number): string[] {
   return out;
 }
 
+/** `seasonJourney.getCurrentSeason` çıktısı `seasonId` biçimiyle aynı. */
+const SEASON_ID_PATTERN = /^\d{4}-(winter|spring|summer|autumn)$/;
+const SEASON_MILESTONE_KEY_SET: ReadonlySet<string> = new Set(SEASON_MILESTONE_KEYS);
+
+function sanitizeSeasonMilestones(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const entry of value) {
+    if (typeof entry !== 'string') continue;
+    const clean = entry.trim();
+    if (!SEASON_MILESTONE_KEY_SET.has(clean)) continue;
+    if (seen.has(clean)) continue;
+    seen.add(clean);
+    out.push(clean);
+  }
+  return out;
+}
+
+/**
+ * `seasonProgress` alanını alan bazlı fail-closed temizler:
+ *  - alan nesne değilse ya da `seasonId` biçim dışıysa alan tümüyle düşer
+ *    (dokümanın diğer alanları korunur),
+ *  - `milestones` dizi değilse boş listeye iner; girdiler bilinen
+ *    milestone anahtarlarıyla sınırlanır, tekilleştirilir,
+ *  - `completedAt` metin değilse / ayrıştırılamıyorsa yalnız o alan düşer.
+ */
+function sanitizeSeasonProgress(value: unknown): SeasonProgress | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+  const progress = value as Record<string, unknown>;
+  if (typeof progress.seasonId !== 'string') return undefined;
+  const seasonId = progress.seasonId.trim();
+  if (!SEASON_ID_PATTERN.test(seasonId)) return undefined;
+
+  const milestones = sanitizeSeasonMilestones(progress.milestones);
+  const completedAtRaw = typeof progress.completedAt === 'string' ? progress.completedAt.trim() : '';
+  const completedAt =
+    completedAtRaw &&
+    completedAtRaw.length <= MAX_ENTRY_LENGTH &&
+    !Number.isNaN(Date.parse(completedAtRaw))
+      ? completedAtRaw
+      : undefined;
+
+  return {
+    seasonId,
+    milestones,
+    ...(completedAt ? { completedAt } : {}),
+  };
+}
+
 /**
  * Retention dokümanını alan bazlı fail-closed temizler:
  * bozuk/vardiya dışı alan varsayılana iner, sağlam alanlar korunur.
@@ -152,15 +223,19 @@ function sanitizeStringList(value: unknown, maxEntries: number): string[] {
  * `v` bozuk olsa bile geçerli diziler korunur (v çıktıda hep 1 olur) —
  * sürümü bilinmeyen şeklin dizileri kimlik listesi olduğu için yeniden
  * yorumlanmaz, yalnız uzunluk/çift kırpması uygulanır.
+ * `seasonProgress` bozuksa alan düşer (diğer alanlar kalır); alan yoksa
+ * (eski Faz 2 dokümanı) çıktı da alanı içermez.
  */
 export function sanitizeRetentionProgress(raw: unknown): RetentionProgressDoc {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     return emptyRetentionProgress();
   }
   const doc = raw as Record<string, unknown>;
+  const seasonProgress = sanitizeSeasonProgress(doc.seasonProgress);
   return {
     v: 1,
     startedExpeditions: sanitizeStringList(doc.startedExpeditions, MAX_STARTED_EXPEDITIONS),
     masteryUnlocked: sanitizeStringList(doc.masteryUnlocked, MAX_MASTERY_UNLOCKED),
+    ...(seasonProgress ? { seasonProgress } : {}),
   };
 }

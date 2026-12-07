@@ -11,7 +11,10 @@ import { useXpStore } from '../store/useXpStore';
 import { useQuizStore } from '../store/useQuizStore';
 import { BADGES, awardUnlockedBadgeRewards, badgeUnlockLedgerKey, evaluateBadges } from '../data/badgeData';
 import { getLocalDayKey } from '../lib/dayKey';
-import { sanitizeRetentionProgress, emptyRetentionProgress, type RetentionProgressDoc } from '../lib/retentionProgress';
+import { sanitizeRetentionProgress, emptyRetentionProgress, type RetentionProgressDoc, type SeasonProgress } from '../lib/retentionProgress';
+import { deriveMastery } from '../lib/mastery';
+import { deriveCivilization } from '../lib/civilization';
+import { SEASON_MILESTONE_KEYS } from '../data/seasons';
 
 export type { RetentionProgressDoc };
 import { useToastStore } from '../store/useToastStore';
@@ -47,6 +50,8 @@ interface AppState {
   markExpeditionStarted: (campaignId: string) => void;
   /** Ustalık kilidini kaydeder (idempotent; aynı kayıt tekrar yazılmaz). */
   recordMasteryUnlocked: (branchKey: string) => void;
+  /** Sezon milestone'unu kaydeder (idempotent; aynı kayıt tekrar yazılmaz). */
+  recordSeasonMilestone: (seasonId: string, milestoneId: string) => void;
   forumPosts: ForumPost[];
   /** Canlı pencere son `FORUM_PAGE_SIZE` gönderiyi tutar; daha eskisi istek üzerine gelir. */
   forumHasMore: boolean;
@@ -140,16 +145,40 @@ export const toRetentionDoc = (raw: unknown): RetentionProgressDoc => {
     v: 1,
     startedExpeditions: [...cleaned.startedExpeditions],
     masteryUnlocked: [...cleaned.masteryUnlocked],
+    // Faz 3: tekil sezon kaydı çekirdek sanitizer'dan geçmiş hâliyle korunur
+    // (dizi kopyası — çağıranın nesnesiyle referans paylaşılmaz).
+    ...(cleaned.seasonProgress
+      ? {
+          seasonProgress: {
+            seasonId: cleaned.seasonProgress.seasonId,
+            milestones: [...cleaned.seasonProgress.milestones],
+            ...(cleaned.seasonProgress.completedAt
+              ? { completedAt: cleaned.seasonProgress.completedAt }
+              : {}),
+          },
+        }
+      : {}),
   };
 };
 
 /** Sabit alan sırasıyla serileştirir (son-senkron karşılaştırması için). */
-export const serializeRetentionDoc = (doc: RetentionProgressDoc): string =>
-  JSON.stringify({
+export const serializeRetentionDoc = (doc: RetentionProgressDoc): string => {
+  const season = doc.seasonProgress;
+  return JSON.stringify({
     v: 1,
     startedExpeditions: doc.startedExpeditions,
     masteryUnlocked: doc.masteryUnlocked,
+    ...(season
+      ? {
+          seasonProgress: {
+            seasonId: season.seasonId,
+            milestones: season.milestones,
+            ...(season.completedAt ? { completedAt: season.completedAt } : {}),
+          },
+        }
+      : {}),
   });
+};
 
 /** Kimliği ekler; boş/tekrar ise null (değişiklik yok → yazım yok). */
 const addRetentionId = (ids: string[], rawId: string): string[] | null => {
@@ -161,13 +190,181 @@ const addRetentionId = (ids: string[], rawId: string): string[] | null => {
 /** Sefer başlangıcını ekler; kayıt zaten varsa aynı referansı döner (idempotent). */
 export const withExpeditionStarted = (doc: RetentionProgressDoc, campaignId: string): RetentionProgressDoc => {
   const next = addRetentionId(doc.startedExpeditions, campaignId);
-  return next ? { v: 1, startedExpeditions: next, masteryUnlocked: doc.masteryUnlocked } : doc;
+  // Yayılım (spread) sezon kaydını ve ilerideki alanları korur.
+  return next ? { ...doc, startedExpeditions: next } : doc;
 };
 
 /** Ustalık kilidini ekler; kayıt zaten varsa aynı referansı döner (idempotent). */
 export const withMasteryUnlocked = (doc: RetentionProgressDoc, branchKey: string): RetentionProgressDoc => {
   const next = addRetentionId(doc.masteryUnlocked, branchKey);
-  return next ? { v: 1, startedExpeditions: doc.startedExpeditions, masteryUnlocked: next } : doc;
+  return next ? { ...doc, masteryUnlocked: next } : doc;
+};
+
+// ── Sezon ilerlemesi (Faz 3 köprüsü) ─────────────────────────────────────
+// Çekirdek şema tekil kayıttır: `seasonProgress: { seasonId, milestones,
+// completedAt? }` (src/lib/retentionProgress.ts). Bu bölüm yalnız AppStore
+// kararlarını taşır: milestone işleme, iki cihaz kaydının tekilde birleşimi
+// ve herkese açık aynanın sezon rozetleri türetmesi (Kapı K2).
+
+/** Çekirdek sanitizer ile aynı sezon kimliği biçimi (`YYYY-<season>`). */
+const SEASON_ID_PATTERN = /^\d{4}-(winter|spring|summer|autumn)$/;
+const SEASON_MILESTONE_KEY_SET: ReadonlySet<string> = new Set(SEASON_MILESTONE_KEYS);
+
+/** Milestone anahtarlarının tamamı (tamamlanma türetmesi için). */
+const ALL_SEASON_MILESTONE_KEYS: readonly string[] = SEASON_MILESTONE_KEYS;
+
+/** Bozuk olabilecek sezon kaydını güvenli biçime indirir; geçersizse null. */
+const normalizeSeasonProgressEntry = (value: unknown): SeasonProgress | null => {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const entry = value as { seasonId?: unknown; milestones?: unknown; completedAt?: unknown };
+  if (typeof entry.seasonId !== 'string') return null;
+  const seasonId = entry.seasonId.trim();
+  if (!SEASON_ID_PATTERN.test(seasonId)) return null;
+  const milestones: string[] = [];
+  if (Array.isArray(entry.milestones)) {
+    for (const milestone of entry.milestones) {
+      if (typeof milestone !== 'string') continue;
+      const clean = milestone.trim();
+      if (!SEASON_MILESTONE_KEY_SET.has(clean) || milestones.includes(clean)) continue;
+      milestones.push(clean);
+    }
+  }
+  const completedAt =
+    typeof entry.completedAt === 'string' && entry.completedAt.trim()
+      ? entry.completedAt.trim()
+      : undefined;
+  return {
+    seasonId,
+    milestones,
+    ...(completedAt ? { completedAt } : {}),
+  };
+};
+
+/**
+ * Sezon milestone'unu işler (idempotent). Aynı sezon + kayıtlı milestone'da
+ * aynı referans döner (yazım yok). Farklı sezon kimliği tekil kaydı yeniler:
+ * önceki sezonun rozeti retention'da değil, ayna birikiminde yaşar — kayıt
+ * anında tamamlanmış önceki sezon `completedSeasonIdFromRetention` ile
+ * aynaya çoktan işlenmiştir (tamamlanma etkisi kayıt değişiminde koşar).
+ * Biçim dışı sezon kimliği / bilinmeyen milestone anahtarı yoksayılır.
+ */
+export const withSeasonMilestone = (
+  doc: RetentionProgressDoc,
+  seasonId: string,
+  milestoneId: string,
+): RetentionProgressDoc => {
+  const cleanSeasonId = typeof seasonId === 'string' ? seasonId.trim() : '';
+  const cleanMilestone = typeof milestoneId === 'string' ? milestoneId.trim() : '';
+  if (!SEASON_ID_PATTERN.test(cleanSeasonId) || !SEASON_MILESTONE_KEY_SET.has(cleanMilestone)) {
+    return doc;
+  }
+  const current = normalizeSeasonProgressEntry(doc.seasonProgress);
+  if (current && current.seasonId === cleanSeasonId) {
+    if (current.milestones.includes(cleanMilestone)) return doc;
+    return {
+      ...doc,
+      seasonProgress: {
+        ...current,
+        milestones: [...current.milestones, cleanMilestone],
+      },
+    };
+  }
+  return {
+    ...doc,
+    seasonProgress: { seasonId: cleanSeasonId, milestones: [cleanMilestone] },
+  };
+};
+
+/** Sezon kimliğini kronolojik sıraya çevirir (yıl × 4 + mevsim indeksi). */
+const seasonOrderValue = (seasonId: string): number | null => {
+  const match = /^(\d{4})-(winter|spring|summer|autumn)$/.exec(seasonId);
+  if (!match) return null;
+  const seasonIndex = { winter: 0, spring: 1, summer: 2, autumn: 3 }[match[2] as 'winter' | 'spring' | 'summer' | 'autumn'];
+  return Number(match[1]) * 4 + seasonIndex;
+};
+
+/**
+ * İki tekil sezon kaydını birleştirir: aynı sezonda milestone kümeleri
+ * birleşir ve tamamlanma zamanı korunur (iki tarafta da varsa ilk kayıt);
+ * farklı sezonlarda kronolojik olarak sonraki kayıt kazanır (eskinin
+ * milestone'ları yeni sezona taşınmaz — rozeti ayna birikiminde durur).
+ */
+const mergeSeasonProgressEntries = (
+  base: SeasonProgress | undefined,
+  extra: SeasonProgress | undefined,
+): SeasonProgress | undefined => {
+  const a = normalizeSeasonProgressEntry(base);
+  const b = normalizeSeasonProgressEntry(extra);
+  if (!a) return b ?? undefined;
+  if (!b) return a;
+  if (a.seasonId === b.seasonId) {
+    const milestones = [...a.milestones];
+    for (const milestone of b.milestones) {
+      if (!milestones.includes(milestone)) milestones.push(milestone);
+    }
+    const completedAt =
+      a.completedAt && b.completedAt
+        ? a.completedAt < b.completedAt
+          ? a.completedAt
+          : b.completedAt
+        : a.completedAt ?? b.completedAt;
+    return {
+      seasonId: a.seasonId,
+      milestones,
+      ...(completedAt ? { completedAt } : {}),
+    };
+  }
+  const orderA = seasonOrderValue(a.seasonId) ?? -1;
+  const orderB = seasonOrderValue(b.seasonId) ?? -1;
+  return orderB > orderA ? b : a;
+};
+
+/**
+ * Retention'daki sezon tamamlanmış mı? Tamamlanma kanıtı: `completedAt`
+ * işaretliyse o, değilse bilinen milestone anahtarlarının TAMAMI kayıtlıysa
+ * türetilmiş tamamlama. İkisi de yoksa null (sezon sürüyor / kayıt yok).
+ */
+export const completedSeasonIdFromRetention = (doc: RetentionProgressDoc): string | null => {
+  const entry = normalizeSeasonProgressEntry(doc.seasonProgress);
+  if (!entry) return null;
+  if (entry.completedAt) return entry.seasonId;
+  const done = new Set(entry.milestones);
+  return ALL_SEASON_MILESTONE_KEYS.every((key) => done.has(key)) ? entry.seasonId : null;
+};
+
+/** Tamamlanmış sezon kimlikleri (tekil kayıt nedeniyle en fazla bir). */
+export const completedSeasonIdsFromRetention = (doc: RetentionProgressDoc): string[] => {
+  const completedId = completedSeasonIdFromRetention(doc);
+  return completedId ? [completedId] : [];
+};
+
+/** Ayna sezon rozeti üst sınırı (firestore.rules `seasonBadgeIds` ≤3). */
+export const MAX_SEASON_BADGE_IDS = 3;
+
+/**
+ * Ayna değerini temizler: yalnız kısa metin kimlikler, yinelemeler son
+ * konumda tekilleşir, sonuç son üçle sınırlanır (kural sınırı ≤40/kimlik
+ * ve ≤3 eleman istemci tarafında da böyle zorlanır).
+ */
+export const sanitizeSeasonBadgeIds = (value: unknown): string[] => {
+  if (!Array.isArray(value)) return [];
+  const out: string[] = [];
+  for (const raw of value) {
+    if (typeof raw !== 'string') continue;
+    const clean = raw.trim();
+    if (!clean || clean.length > 40) continue;
+    const existing = out.indexOf(clean);
+    if (existing >= 0) out.splice(existing, 1);
+    out.push(clean);
+  }
+  return out.slice(-MAX_SEASON_BADGE_IDS);
+};
+
+/** Birikimli listeye sezon ekler (son konuma taşır, son üçle sınırlar). */
+export const appendSeasonBadgeId = (current: readonly string[], seasonId: string): string[] => {
+  const clean = typeof seasonId === 'string' ? seasonId.trim() : '';
+  if (!clean || clean.length > 40) return sanitizeSeasonBadgeIds(current);
+  return sanitizeSeasonBadgeIds([...current, clean]);
 };
 
 /** İki dokümanın küme birleşimi (sıra: base önce, sonra extra'nın yenileri). */
@@ -184,13 +381,20 @@ export const mergeRetentionDocs = (
   };
   const startedExpeditions = union(base.startedExpeditions, extra.startedExpeditions);
   const masteryUnlocked = union(base.masteryUnlocked, extra.masteryUnlocked);
+  const seasonProgress = mergeSeasonProgressEntries(base.seasonProgress, extra.seasonProgress);
+  const seasonBase = normalizeSeasonProgressEntry(base.seasonProgress);
+  const seasonUnchanged =
+    JSON.stringify(seasonProgress ?? null) === JSON.stringify(seasonBase);
   if (
     startedExpeditions.length === base.startedExpeditions.length
     && masteryUnlocked.length === base.masteryUnlocked.length
+    && seasonUnchanged
   ) {
     return base;
   }
-  return { v: 1, startedExpeditions, masteryUnlocked };
+  const merged: RetentionProgressDoc = { v: 1, startedExpeditions, masteryUnlocked };
+  if (seasonProgress) merged.seasonProgress = seasonProgress;
+  return merged;
 };
 
 /** Misafir kaydını okur (sanitizer'lı); yok/bozuksa varsayılanla başlar. */
@@ -207,7 +411,7 @@ const loadGuestRetentionDoc = (): RetentionProgressDoc => {
 type AuthContextValue = Pick<AppState, 'currentUser' | 'authLoading' | 'loginWithGoogle' | 'loginWithApple' | 'loginWithEmail' | 'registerWithEmail' | 'resetPassword' | 'logout'>;
 type WatchlistContextValue = Pick<AppState, 'watchlist' | 'addToWatchlist' | 'updateWatchlistItem' | 'incrementEpisode' | 'decrementEpisode' | 'setEpisodeCount' | 'importWatchlistItems' | 'removeFromWatchlist'>;
 type NamedListsContextValue = Pick<AppState, 'userNamedLists' | 'createUserNamedList' | 'updateUserNamedList' | 'deleteUserNamedList' | 'toggleAnimeInNamedList'>;
-type RetentionContextValue = Pick<AppState, 'retention' | 'markExpeditionStarted' | 'recordMasteryUnlocked'>;
+type RetentionContextValue = Pick<AppState, 'retention' | 'markExpeditionStarted' | 'recordMasteryUnlocked' | 'recordSeasonMilestone'>;
 type ForumContextValue = Pick<AppState, 'forumPosts' | 'forumHasMore' | 'forumMoreLoading' | 'loadMoreForumPosts' | 'addForumPost' | 'deletePost' | 'toggleLike' | 'addComment'>;
 type ProfileContextValue = Pick<AppState, 'userProfile' | 'updateUserProfile' | 'featuredBadgeId' | 'setFeaturedBadgeId'>;
 type PollContextValue = Pick<AppState, 'activePoll'>;
@@ -301,6 +505,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const publicProfileTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const publicProfilePendingRef = useRef<Record<string, unknown> | null>(null);
   const publicProfileLastSyncedRef = useRef<string>('');
+  // Faz 3 (K2) ayna izleri: bu oturumda aynaya son yazılan civId ve birikimli
+  // sezon rozetleri (hesap değişiminde aşağıda sıfırlanır).
+  const civMirrorLastRef = useRef<string | null>(null);
+  const seasonBadgeMirrorRef = useRef<string[]>([]);
 
   /**
    * Sahibin kendi public aynasına alanları debounce ile yazar. Yazım
@@ -400,6 +608,113 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
   }, [schedulePublicProfileSync]);
+
+  // ── Faz 3 (K2) aynası: uygarlık kimliği + sezon rozetleri ─────────────
+  // civId saf türetmeden gelir (`src/lib/civilization.ts`): arketip DNA
+  // kaydından, baskın kol watchlist'ten (ustalık türetmesiyle aynı seçim),
+  // tempo DNA kaydından. Kanıt yoksa civId null'dur ve aynaya HİÇBİR ŞEY
+  // yazılmaz (eski aynası olmayan hesapta kendi başına alan uydurulmaz;
+  // kimlik ancak DNA kaydı olan oturumda, bu etkiyle aynaya taşınır).
+  // DNA kaydı anket bitiminde localStorage'a yazılır ve aynı akış
+  // `userProfile`'ı da değiştirir; bu yüzden memo bağımlılıkları arasında
+  // userProfile vardır (anket sonrası yeniden türetilir).
+  const derivedCivId = useMemo(() => {
+    if (!uid) return null;
+    let archetype: unknown;
+    let pacing: unknown;
+    try {
+      const raw = localStorage.getItem('anisync_user_taste_dna');
+      if (raw) {
+        const parsed = JSON.parse(raw) as { archetype?: unknown; preferredPacing?: unknown } | null;
+        archetype = parsed?.archetype;
+        pacing = parsed?.preferredPacing;
+      }
+    } catch {
+      // Bozuk DNA kaydı kimliksizdir (uydurma yok).
+    }
+    let dominantBranchKey: string | null = null;
+    try {
+      let best: { branchKey: string; tier: number; completedCount: number; ratedCount: number } | null = null;
+      for (const branch of deriveMastery(watchlist)) {
+        if (branch.tier <= 0 && branch.completedCount <= 0) continue;
+        if (
+          !best ||
+          branch.tier > best.tier ||
+          (branch.tier === best.tier && branch.completedCount > best.completedCount) ||
+          (branch.tier === best.tier &&
+            branch.completedCount === best.completedCount &&
+            branch.ratedCount > best.ratedCount)
+        ) {
+          best = branch;
+        }
+      }
+      dominantBranchKey = best?.branchKey ?? null;
+    } catch {
+      dominantBranchKey = null;
+    }
+    return deriveCivilization({ archetype, dominantBranchKey, pacing })?.civId ?? null;
+    // userProfile burada değişken olarak okunmaz: bilinçli bağımlılık —
+    // DNA anketi bitişi profili de günceller ve localStorage'daki yeni
+    // kaydı bu yeniden hesaplamayla okunur (yukarıdaki açıklama).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [uid, watchlist, userProfile]);
+
+  // Hesap değişiminde ayna izleri sıfırlanır: önceki hesabın civId/rozetleri
+  // yeni hesaba taşınmaz (yeni hesap kanıtı kendinde türetilirse yazılır).
+  useEffect(() => {
+    civMirrorLastRef.current = null;
+    seasonBadgeMirrorRef.current = [];
+  }, [currentUser?.uid]);
+
+  useEffect(() => {
+    if (!currentUser || !derivedCivId) return;
+    if (civMirrorLastRef.current === derivedCivId) return;
+    civMirrorLastRef.current = derivedCivId;
+    schedulePublicProfileSync({ civId: derivedCivId });
+  }, [currentUser, derivedCivId, schedulePublicProfileSync]);
+
+  // Sezon rozetleri birikimi aynanın kendisinden tohumlanır (cihazlar arası
+  // son-üç korunur); retention'daki tamamlanmış sezon listede yoksa eklenir.
+  useEffect(() => {
+    const uid = currentUser?.uid;
+    if (!uid) return;
+    let alive = true;
+    getDoc(doc(db, `usersPublic/${uid}`))
+      .then((snap) => {
+        if (!alive || !snap.exists()) return;
+        const seeded = sanitizeSeasonBadgeIds(
+          (snap.data() as { seasonBadgeIds?: unknown }).seasonBadgeIds,
+        );
+        const completedId = completedSeasonIdFromRetention(retentionRef.current);
+        const merged = completedId ? appendSeasonBadgeId(seeded, completedId) : seeded;
+        seasonBadgeMirrorRef.current = merged;
+        if (
+          completedId &&
+          JSON.stringify(merged) !== JSON.stringify(seeded) &&
+          auth.currentUser?.uid === uid
+        ) {
+          schedulePublicProfileSync({ seasonBadgeIds: merged });
+        }
+      })
+      .catch(() => {
+        // Ayna okunamazsa birikim oturumluk başlar; alan uydurulmaz.
+      });
+    return () => {
+      alive = false;
+    };
+  }, [currentUser?.uid, schedulePublicProfileSync]);
+
+  // Sezon tamamlanınca (completedAt işareti ya da tüm milestone'lar) kimlik
+  // birikimli listeye eklenir ve ayna güncellenir; değişmediyse yazım yok.
+  useEffect(() => {
+    if (!currentUser) return;
+    const completedId = completedSeasonIdFromRetention(retention);
+    if (!completedId) return;
+    const next = appendSeasonBadgeId(seasonBadgeMirrorRef.current, completedId);
+    if (JSON.stringify(next) === JSON.stringify(seasonBadgeMirrorRef.current)) return;
+    seasonBadgeMirrorRef.current = next;
+    schedulePublicProfileSync({ seasonBadgeIds: next });
+  }, [currentUser, retention, schedulePublicProfileSync]);
 
   // Firestore Sync Effect for Forum Posts — yalnız son FORUM_PAGE_SIZE canlı.
   useEffect(() => {
@@ -1022,6 +1337,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     applyRetentionDoc(withMasteryUnlocked(retentionRef.current, branchKey));
   }, [applyRetentionDoc]);
 
+  const recordSeasonMilestone = useCallback((seasonId: string, milestoneId: string) => {
+    applyRetentionDoc(withSeasonMilestone(retentionRef.current, seasonId, milestoneId));
+  }, [applyRetentionDoc]);
+
   const createUserNamedList = useCallback((data: { name: string; description?: string; emoji?: string; color?: string; animeIds?: number[] }) => {
     const id = 'list_' + Date.now().toString(36) + Math.random().toString(36).substring(2, 6);
     const newList: UserNamedList = {
@@ -1405,8 +1724,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   }), [userNamedLists, createUserNamedList, updateUserNamedList, deleteUserNamedList, toggleAnimeInNamedList]);
 
   const retentionValue = useMemo<RetentionContextValue>(() => ({
-    retention, markExpeditionStarted, recordMasteryUnlocked,
-  }), [retention, markExpeditionStarted, recordMasteryUnlocked]);
+    retention, markExpeditionStarted, recordMasteryUnlocked, recordSeasonMilestone,
+  }), [retention, markExpeditionStarted, recordMasteryUnlocked, recordSeasonMilestone]);
 
   const forumValue = useMemo<ForumContextValue>(() => ({
     forumPosts, forumHasMore, forumMoreLoading, loadMoreForumPosts, addForumPost, deletePost, toggleLike, addComment,
@@ -1562,10 +1881,10 @@ export const useRetention = () => useRetentionContextValue().retention;
 
 /** Retention mutator'ları (idempotent; tekrarı yazım üretmez). */
 export const useRetentionActions = () => {
-  const { markExpeditionStarted, recordMasteryUnlocked } = useRetentionContextValue();
+  const { markExpeditionStarted, recordMasteryUnlocked, recordSeasonMilestone } = useRetentionContextValue();
   return useMemo(
-    () => ({ markExpeditionStarted, recordMasteryUnlocked }),
-    [markExpeditionStarted, recordMasteryUnlocked],
+    () => ({ markExpeditionStarted, recordMasteryUnlocked, recordSeasonMilestone }),
+    [markExpeditionStarted, recordMasteryUnlocked, recordSeasonMilestone],
   );
 };
 

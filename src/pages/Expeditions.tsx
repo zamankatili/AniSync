@@ -26,6 +26,7 @@ import {
   type MasteryBranchVM,
 } from '../components/MasteryTree';
 import { ExplorationMap } from '../components/ExplorationMap';
+import { SeasonJourneyCard } from '../components/SeasonJourneyCard';
 
 /**
  * Expeditions page (retention Phase 2, docs/product/03 §5.1–5.4 + §8.2):
@@ -388,6 +389,11 @@ export const Expeditions: React.FC = () => {
           </div>
         )}
       </section>
+
+      {/* Sezon Yolculuğu (Faz 3, 03 §5.6): aktif sezon + milestone'lar + arşiv.
+          communityDone bu sayfada izlenmiyor; topluluk halkası kanıtı bağlama
+          noktası DailyQuestsPanel anket kontrolüdür (şu an dürüstçe false). */}
+      <SeasonJourneyCard expeditionProgressById={progressById} communityDone={false} />
 
       <section
         aria-labelledby="exp-mastery-heading"

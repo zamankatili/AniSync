@@ -209,6 +209,80 @@ describe('usersPublic/{uid} — halka açık ayna (G-01)', () => {
     );
   });
 
+  // Kapı K2 (Kalıcılık Faz 3): `civId` + `seasonBadgeIds` ayna alanları.
+  // Tasarım: docs/product/03 §5.3 (civId), §5.6 (sezon rozeti), §8.3 madde 4.
+  it('K2: sahip geçerli civId ve seasonBadgeIds yazabilir (tam yazım + merge)', async () => {
+    const db = aliceCtx().firestore();
+    await assertSucceeds(
+      setDoc(doc(db, 'usersPublic', 'alice'), {
+        ...validMirror,
+        civId: 'library',
+        seasonBadgeIds: ['2026-winter', '2026-spring'],
+      })
+    );
+    await assertSucceeds(
+      setDoc(doc(db, 'usersPublic', 'alice'), { civId: 'ember' }, { merge: true })
+    );
+    await assertSucceeds(
+      setDoc(doc(db, 'usersPublic', 'alice'), { seasonBadgeIds: [] }, { merge: true })
+    );
+    await assertSucceeds(
+      setDoc(doc(db, 'usersPublic', 'alice'), { seasonBadgeIds: ['a', 'b', 'c'] }, { merge: true })
+    );
+  });
+
+  it('K2 civId: 41+ karakter, desen dışı ve metin dışı değer reddedilir', async () => {
+    const db = aliceCtx().firestore();
+    await assertSucceeds(
+      setDoc(doc(db, 'usersPublic', 'alice'), { ...validMirror, civId: 'x'.repeat(40) })
+    );
+    await assertFails(
+      setDoc(doc(db, 'usersPublic', 'alice'), { ...validMirror, civId: 'x'.repeat(41) })
+    );
+    // Desen: ^[a-z0-9-]+$ — büyük harf, boşluk, alt çizgi ve boş metin geçmez.
+    await assertFails(setDoc(doc(db, 'usersPublic', 'alice'), { ...validMirror, civId: 'Library' }));
+    await assertFails(setDoc(doc(db, 'usersPublic', 'alice'), { ...validMirror, civId: 'kor atesi' }));
+    await assertFails(setDoc(doc(db, 'usersPublic', 'alice'), { ...validMirror, civId: 'kor_atesi' }));
+    await assertFails(setDoc(doc(db, 'usersPublic', 'alice'), { ...validMirror, civId: '' }));
+    await assertFails(setDoc(doc(db, 'usersPublic', 'alice'), { ...validMirror, civId: 42 }));
+    await assertFails(setDoc(doc(db, 'usersPublic', 'alice'), { ...validMirror, civId: ['library'] }));
+  });
+
+  it('K2 seasonBadgeIds: 4 eleman ve liste dışı reddedilir; eleman sınırı istemcidedir', async () => {
+    const db = aliceCtx().firestore();
+    await assertFails(
+      setDoc(doc(db, 'usersPublic', 'alice'), {
+        ...validMirror,
+        seasonBadgeIds: ['2025-winter', '2025-spring', '2025-summer', '2025-autumn'],
+      })
+    );
+    await assertFails(
+      setDoc(doc(db, 'usersPublic', 'alice'), { ...validMirror, seasonBadgeIds: '2026-winter' })
+    );
+    await assertFails(
+      setDoc(doc(db, 'usersPublic', 'alice'), { ...validMirror, seasonBadgeIds: { id: '2026-winter' } })
+    );
+    // Kural burada yalnız liste tipi + ≤3 eleman zorlar; elemanların metin
+    // oluşu istemci sanitizer'ına aittir (bkz. firestore.rules K2 yorumu).
+    // Bu yüzden eleman tipi senaryosu kural testine YAZILMAZ (beklenti
+    // reddedilme değildir).
+  });
+
+  it('K2 alanları: başkası yazamaz; anonim yazamaz; şema dışı alan yine kapalı', async () => {
+    const k2Mirror = { ...validMirror, civId: 'star', seasonBadgeIds: ['2026-autumn'] };
+    await assertFails(setDoc(doc(bobCtx().firestore(), 'usersPublic', 'alice'), k2Mirror));
+    await assertFails(setDoc(doc(bobCtx().firestore(), 'usersPublic', 'alice'), { civId: 'ember' }, { merge: true }));
+    await assertFails(setDoc(doc(anonCtx().firestore(), 'usersPublic', 'alice'), k2Mirror));
+    const db = aliceCtx().firestore();
+    await assertFails(
+      setDoc(doc(db, 'usersPublic', 'alice'), { ...k2Mirror, email: 'a@b.c' })
+    );
+    // Regresyon: K2 alanları YOKKEN mevcut ayna yazımı aynen kabul edilir
+    // ve featuredBadgeId davranışı korunur (yukarıdaki testler + bu satır).
+    await assertSucceeds(setDoc(doc(db, 'usersPublic', 'alice'), validMirror));
+    await assertSucceeds(setDoc(doc(db, 'usersPublic', 'alice'), { featuredBadgeId: 'first_step' }, { merge: true }));
+  });
+
   it('silme yalnız admin-only; sahip kendi aynasını silemez', async () => {
     await seed('usersPublic/alice', validMirror);
     await assertFails(deleteDoc(doc(aliceCtx().firestore(), 'usersPublic', 'alice')));

@@ -71,7 +71,14 @@ export const TASTE_LOOP_EVENTS = {
  *    `era:1990s` biçimi, ≤40 kr), `mode`=kademe (1-3);
  *    `exploration_map_opened` / `exploration_region_opened`:
  *    `result`=bölge anahtarı, `source`=`map`.
- *    Çağrı noktaları Faz 2 UI katmanındadır; burada yalnız olay adları yaşar.
+ *  - Faz 3 (docs/product/03 §5.6/§5.7.2, §8.4): `season_viewed` /
+ *    `season_milestone_done` / `season_completed`:
+ *    `result`=`seasonId` (örn. `2026-winter`, ≤40 kr), `mode`=milestone
+ *    anahtarı (`started`/`midpoint`/`final`/`community`, yalnız
+ *    `season_milestone_done`'da) veya yolculuk türü;
+ *    `welcome_back_shown`: `count`=boşluk günü (≥7);
+ *    `welcome_back_quest_done`: `result`=dönüş görevi anahtarı, `mode`=görev türü.
+ *    Çağrı noktaları Faz 2/3 UI katmanındadır; burada yalnız olay adları yaşar.
  */
 export const PROGRESS_EVENTS = {
   XP_AWARDED: 'xp_awarded',
@@ -86,6 +93,11 @@ export const PROGRESS_EVENTS = {
   MASTERY_TIER_UNLOCKED: 'mastery_tier_unlocked',
   EXPLORATION_MAP_OPENED: 'exploration_map_opened',
   EXPLORATION_REGION_OPENED: 'exploration_region_opened',
+  SEASON_VIEWED: 'season_viewed',
+  SEASON_MILESTONE_DONE: 'season_milestone_done',
+  SEASON_COMPLETED: 'season_completed',
+  WELCOME_BACK_SHOWN: 'welcome_back_shown',
+  WELCOME_BACK_QUEST_DONE: 'welcome_back_quest_done',
 } as const;
 
 declare global {
