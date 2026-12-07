@@ -3,6 +3,11 @@
 *Üç bağımsız denetim belgesinin birleşik özeti. Kod değişmedi; uygulama,
 alttaki Faz 1 onayı verildikten sonra yapılacak.*
 
+**Durum (7 Aralık 2026):** Faz 1, Faz 2 ve Faz 3 uygulandı ve canlıda
+(`e554f82`, `d6815cc`, `fb25103`). Sıradaki: geri çağırma kanalı tasarımı
+(`04-push-recall-design.md` — onay bekliyor) ve küçük tamamlama işleri
+(topluluk halkası bağlandı, kimlik tek kaynağa taşındı).
+
 | Belge | Soru | Öne çıkan cevap |
 | --- | --- | --- |
 | [01 Ürün denetimi](./01-product-audit.md) | İnsanlar neden gelir/kalır? | Gelir: günlük oyunlar (DLE, günün şarkısı), yayın takvimi+hatırlatıcı, topluluk. Kalır: yalnız liste takibi güçlü; günlük oyun havuzları kendini yenilemediği için tükeniyor. En zayıf halka: **geri çağırma kanalı yok** (push/e-posta yok, bildirim yalnız uygulama açıkken). |

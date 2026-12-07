@@ -2,13 +2,17 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Compass, Dna, Map as MapIcon, Trophy } from 'lucide-react';
 import { CAMPAIGNS, type Campaign } from '../data/campaigns';
 import { deriveMastery, masteryUnlockKey, type MasteryKnowledgeEvidence } from '../lib/mastery';
+import { deriveCivilization } from '../lib/civilization';
 import { deriveExpeditionProgress } from '../lib/retentionProgress';
 import { getAniListByMalIds } from '../lib/api/anilist';
 import type { UnifiedMedia } from '../types/unified';
-import { useWatchlist } from '../hooks/useAppStoreSelectors';
+import { useActivePoll, useCurrentUser, useWatchlist } from '../hooks/useAppStoreSelectors';
 import { useWeeklyChallengeStore } from '../store/useWeeklyChallengeStore';
 import { useQuizStore } from '../store/useQuizStore';
 import { useAppTranslation } from '../hooks/useAppTranslation';
+import { doc, getDoc } from 'firebase/firestore';
+import { db } from '../firebase';
+import { parseGuestPollVote } from '../components/DailyQuestsPanel';
 import { useRetention, useRetentionActions } from '../context/AppStore';
 import { PROGRESS_EVENTS, trackEvent } from '../lib/analytics';
 import { getReadableTextColor } from '../lib/utils';
@@ -40,13 +44,6 @@ import { SeasonJourneyCard } from '../components/SeasonJourneyCard';
  * the analytics allowlist (surface/result/mode/count).
  */
 
-const CIV_BY_ARCHETYPE: Record<string, { icon: string; color: string }> = {
-  strategist: { icon: '🧠', color: '#3b82f6' },
-  grit: { icon: '🔥', color: '#f97316' },
-  antihero: { icon: '⚔️', color: '#8b5cf6' },
-  sage: { icon: '🌌', color: '#14b8a6' },
-};
-
 /**
  * Core campaign definitions carry Turkish display strings (`titleTr` /
  * `descriptionTr`). For known campaigns the UI maps ids to localized keys;
@@ -71,6 +68,7 @@ interface StoredTasteDna {
   archetype?: unknown;
   dnaTitle?: unknown;
   dnaBadge?: unknown;
+  preferredPacing?: unknown;
 }
 
 const readStoredTasteDna = (): StoredTasteDna | null => {
@@ -91,6 +89,42 @@ export const Expeditions: React.FC = () => {
   const { markExpeditionStarted, recordMasteryUnlocked } = useRetentionActions();
   const challengeAnswers = useWeeklyChallengeStore((state) => state.answers);
   const musicDailyCompleted = useQuizStore((state) => state.dailyCompleted);
+  const currentUser = useCurrentUser();
+  const activePoll = useActivePoll();
+  const pollUid = currentUser?.uid ?? null;
+  const pollId = (activePoll as { id?: string } | null)?.id ?? null;
+
+  // Sezon topluluk halkası kanıtı: bugünün anketine oy verildi mi?
+  // (DailyQuestsPanel ile aynı kaynaklar: kayıtlıda votes dokümanı,
+  // misafirde yerel günlük kayıt.)
+  const [pollVoted, setPollVoted] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    if (!pollId) {
+      setPollVoted(false);
+      return;
+    }
+    void (async () => {
+      try {
+        if (pollUid) {
+          const snap = await getDoc(doc(db, `polls/${pollId}/votes/${pollUid}`));
+          if (!cancelled) setPollVoted(snap.exists());
+        } else {
+          setPollVoted(
+            parseGuestPollVote(
+              localStorage.getItem(`anisync_daily_poll_${pollId}`),
+              new Date().toLocaleDateString(),
+            ),
+          );
+        }
+      } catch {
+        if (!cancelled) setPollVoted(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [pollId, pollUid]);
 
   // Knowledge evidence (D5 tier-3 gate + knowledge steps): fully completed
   // challenge days from the weekly store, music daily from the quiz store.
@@ -241,7 +275,7 @@ export const Expeditions: React.FC = () => {
   // identity — the neutral card says so instead of inventing one.
   const [storedDna] = useState<StoredTasteDna | null>(() => readStoredTasteDna());
   const archetype =
-    typeof storedDna?.archetype === 'string' && CIV_BY_ARCHETYPE[storedDna.archetype]
+    typeof storedDna?.archetype === 'string' && storedDna.archetype.trim().length > 0
       ? storedDna.archetype
       : null;
   const storedTitle =
@@ -280,7 +314,18 @@ export const Expeditions: React.FC = () => {
     return localizeGenre(branch.displayKey);
   };
 
-  const civ = archetype ? CIV_BY_ARCHETYPE[archetype] : null;
+  const civilization = useMemo(
+    () =>
+      deriveCivilization({
+        archetype,
+        dominantBranchKey: dominantBranch?.branchKey ?? null,
+        pacing: storedDna?.preferredPacing,
+      }),
+    [archetype, dominantBranch, storedDna],
+  );
+  const civ = civilization
+    ? { icon: civilization.icon, color: civilization.color }
+    : null;
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-10">
@@ -319,10 +364,12 @@ export const Expeditions: React.FC = () => {
             </div>
             <div className="min-w-0 flex-1">
               <h3 className="text-lg font-black uppercase tracking-wide text-white">
-                {t(`exp_civ_${archetype}_title`)}
+                {civilization ? t(civilization.titleKey) : storedTitle}
               </h3>
               <p className="mt-1 text-sm font-bold leading-relaxed text-neutral-400">
-                {t(`exp_civ_${archetype}_desc`)}
+                {civilization
+                  ? t(civilization.titleKey.replace('_title', '_desc'))
+                  : ''}
               </p>
             </div>
           </div>
@@ -391,9 +438,8 @@ export const Expeditions: React.FC = () => {
       </section>
 
       {/* Sezon Yolculuğu (Faz 3, 03 §5.6): aktif sezon + milestone'lar + arşiv.
-          communityDone bu sayfada izlenmiyor; topluluk halkası kanıtı bağlama
-          noktası DailyQuestsPanel anket kontrolüdür (şu an dürüstçe false). */}
-      <SeasonJourneyCard expeditionProgressById={progressById} communityDone={false} />
+          Topluluk halkası kanıtı: bugünün anketine oy durumu (yukarıda). */}
+      <SeasonJourneyCard expeditionProgressById={progressById} communityDone={pollVoted} />
 
       <section
         aria-labelledby="exp-mastery-heading"
