@@ -5,12 +5,13 @@ import { useToastStore } from '../store/useToastStore';
 import { useReminderStore } from '../store/useReminderStore';
 import {
   Calendar as CalendarIcon, Clock, Star, Tv, Plus, Check,
-  ExternalLink, Bell, BellRing, BellOff, Volume2, VolumeX,
+  ExternalLink, Bell, BellOff,
   Share2, Download, CalendarCheck, CheckCircle2, X, ChevronRight,
   Filter, Sparkles, AlertCircle
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn, getSafeImageUrl } from '../lib/utils';
+import { SoundStateIcon } from './icons/SoundIcons';
 import { animeDetailPath } from '../lib/mediaLinks';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 import { useNavigate } from 'react-router-dom';
@@ -234,7 +235,7 @@ export const AiringScheduleModal: React.FC<AiringScheduleModalProps> = ({
                   : "bg-neutral-900 text-white border-white/20 hover:border-white/50"
               )}
             >
-              <Bell size={14} strokeWidth={2.5} />
+              <SoundStateIcon state="notification" size={14} />
               <span>{t('airing_tab_reminders')}</span>
               <span className={cn(
                 "px-1.5 py-0.2 text-[10px] font-black border",
@@ -282,7 +283,7 @@ export const AiringScheduleModal: React.FC<AiringScheduleModalProps> = ({
                 }}
                 className="text-[11px] font-black bg-amber-400 text-black hover:bg-white border border-black px-2.5 py-1.5 flex items-center gap-1.5 transition-colors cursor-pointer"
               >
-                <Bell size={13} strokeWidth={3} />
+                <SoundStateIcon state="notification" size={13} />
                 <span>{t('airing_allow_notifications')}</span>
               </button>
             )}
@@ -473,7 +474,7 @@ export const AiringScheduleModal: React.FC<AiringScheduleModalProps> = ({
                             >
                               {isSet ? (
                                 <>
-                                  <BellRing size={13} className="animate-bounce" />
+                                  <SoundStateIcon state="notification" size={13} />
                                   <span>{t('airing_reminder_on', { when: rem?.notifyBeforeMinutes === 0 ? t('airing_at_air') : t('airing_min_before', { count: rem?.notifyBeforeMinutes ?? 0 }) })}</span>
                                 </>
                               ) : (
@@ -541,7 +542,7 @@ export const AiringScheduleModal: React.FC<AiringScheduleModalProps> = ({
               <div className="bg-neutral-950 border-2 border-white/20 p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
                   <h3 className="text-sm font-black text-white uppercase tracking-wider flex items-center gap-2">
-                    <BellRing size={16} className="text-amber-400" />
+                    <SoundStateIcon state="notification" size={16} className="text-amber-400" />
                     {t('airing_settings_title')}
                   </h3>
                   <p className="text-xs text-neutral-400 font-bold uppercase mt-1">
@@ -576,7 +577,7 @@ export const AiringScheduleModal: React.FC<AiringScheduleModalProps> = ({
                     onClick={sendTestNotification}
                     className="px-3 py-1.5 bg-amber-400 text-black hover:bg-white font-black text-xs uppercase tracking-wider border border-black flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
-                    <Volume2 size={13} strokeWidth={2.5} />
+                    <SoundStateIcon state="notification" size={13} />
                     <span>{t('airing_test_alert')}</span>
                   </button>
                 </div>

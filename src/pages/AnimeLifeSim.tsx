@@ -22,6 +22,7 @@ import {
 import { cn } from '../lib/utils';
 import { useToastStore } from '../store/useToastStore';
 import { MemorialBoardModal } from '../components/MemorialBoardModal';
+import { SoundStateIcon } from '../components/icons/SoundIcons';
 import { useDialogA11y } from '../hooks/useDialogA11y';
 import { exportLifeCode, importLifeCode, collectSavedLifePayload, applyLifePayload } from '../lib/lifeTransfer';
 import { playBirth, playChoiceMade, playMemorial, playNextEvent, playUiTap } from '../lib/gentleAudio';
@@ -1189,7 +1190,10 @@ export const AnimeLifeSim: React.FC = () => {
                 aria-label={soundEnabled ? t('als_mute') : t('als_unmute')}
                 aria-pressed={!soundEnabled}
               >
-                {soundEnabled ? `🔊 ${t('als_mute')}` : `🔇 ${t('als_unmute')}`}
+                <span className="inline-flex items-center gap-1">
+                  <SoundStateIcon state={soundEnabled ? 'on' : 'off'} size={14} />
+                  {soundEnabled ? t('als_mute') : t('als_unmute')}
+                </span>
               </button>
               <label className="flex items-center gap-1.5" title={t('als_volume')}>
                 <span className="sr-only">{t('als_volume')}</span>

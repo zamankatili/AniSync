@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { 
-  Play, Pause, RotateCcw, RotateCw, Volume2, VolumeX, 
+  Play, Pause, RotateCcw, RotateCw, 
   Maximize, Minimize, Lock, Unlock, Crown, RefreshCw, 
   Sparkles, Flame, Radio, Users, Check, AlertCircle 
 } from 'lucide-react';
@@ -8,6 +8,7 @@ import { WatchPartyRoomData, REACTION_TYPES, formatVideoTime } from '../../data/
 import { FloatingReactionLayer } from './FloatingReactionLayer';
 import { useWatchPartyStore } from '../../store/useWatchPartyStore';
 import { cn } from '../../lib/utils';
+import { SoundStateIcon } from '../icons/SoundIcons';
 import { useAppTranslation } from '../../hooks/useAppTranslation';
 
 interface VideoPlayerDeckProps {
@@ -409,7 +410,7 @@ export const VideoPlayerDeck: React.FC<VideoPlayerDeckProps> = ({
               aria-pressed={isMuted}
               className="flex min-h-[44px] min-w-[44px] items-center justify-center text-neutral-400 hover:text-white transition-colors cursor-pointer"
             >
-              {isMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+              {isMuted ? <SoundStateIcon state="muted" size={16} /> : <SoundStateIcon state="on" size={16} />}
             </button>
             <input
               type="range"

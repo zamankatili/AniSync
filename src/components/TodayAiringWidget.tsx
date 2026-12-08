@@ -1,9 +1,10 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import { AIRING_SCHEDULE, AiringAnime, DAYS_OF_WEEK } from '../data/airingSchedule';
 import { fetchLiveScheduleForDay } from '../lib/airingService';
-import { Calendar, Clock, ChevronRight, Bell, BellRing } from 'lucide-react';
+import { Calendar, Clock, ChevronRight, Bell } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { getSafeImageUrl, cn } from '../lib/utils';
+import { SoundStateIcon } from './icons/SoundIcons';
 import { animeDetailPath } from '../lib/mediaLinks';
 import { useReminderStore } from '../store/useReminderStore';
 import { useToastStore } from '../store/useToastStore';
@@ -174,7 +175,7 @@ export const TodayAiringWidget: React.FC = () => {
                 )}
                 title={isSet ? t('reminder_set_title') : t('reminder_set_hint')}
               >
-                {isSet ? <BellRing size={14} className="animate-bounce" /> : <Bell size={14} />}
+                {isSet ? <SoundStateIcon state="notification" size={14} /> : <Bell size={14} />}
               </button>
             </div>
           );
@@ -186,7 +187,7 @@ export const TodayAiringWidget: React.FC = () => {
           onClick={() => openScheduleModal('reminders')}
           className="min-h-[44px] py-2 px-2 bg-black text-amber-400 hover:bg-amber-400 hover:text-black font-black text-xs uppercase tracking-wider border-2 border-amber-400 flex items-center justify-center gap-1 transition-colors cursor-pointer"
         >
-          <Bell size={12} strokeWidth={2.5} />
+          <SoundStateIcon state="notification" size={12} />
           <span>{t('reminders_short')}</span>
         </button>
 

@@ -2,11 +2,12 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useRadioStore, RADIO_STATIONS } from '../store/useRadioStore';
 import { 
-  Radio, Play, Pause, Volume2, VolumeX, SkipForward, SkipBack, 
+  Radio, Play, Pause, SkipForward, SkipBack, 
   ChevronDown, ChevronUp, Music, Disc3, Sparkles, Loader2, X, Trophy 
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../lib/utils';
+import { SoundStateIcon } from './icons/SoundIcons';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 
 export const AnimeRadioPlayer: React.FC = () => {
@@ -146,12 +147,7 @@ export const AnimeRadioPlayer: React.FC = () => {
 
                 {/* Equalizer Visualizer Bars */}
                 {isPlaying && (
-                  <div className="flex items-end gap-0.5 h-6 shrink-0">
-                    <span className="w-1 bg-rose-500 animate-[bounce_0.6s_ease-in-out_infinite] h-5" />
-                    <span className="w-1 bg-amber-400 animate-[bounce_0.8s_ease-in-out_infinite_0.1s] h-3" />
-                    <span className="w-1 bg-cyan-400 animate-[bounce_0.5s_ease-in-out_infinite_0.2s] h-6" />
-                    <span className="w-1 bg-emerald-400 animate-[bounce_0.7s_ease-in-out_infinite_0.3s] h-4" />
-                  </div>
+                  <SoundStateIcon state="playing" size={24} className="text-rose-500" />
                 )}
               </div>
 
@@ -216,7 +212,7 @@ export const AnimeRadioPlayer: React.FC = () => {
                     aria-pressed={isMuted}
                     className="flex min-h-[44px] min-w-[44px] items-center justify-center text-neutral-400 hover:text-white transition-colors cursor-pointer"
                   >
-                    {isMuted || volume === 0 ? <VolumeX size={16} /> : <Volume2 size={16} />}
+                    {isMuted || volume === 0 ? <SoundStateIcon state="muted" size={16} /> : <SoundStateIcon state="on" size={16} />}
                   </button>
                   <input
                     type="range"
@@ -292,11 +288,7 @@ export const AnimeRadioPlayer: React.FC = () => {
               </div>
 
               {isPlaying && (
-                <div className="flex items-end gap-0.5 h-4 shrink-0 pl-1">
-                  <span className="w-0.5 bg-rose-500 animate-[bounce_0.6s_ease-in-out_infinite] h-3.5" />
-                  <span className="w-0.5 bg-amber-400 animate-[bounce_0.8s_ease-in-out_infinite_0.1s] h-2" />
-                  <span className="w-0.5 bg-cyan-400 animate-[bounce_0.5s_ease-in-out_infinite_0.2s] h-4" />
-                </div>
+                <SoundStateIcon state="playing" size={16} className="text-rose-500" />
               )}
 
               <ChevronUp size={14} className="text-neutral-400 group-hover:text-white transition-colors" />

@@ -14,11 +14,10 @@ import {
   Search,
   Snowflake,
   Sun,
-  Volume2,
-  VolumeX,
   Wind,
 } from 'lucide-react';
 import { cn } from '../lib/utils';
+import { SoundStateIcon } from './icons/SoundIcons';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 import { useAmbienceStore, type AmbienceMode } from '../store/useAmbienceStore';
 import { useWeatherStore } from '../store/useWeatherStore';
@@ -490,11 +489,11 @@ const AmbiencePanel: React.FC<PanelProps> = ({
 
       <div className="space-y-1.5 border-2 border-white/15 p-2">
         <div className="flex items-start gap-2">
-          {soundEnabled ? (
-            <Volume2 size={15} className="mt-0.5 shrink-0 text-amber-400" aria-hidden="true" />
-          ) : (
-            <VolumeX size={15} className="mt-0.5 shrink-0 text-neutral-500" aria-hidden="true" />
-          )}
+          <SoundStateIcon
+            state={soundEnabled ? 'on' : 'off'}
+            size={15}
+            className={cn('mt-0.5', soundEnabled ? 'text-amber-400' : 'text-neutral-500')}
+          />
           <div className="min-w-0">
             <p className="text-[10px] font-black uppercase text-white">
               {soundEnabled ? t('ambience_sound_on') : t('ambience_sound_off')}

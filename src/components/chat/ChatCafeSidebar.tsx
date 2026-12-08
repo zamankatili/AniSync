@@ -6,13 +6,12 @@ import {
   ShieldCheck,
   SkipBack,
   SkipForward,
-  Volume2,
-  VolumeX,
 } from 'lucide-react';
 import { useAppTranslation } from '../../hooks/useAppTranslation';
 import { useRadioStore, RADIO_STATIONS } from '../../store/useRadioStore';
 import { levelProgress } from '../../lib/level';
 import { cn } from '../../lib/utils';
+import { SoundStateIcon } from '../icons/SoundIcons';
 import { OnlineNow } from '../OnlineNow';
 
 interface ChatCafeSidebarProps {
@@ -132,7 +131,7 @@ export const ChatCafeSidebar: React.FC<ChatCafeSidebarProps> = ({ myKarma, level
               className="flex min-h-11 min-w-11 items-center justify-center text-neutral-400 hover:text-white"
               aria-label={t('radio_mute')}
             >
-              {isMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+              {isMuted ? <SoundStateIcon state="muted" size={16} /> : <SoundStateIcon state="on" size={16} />}
             </button>
             <input
               type="range"

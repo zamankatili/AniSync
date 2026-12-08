@@ -6,10 +6,11 @@ import { useReminderStore } from '../store/useReminderStore';
 import { 
   Calendar as CalendarIcon, Clock, Star, Tv, Plus, Check, 
   ExternalLink, Sparkles, Filter, Play, CheckCircle2,
-  Bell, BellRing, BellOff, CalendarCheck, Download, Volume2, Search, Grid, List
+  Bell, CalendarCheck, Download, Search, Grid, List
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn, getSafeImageUrl } from '../lib/utils';
+import { SoundStateIcon } from '../components/icons/SoundIcons';
 import { animeDetailPath } from '../lib/mediaLinks';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 import { useNavigate } from 'react-router-dom';
@@ -265,7 +266,7 @@ export const AiringCalendar: React.FC = () => {
             onClick={() => openScheduleModal('reminders')}
             className="flex items-center gap-2 px-3 py-2 border-2 border-amber-400 bg-black text-amber-400 hover:bg-amber-400 hover:text-black font-black text-xs uppercase tracking-wider transition-all neo-shadow-white cursor-pointer"
           >
-            <BellRing size={14} strokeWidth={2.5} />
+            <SoundStateIcon state="notification" size={14} />
             <span>{t('cal_reminders_btn', { count: reminders.length })}</span>
           </button>
 
@@ -365,7 +366,7 @@ export const AiringCalendar: React.FC = () => {
                   }}
                   className="text-[11px] font-black bg-amber-400 text-black px-2.5 py-1 border border-black flex items-center gap-1.5 cursor-pointer"
                 >
-                  <Bell size={12} strokeWidth={3} />
+                  <SoundStateIcon state="notification" size={12} />
                   <span>{t('cal_allow_notify')}</span>
                 </button>
               )}
@@ -515,7 +516,7 @@ export const AiringCalendar: React.FC = () => {
                           >
                             {isSet ? (
                               <>
-                                <BellRing size={13} className="animate-bounce" />
+                                <SoundStateIcon state="notification" size={13} />
                                 <span>{t('airing_reminder_on', { when: rem?.notifyBeforeMinutes === 0 ? t('airing_at_air') : t('airing_min_before', { count: rem?.notifyBeforeMinutes ?? 0 }) })}</span>
                               </>
                             ) : (
@@ -679,7 +680,7 @@ export const AiringCalendar: React.FC = () => {
                                   isSet ? "bg-amber-400 text-black border-black" : "bg-black text-white border-white/40 hover:border-amber-400"
                                 )}
                               >
-                                {isSet ? <BellRing size={11} className="animate-bounce" /> : <Bell size={11} />}
+                                {isSet ? <SoundStateIcon state="notification" size={11} /> : <Bell size={11} />}
                               </button>
                             </div>
                           </div>

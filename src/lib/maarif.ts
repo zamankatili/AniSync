@@ -102,14 +102,27 @@ export function getMonthDayKey(date = new Date()): string {
   return `${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
 }
 
+/**
+ * Yerel takvim gününü 1970-01-01'den beri sayılan güne çevirir.
+ * `Date.UTC` takvim parçalarından hesapladığı için saat dilimi ve yaz saati
+ * geçişlerinden etkilenmez.
+ */
+function getEpochDay(date: Date): number {
+  return Math.round(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000);
+}
+
 export function getDayOfYear(date = new Date()): number {
-  const start = new Date(date.getFullYear(), 0, 1);
-  const diff = date.getTime() - start.getTime();
-  return Math.floor(diff / 86_400_000) + 1;
+  const start = Date.UTC(date.getFullYear(), 0, 1);
+  const current = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+  return Math.round((current - start) / 86_400_000) + 1;
 }
 
 export function getDailyMaarif(date = new Date()): DailyMaarif {
-  const quote = ANIME_QUOTES[getDayOfYear(date) % ANIME_QUOTES.length];
+  // Gün-of-year yerine epoch günü: yılbaşında indeks sıfırlanmaz ve artık yılda
+  // 29 Şubat'tan sonra eşleme bir gün kaymaz; replik rotasyonu kesintisiz sürer.
+  const epochDay = getEpochDay(date);
+  const quoteIndex = ((epochDay % ANIME_QUOTES.length) + ANIME_QUOTES.length) % ANIME_QUOTES.length;
+  const quote = ANIME_QUOTES[quoteIndex];
   const monthDay = getMonthDayKey(date);
   const event = OTAKU_ON_THIS_DAY.find((entry) => entry.date === monthDay) ?? null;
   const memorial = OTAKU_MEMORIALS.find((entry) => entry.date === monthDay) ?? null;

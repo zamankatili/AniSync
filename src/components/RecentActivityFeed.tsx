@@ -9,10 +9,11 @@ import { getDefaultAvatar } from '../lib/avatar';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 import { playUiTap } from '../lib/gentleAudio';
 import { useSoundStore } from '../store/useSoundStore';
+import { SoundStateIcon } from './icons/SoundIcons';
 import { 
   Activity, BookmarkPlus, Check, Star, ExternalLink, Filter, 
   Layers, Clock, Film, Sparkles, RefreshCw, Plus,
-  Volume2, VolumeX, Eye, Flame, ArrowRight, X
+  Eye, Flame, ArrowRight, X
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
@@ -278,7 +279,7 @@ export const RecentActivityFeed: React.FC<RecentActivityFeedProps> = ({
               title={soundEnabled ? t('recent_activity_sound_off_title') : t('recent_activity_sound_on_title')}
               className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center p-1 text-xs border border-white/40 hover:border-white text-neutral-300 hover:text-white transition-colors cursor-pointer"
             >
-              {soundEnabled ? <Volume2 size={14} className="text-amber-400" /> : <VolumeX size={14} className="text-neutral-500" />}
+              {soundEnabled ? <SoundStateIcon state="on" size={14} className="text-amber-400" /> : <SoundStateIcon state="off" size={14} className="text-neutral-500" />}
             </button>
 
             {onViewAll && (
@@ -465,7 +466,7 @@ export const RecentActivityFeed: React.FC<RecentActivityFeedProps> = ({
               )}
               title={soundEnabled ? t('recent_activity_sound_off_title') : t('recent_activity_sound_on_title')}
             >
-              {soundEnabled ? <Volume2 size={16} strokeWidth={2.5} /> : <VolumeX size={16} strokeWidth={2.5} />}
+              {soundEnabled ? <SoundStateIcon state="on" size={16} /> : <SoundStateIcon state="off" size={16} />}
               <span className="hidden sm:inline">{soundEnabled ? t('recent_activity_sound_on_short') : t('recent_activity_sound_off_short')}</span>
             </button>
 

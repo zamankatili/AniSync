@@ -491,3 +491,48 @@ html[data-time-theme="light"] .hover\:bg-black:hover {
   outline: 3px solid var(--theme-accent, #fbbf24);
   outline-offset: 2px;
 }
+
+/* ---- SoundStateIcon ekolayzırı (src/components/icons/SoundIcons.tsx) ----
+   Çubuklar taban çizgisinden büyür. `sound-eq-bar*` sınıfları yalnızca
+   `animated` iken ('playing' varsayılanı) SVG dikdörtgenlerine verilir.
+   Hareket tercihi kapalıysa animasyon tamamen durur; çubuklar sabit
+   yükseklikleriyle kalır (yukarıdaki genel reduced-motion bloğunu,
+   !important ve kaynak sırası ile kesin olarak ezer). */
+@keyframes sound-eq-bounce {
+  0% {
+    transform: scaleY(0.35);
+  }
+  100% {
+    transform: scaleY(1);
+  }
+}
+
+.sound-eq-bar {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: sound-eq-bounce 0.8s ease-in-out infinite alternate;
+}
+
+.sound-eq-bar-1 {
+  animation-duration: 0.7s;
+  animation-delay: 0s;
+}
+.sound-eq-bar-2 {
+  animation-duration: 0.9s;
+  animation-delay: 0.12s;
+}
+.sound-eq-bar-3 {
+  animation-duration: 0.6s;
+  animation-delay: 0.24s;
+}
+.sound-eq-bar-4 {
+  animation-duration: 0.8s;
+  animation-delay: 0.36s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sound-eq-bar {
+    animation: none !important;
+    transform: none !important;
+  }
+}
