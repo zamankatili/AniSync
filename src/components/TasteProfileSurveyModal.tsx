@@ -78,7 +78,7 @@ const CURATED_RECOMMENDATIONS = [
   {
     mal_id: 52299,
     title: "Solo Leveling",
-    image: "https://cdn.myanimelist.net/images/anime/1208/135328l.jpg",
+    image: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx151807-it355ZgzquUd.png",
     score: 8.52,
     reasonKey: 'taste_rec_solo'
   },

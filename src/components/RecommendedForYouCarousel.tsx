@@ -36,8 +36,8 @@ const POPULAR_RECOMMENDATION_POOL: Anime[] = [
     title: 'Solo Leveling',
     title_english: 'Solo Leveling (Ore dake Level Up na Ken)',
     images: {
-      jpg: { image_url: 'https://cdn.myanimelist.net/images/anime/1208/135328l.jpg', large_image_url: 'https://cdn.myanimelist.net/images/anime/1208/135328l.jpg' },
-      webp: { image_url: 'https://cdn.myanimelist.net/images/anime/1208/135328l.jpg', large_image_url: 'https://cdn.myanimelist.net/images/anime/1208/135328l.jpg' }
+      jpg: { image_url: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx151807-it355ZgzquUd.png', large_image_url: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx151807-it355ZgzquUd.png' },
+      webp: { image_url: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx151807-it355ZgzquUd.png', large_image_url: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx151807-it355ZgzquUd.png' }
     },
     synopsis: 'En zayıf e-rütbe avcı Sung Jinwoo, gizemli bir zindanda seviye atlama sistemi kazanır.',
     score: 8.52,
@@ -47,12 +47,12 @@ const POPULAR_RECOMMENDATION_POOL: Anime[] = [
     year: 2024
   },
   {
-    mal_id: 40748,
+    mal_id: 51009,
     title: 'Jujutsu Kaisen 2nd Season',
     title_english: 'Jujutsu Kaisen Season 2',
     images: {
-      jpg: { image_url: 'https://cdn.myanimelist.net/images/anime/1171/123961l.jpg', large_image_url: 'https://cdn.myanimelist.net/images/anime/1171/123961l.jpg' },
-      webp: { image_url: 'https://cdn.myanimelist.net/images/anime/1171/123961l.jpg', large_image_url: 'https://cdn.myanimelist.net/images/anime/1171/123961l.jpg' }
+      jpg: { image_url: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx145064-hSNRJM03pvv1.jpg', large_image_url: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx145064-hSNRJM03pvv1.jpg' },
+      webp: { image_url: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx145064-hSNRJM03pvv1.jpg', large_image_url: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx145064-hSNRJM03pvv1.jpg' }
     },
     synopsis: 'Satoru Gojo\'nun geçmişi ve nefes kesen Shibuya Olayı arkının unutulmaz doğaüstü savaşları.',
     score: 8.81,

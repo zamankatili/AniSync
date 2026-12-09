@@ -44,7 +44,7 @@ export const OnlineNow: React.FC<OnlineNowProps> = ({
       )}
     >
       <div className="flex items-center justify-between gap-2">
-        <h3
+        <h2
           id={titleId}
           className={cn(
             'flex min-w-0 items-center gap-1.5 font-black uppercase tracking-wider',
@@ -53,7 +53,7 @@ export const OnlineNow: React.FC<OnlineNowProps> = ({
         >
           <Users size={compact ? 14 : 16} strokeWidth={2.5} className="shrink-0 text-amber-400" aria-hidden="true" />
           <span className="truncate">{t('online_now_title')}</span>
-        </h3>
+        </h2>
         <span
           aria-live="polite"
           className="shrink-0 border border-white/30 bg-neutral-900 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-amber-300"

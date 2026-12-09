@@ -51,18 +51,18 @@ const FALLBACK_RECOMMENDATIONS: AIRecommendationItem[] = [
     score: 8.52,
     episodes: 12,
     reason: '',
-    imageUrl: 'https://cdn.myanimelist.net/images/anime/1208/135328l.jpg',
+    imageUrl: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx151807-it355ZgzquUd.png',
     synopsis: ''
   },
   {
-    id: 40748,
+    id: 51009,
     title: 'Jujutsu Kaisen 2nd Season',
     englishTitle: 'Jujutsu Kaisen Season 2',
     genres: ['Aksiyon', 'Doğaüstü', 'Okul'],
     score: 8.81,
     episodes: 23,
     reason: '',
-    imageUrl: 'https://cdn.myanimelist.net/images/anime/1171/123961l.jpg',
+    imageUrl: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx145064-hSNRJM03pvv1.jpg',
     synopsis: ''
   },
   {

@@ -762,11 +762,11 @@ export const Layout = () => {
                     style={{ backgroundColor: activeConfig.accentColor, borderColor: activeConfig.accentColor }}
                   />
                 )}
-                <item.icon size={22} strokeWidth={2.5} className={cn('transition-colors', !isActive && 'text-neutral-500')} style={isActive ? { color: getReadableTextColor(activeConfig.accentColor) } : undefined} />
+                <item.icon size={22} strokeWidth={2.5} className={cn('transition-colors', !isActive && 'text-neutral-400')} style={isActive ? { color: getReadableTextColor(activeConfig.accentColor) } : undefined} />
                 {item.requiresAuth && !currentUser && (
                   <Lock size={10} strokeWidth={3} className="absolute right-2 top-1.5 text-neutral-400" aria-hidden="true" />
                 )}
-                <span className={cn('max-w-full truncate text-[9px] font-black uppercase tracking-wider', !isActive && 'text-neutral-500')} style={isActive ? { color: getReadableTextColor(activeConfig.accentColor) } : undefined}>
+                <span className={cn('max-w-full truncate text-[9px] font-black uppercase tracking-wider', !isActive && 'text-neutral-400')} style={isActive ? { color: getReadableTextColor(activeConfig.accentColor) } : undefined}>
                   {t(item.labelKey)}
                 </span>
               </NavLink>
@@ -790,11 +790,11 @@ export const Layout = () => {
             <MoreHorizontal
               size={22}
               strokeWidth={2.5}
-              className={cn('transition-colors', !isMoreActive && 'text-neutral-500')}
+              className={cn('transition-colors', !isMoreActive && 'text-neutral-400')}
               style={isMoreActive ? { color: getReadableTextColor(activeConfig.accentColor) } : undefined}
             />
             <span
-              className={cn('max-w-full truncate text-[9px] font-black uppercase tracking-wider', !isMoreActive && 'text-neutral-500')}
+              className={cn('max-w-full truncate text-[9px] font-black uppercase tracking-wider', !isMoreActive && 'text-neutral-400')}
               style={isMoreActive ? { color: getReadableTextColor(activeConfig.accentColor) } : undefined}
             >
               {t('more')}
