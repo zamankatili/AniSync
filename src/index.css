@@ -118,7 +118,10 @@ html, body {
   background-size: 100% 700px, 20px 20px;
   background-repeat: no-repeat, repeat;
   transition: background-color 0.4s ease, background-image 0.4s ease;
-  animation: subtleRgbGlow 28s infinite ease-in-out;
+  /* perf(10 Ara 2026): subtleRgbGlow animasyonu kaldirildi. --theme-glow
+     degiskeni background-image icinde kullanildigi icin tarayici tum sayfa
+     arka planini saniyede 60 kez yeniden hesapliyordu (kesintisiz 60/s
+     UpdateLayoutTree; pil/CPU maliyeti). Tema rengi statik kalir. */
   /* Mobil: adres çubuğu taşmalarını ve metin büyütmeyi kontrol altına al */
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
@@ -159,28 +162,6 @@ select {
 
 html[data-time-theme="light"] {
   color-scheme: light;
-}
-
-@keyframes subtleRgbGlow {
-  0% {
-    --theme-glow: rgba(225, 29, 72, 0.22);
-  }
-  25% {
-    --theme-glow: rgba(147, 51, 234, 0.22);
-  }
-  50% {
-    --theme-glow: rgba(6, 182, 212, 0.22);
-  }
-  75% {
-    --theme-glow: rgba(16, 185, 129, 0.22);
-  }
-  100% {
-    --theme-glow: rgba(225, 29, 72, 0.22);
-  }
-}
-
-html[data-time-theme="light"], body[data-time-theme="light"] {
-  animation: none !important;
 }
 
 /* Anime Radyosu şerit ışığı: eski kenar çerçevesinin hemen dışından geçen,

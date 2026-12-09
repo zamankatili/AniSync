@@ -43,4 +43,15 @@ describe('ilk boyama kritik yolu', () => {
     expect(fontLinks.some((tag) => /rel="preload"/.test(tag))).toBe(true);
     expect(fontLinks.some((tag) => /media="print"/.test(tag) && /onload=/.test(tag))).toBe(true);
   });
+
+  it('arka plan animasyonu her karede stil hesabı tetiklemez', () => {
+    // Regresyon: `html, body { animation: subtleRgbGlow }` bir CSS değişkenini
+    // (--theme-glow) değiştiriyordu; değişken background-image içinde
+    // kullanıldığı için tarayıcı tüm sayfa arka planını saniyede 60 kez
+    // yeniden hesaplıyordu (trace: kesintisiz 60/s UpdateLayoutTree,
+    // Style & Layout 5,4 sn). Animasyon ve keyframes kaldırıldı.
+    const css = read('src/index.css');
+    expect(css).not.toMatch(/animation:\s*subtleRgbGlow/);
+    expect(css).not.toMatch(/@keyframes\s+subtleRgbGlow/);
+  });
 });
