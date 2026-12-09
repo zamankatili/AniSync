@@ -1,24 +1,24 @@
-# AniSync — Z Raporu (9 Aralık 2026 Kapanışı)
+# AniSync — Z Raporu (9 Aralık 2026 Kapanışı + 10 Aralık Performans Eki)
 
-*9 Aralık 2026 · Kapsam: `anisync-tau.vercel.app` (üretim) + yerel `master`/`main` · HEAD: `24f66af` · Önceki Z raporu: 14 Kasım 2026 (bu dosyanın altında arşivde)*
+*9-10 Aralık 2026 · Kapsam: `anisync-tau.vercel.app` (üretim) + yerel `master`/`main` · HEAD: `25a6a54` · Önceki Z raporu: 14 Kasım 2026 (bu dosyanın altında arşivde)*
 
 ---
 
 ## 0. Özet (TL;DR)
 
-14 Kasım Z raporundan bugüne **104 commit** atıldı (toplam tarihçe: 221 commit). Dönemin ana eksenleri: kalıcılık/retention Faz 1-3, güvenlik/kurallar sertleştirme, performans P0/P1, sohbet derinleştirme, içerik genişletme (Xianxia/Donghua, MusicQuiz 96, DLE 43), bölgeye göre otomatik dil, birleşik ses ikonu seti ve son olarak ses+haptik+görsel mikro geri bildirim katmanı (`24f66af`, canlıda deploy edildi: `Last-Modified 19:52 GMT`, 9 Ara).
+14 Kasım Z raporundan bugüne **104+ commit** atıldı (toplam tarihçe: 221+ commit). Dönemin ana eksenleri: kalıcılık/retention Faz 1-3, güvenlik/kurallar sertleştirme, performans P0/P1, sohbet derinleştirme, içerik genişletme (Xianxia/Donghua, MusicQuiz 96, DLE 43), bölgeye göre otomatik dil, birleşik ses ikonu seti, ses+haptik+görsel mikro geri bildirim katmanı (`24f66af`) ve 10 Aralık performans turu (`fb2226a`, `a8dcde3`, `25a6a54`; canlı deploy `Last-Modified 22:12 GMT`).
 
 | Ölçüm | 14 Kasım Z | 9 Aralık (bugün, taze ölçüm) |
 |---|---|---|
-| Test dosyası / test | 23 dosya / 204 | **90 dosya / 927** (`npm run verify` exit 0, bugün tekrar koşuldu) |
+| Test dosyası / test | 23 dosya / 204 | **91 dosya / 931** (`npm run verify` exit 0, 10 Aralık'ta tekrar koşuldu) |
 | ESLint | 0 hata / 485 uyarı | **0 hata / 424 uyarı** |
-| Giriş chunk'ı (`index-*.js`, yerel build) | ~776,7 kB | **1.023,27 kB** (gzip 327,45) — ⚠️ büyüdü (aşağıda dürüst not) |
+| Giriş chunk'ı (`index-*.js`, yerel build) | ~776,7 kB | **960,31 kB** (gzip 307,49) — 10 Aralık perf turunda 1.023,27 → 960,31 kB |
 | `firebase-*.js` | 741,2 kB | **793,37 kB** (gzip 192,87) |
 | `charts-*.js` (recharts) | 415,7 kB | **425,39 kB** (gzip 122,93) |
 | `AnimeLifeSim-*.js` (lazy rota) | 324,1 kB | **405,65 kB** (gzip 124,66) |
 | `index-*.css` | 133,9 kB | **158,26 kB** |
-| Lighthouse (a11y/BP/SEO) | 21 rota → 1.00 | **4 rota örneklemi: 0,96-0,99 → düzeltme sonrası 1.00** (bkz. §2.4) |
-| Lighthouse Performance | ölçülemedi | **ölçüldü (lab): 46-82** rota/koşuya göre; home LCP zayıf halka (§2.4) |
+| Lighthouse (a11y/BP/SEO) | 21 rota → 1.00 | **4 rota örneklemi: 1.00** (BP'deki 96 ara durumu font inline `onload` CSP raporuydu; `25a6a54` ile 100 — §2.4) |
+| Lighthouse Performance | ölçülemedi | **ölçüldü (lab): 57-89** (home 57; music-quiz 89 — §2.4) |
 
 ## 1. Dönem özeti (15 Kasım → 9 Aralık, temalar)
 
@@ -107,10 +107,33 @@ Son koşular (deploy `9f7fde4` sonrası; BP/a11y/SEO her koşuda 100):
 
 **Dürüst sınırlar:** Bu, 21 rotanın tamamı değil 4 rotalık bir örneklemdir; değerler simüle edilmiş yavaşlatmalı **lab** ölçümleridir (saha verisi/RUM yok). Home LCP (~8,5 sn simüle) hâlâ zayıf halka — giriş bundle'ı 1 MB (§2.2); music-quiz rotası hafif ilk yüküyle 82'ye çıkıyor. 14 Kasım'ın "21 rota × 1.00" sonucu tarihseldir, bugünkü iddia yalnızca bu 4 rota içindir.
 
+#### 10 Aralık performans turu (HEAD `25a6a54`)
+
+Trace + bundle attribution ile üç gerçek darboğaz bulundu ve kapatıldı:
+
+1. **`/api/geo` ilk render'ı blokluyordu** (1200 ms timeout'a kadar). Dil tespiti `i18nReady` dışına alındı; `countryLanguage` arka planda çalışır, sonuç farklıysa `changeLanguage` uygular (`fb2226a`).
+2. **Google Fonts CSS'i render-blocking'ti** (873 ms). `preload as=style` + `media="print"` ile indirilip ilk boyamadan sonra `media="all"` yapılıyor; JS kapalıysa `<noscript>` yedeği var. İlk sürümdeki inline `onload`, Vercel'deki CSP Report-Only politikasınca ihlal olarak raporlandı ve Lighthouse `inspector-issues` üzerinden BP'yi 100→96 düşürdü; geçiş `main.tsx`'e taşındı (`25a6a54`).
+3. **Dekoratif ambiyans entry'deydi** (~74 kB ham): `SeasonalAmbience` + `AmbienceControl` + `lib/ambience` lazy chunk'a alındı (`fb2226a`).
+4. **Kalıcı 60 fps stil hesabı (asıl CPU katili):** `html, body { animation: subtleRgbGlow 28s infinite }` bir CSS değişkenini (`--theme-glow`) değiştiriyordu; değişken `background-image: radial-gradient(...)` içinde kullanıldığı için tarayıcı **tüm sayfa arka planını saniyede 60 kez** yeniden hesaplıyordu. 45 sn'lik trace'te kesintisiz 60/s `UpdateLayoutTree` (~2.700) ve **Style & Layout 5,36 sn** ölçüldü. Animasyon + keyframes kaldırıldı, tema rengi statik kaldı (`a8dcde3`) → Style & Layout **0,45 sn**, ana iş parçacığı **~13 → ~3,8 sn**, TBT **~880 → ~550-680 ms**.
+5. **LCP öğesi hero değil, ilk ziyaret rehberi modalı:** modal 1,2 sn'de açılınca en büyük metin bloğu olarak LCP'yi belirliyor. Gecikmeyi 2,4 sn'ye çıkarmak denendi; modal yine LCP olduğu için sonuç **daha kötü** (9,3 sn) çıktı ve geri alındı. Bu yüzden modal zamanlaması "optimizasyon" adına değiştirilmedi; gerçek çözüm ürün kararı (rehberi küçültmek/kaldırmak) gerektirir.
+
+Deploy `25a6a54` sonrası canlı ölçüm (Lighthouse 13.8.0, mobil + simülasyon; tek koşu):
+
+| Rota | Perf | A11y | BP | SEO | Gözlenen FCP | Gözlenen LCP | Simüle LCP | Simüle TBT | CLS |
+|---|---|---|---|---|---|---|---|---|---|
+| `/` | 57 | 100 | 100 | 100 | 1,1 sn | 2,8 sn | 8,7 sn | 680 ms | 0 |
+| `/music-quiz` | 89 | 100 | 100 | 100 | 0,6 sn | 0,6 sn | 1,0 sn | 430 ms | 0 |
+| `/calendar` | 61 | 100 | 100 | 100 | 0,6 sn | 1,0 sn | 7,4 sn | 610 ms | 0 |
+| `/discover` | 60 | 100 | 100 | 100 | 0,6 sn | 1,1 sn | 7,4 sn | 640 ms | 0 |
+
+**Önce/sonra:** giriş chunk'ı **1.023,27 → 960,31 kB** (gzip 327,45 → **307,49**), simüle FCP (home) **1,8 → 1,1 sn**, Style & Layout **5,36 → 0,45 sn**, TBT **~880 → ~680 ms**, BP **96 → 100**. Calendar 56→61, discover 46→60, music-quiz 82→89; home 57 (önceki 59-60, koşu varyansı içinde).
+
+**Dürüst sınır:** Skor **simüle** LCP'ye dayanır (Lantern, yavaş 4G). Home'un gözlenen LCP'si 2,8 sn; bunun yaklaşık 1,8 sn'si ilk ziyaret rehberi modalının açılmasıdır — modal kapalıyken/tekrar ziyarette sayfa ~1,0 sn'de LCP verir (calendar/discover/music-quiz: 0,6-1,1 sn). Simüle LCP'nin 7-9 sn kalması, 960 kB giriş JS'inin modeldeki maliyetidir; saha (RUM) verisi yok ve tek koşu "kesin kazanç" olarak sunulmuyor. Kalan iş: `musicQuizData`/`weeklyChallengeBank`/GlobalChat'i girişten çıkarmak (store ayrıştırması gerekir) ve i18n split 2. aşaması.
+
 ## 3. Bilinen sınırlar ve dürüst notlar
 
-1. **Giriş bundle'ı 1 MB eşiğini aştı** (§2.2). Lazy rotalar korunsa da ilk yük kabarıklığı izlenmelidir; adaylar TODO'da: i18n split 2. aşama (Life Sim yerelleştirmeleri), charts'ın profil-dışı yüklenmemesi, font subset.
-2. **Lighthouse kapsamı örneklemle sınırlı** (§2.4) — 4 rota taze ve 100; 21 rotanın tamamı + CI izlemesi hâlâ açık. Lab perf koşu varyansı yüksek; saha (RUM) verisi yok.
+1. **Giriş bundle'ı 960 kB** (10 Aralık perf turu: 1.023 → 960; gzip 307,49). `>700 kB` uyarısı sürüyor; sıradaki adaylar: `musicQuizData` (~36 kB) + `weeklyChallengeBank` (~19 kB) + GlobalChat (~45 kB) girişten çıkarılsın (bunun için AppStore → `useQuizStore` bağımlılığı ayrıştırılmalı), i18n split 2. aşama (Life Sim yerelleştirmeleri), charts'ın profil-dışı yüklenmemesi, font subset.
+2. **Lighthouse kapsamı örneklemle sınırlı** (§2.4) — 4 rota taze ve a11y/BP/SEO 100 (BP'deki 96 ara durumu font inline `onload` CSP raporuydu; `25a6a54` ile 100); 21 rotanın tamamı + CI izlemesi hâlâ açık. Lab perf koşu varyansı yüksek; saha (RUM) verisi yok.
 3. **ESLint 424 uyarı** kaldı (0 hata). Çoğunluğu eski `no-unused-vars` + a11y kalıpları; bu dönem 485 → 424'e indi.
 4. **Maarif takvimi UI'da hâlâ yok:** `getDailyMaarif` yalnız `src/lib/maarif.ts` + testinde kullanılıyor (bugün grep ile doğrulandı) — hesaplar düzeltildi ama yüzeye çıkarma kararı kullanıcıda bekliyor (4 seçenek: Home kartı / Discover şeridi / Profil "bugün" / ölü-kod temizliği).
 5. **Web Push yok:** tasarım dokümanı hazır (`docs/product/04-push-recall-design.md`); kapsam kararı (seri riski / sabah hatırlatma / yok) + VAPID `mailto:` adresi kullanıcıda bekliyor.
@@ -127,9 +150,9 @@ Son koşular (deploy `9f7fde4` sonrası; BP/a11y/SEO her koşuda 100):
 
 ## 5. Sonraki adımlar (öneri)
 
-1. **Lighthouse kapsamını genişlet**: 21 rotanın tamamını tara + mümkünse CI'a bağla; saha verisi (web-vitals/RUM) henüz yok — özellikle home LCP için gerçek kullanıcı ölçümü al.
-2. **Giriş bundle analizi**: 776 → 1.023 kB büyümesinin hangi modüllerden geldiğini çıkar; i18n split 2. aşama + charts lazy doğrulaması.
-3. **TODO.md'yi güncelle** (8-9 Ara maddelerini işaretle) ve bu Z raporunu commit'le.
+1. **Lighthouse kapsamını genişlet**: 21 rotanın tamamını tara + mümkünse CI'a bağla; saha verisi (web-vitals/RUM) henüz yok — özellikle home LCP için gerçek kullanıcı ölçümü al. İlk ziyaret rehberi modalının LCP'ye etkisi ürün kararı olarak değerlendirilsin (küçültme/kaldırma/ertesi ziyaret).
+2. **İkinci perf turu**: `musicQuizData` + `weeklyChallengeBank` + GlobalChat'i girişten çıkar (AppStore → `useQuizStore` ayrıştırması), i18n split 2. aşama; hedef girişi <800 kB'a indirmek ve home simüle LCP'yi düşürmek.
+3. **TODO.md'yi güncelle** (10 Aralık perf maddesi + sıradaki adaylar) ve bu Z raporunu commit'le.
 4. Karar gelirse: Maarif yüzeyi **veya** Web Push MVP (her biri ayrı oturum).
 
 ## 6. Bu dönemden seçili commit günlüğü
@@ -149,8 +172,11 @@ Son koşular (deploy `9f7fde4` sonrası; BP/a11y/SEO her koşuda 100):
 | `be13645` | fix(a11y+data): mobil nav kontrastı, OnlineNow başlık sırası, ilk ölü MAL kapakları |
 | `dd35ea3` | fix(images): Jikan jpg-öncelikli kapak (+üretilmiş `api/og.js`), airingSchedule 13 kayıt AniList kapak/id düzeltmesi |
 | `9f7fde4` | fix(images): Stage B ölü kapak taraması (87 URL) — MusicQuiz/fallback/polls/GridMaker AniList kapakları + id düzeltmeleri |
+| `fb2226a` | perf(critical-path): `/api/geo` ilk render dışı, Google Fonts non-blocking, ambiyans lazy (giriş 1.025→960 kB) |
+| `a8dcde3` | perf(css): kalıcı 60 fps `subtleRgbGlow` stil hesabı kaldırıldı (Style & Layout 5,4→0,46 sn) |
+| `25a6a54` | fix(csp): font `media="all"` geçişi inline `onload` yerine `main.tsx`'te (BP 96→100) |
 
-**Durum: yayında.** `master` = `main` = `9f7fde4`; canlıda Lighthouse örneklemi 4 rotada a11y/BP/SEO 100 (§2.4).
+**Durum: yayında.** `master` = `main` = `25a6a54`; canlıda Lighthouse örneklemi 4 rotada a11y/BP/SEO 100, perf 57-89 (§2.4).
 
 ---
 ---
