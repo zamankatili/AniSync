@@ -20,8 +20,6 @@ import { XpBridge } from './XpBridge';
 import { resolveAvatar } from '../lib/avatar';
 import { AnimeRadioPlayer } from './AnimeRadioPlayer';
 import { ThemeSwitcher } from './ThemeSwitcher';
-import { SeasonalAmbience } from './SeasonalAmbience';
-import { AmbienceControl } from './AmbienceControl';
 import { GlobalChat } from './GlobalChat';
 import { usePresenceHeartbeat } from '../hooks/usePresence';
 import { useAppTranslation } from '../hooks/useAppTranslation';
@@ -38,6 +36,8 @@ import { feedback } from '../lib/feedback';
 // P1-6: ağır, sık kullanılmayan modallar ilk açılışa kadar entry'de taşınmaz.
 // İlk açıldığında lazy chunk iner; sonrasında mount'lu kalır (durum/animasyon korunur).
 // AuthModal, DailyModalManager, GlobalChat (FAB) ve HowItWorks bilinçli statik.
+// Ambiyans katmanı dekoratif ve etkileşim gerektirmiyor: entry'den çıkarıldı
+// (SeasonalAmbience + AmbienceControl + lib/ambience ≈ 74 kB ham).
 const AiringScheduleModal = React.lazy(() =>
   import('./AiringScheduleModal').then((m) => ({ default: m.AiringScheduleModal })),
 );
@@ -46,6 +46,12 @@ const GlobalSearchModal = React.lazy(() =>
 );
 const ErrorConsoleModal = React.lazy(() =>
   import('./ErrorConsoleModal').then((m) => ({ default: m.ErrorConsoleModal })),
+);
+const SeasonalAmbience = React.lazy(() =>
+  import('./SeasonalAmbience').then((m) => ({ default: m.SeasonalAmbience })),
+);
+const AmbienceControl = React.lazy(() =>
+  import('./AmbienceControl').then((m) => ({ default: m.AmbienceControl })),
 );
 
 // Sol kenarlık menüsü — gruplu ve ölçeklenebilir yapı.
@@ -319,7 +325,9 @@ export const Layout = () => {
       />
 
       {/* Seasonal ambience (decorative; no weather/live data) */}
-      <SeasonalAmbience />
+      <Suspense fallback={null}>
+        <SeasonalAmbience />
+      </Suspense>
 
       {/* Desktop Sidebar */}
       <aside className="hidden md:flex flex-col w-64 xl:w-72 border-r-2 border-white/20 bg-black/85 backdrop-blur-md p-5 safe-area-top overflow-y-auto [scrollbar-width:thin] [scrollbar-color:rgba(255,255,255,0.25)_transparent]">
@@ -596,7 +604,9 @@ export const Layout = () => {
              <ThemeSwitcher />
 
              {/* Seasonal Ambience */}
-             <AmbienceControl />
+             <Suspense fallback={null}>
+               <AmbienceControl />
+             </Suspense>
 
              {/* Language Dropdown */}
              <div className="relative">
@@ -896,7 +906,9 @@ export const Layout = () => {
                   aria-label={t('ambience_title')}
                   className="border-t-2 border-white/10 pt-4"
                 >
-                  <AmbienceControl variant="inline" />
+                  <Suspense fallback={null}>
+                    <AmbienceControl variant="inline" />
+                  </Suspense>
                 </section>
               </div>
             </motion.div>

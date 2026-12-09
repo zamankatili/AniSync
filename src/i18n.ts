@@ -69,9 +69,9 @@ const syncHtmlLang = (lng?: string) => {
 
 // Başlangıç: algılanan dil + en (fallback). Suspense'e güvenmek yerine
 // main.tsx ilk render'dan önce bu promise'i bekler.
-export const i18nReady = Promise.all([loadLocale(i18n.language), loadLocale('en')]).then(async () => {
-  syncHtmlLang(i18n.language);
-  await applyCountryLanguage();
+// Bölge sorgusu burada BEKLENMEZ (bkz. countryLanguage): /api/geo 1200 ms'ye
+// kadar sürebildiği için ilk boyamayı geciktiriyordu.
+export const i18nReady = Promise.all([loadLocale(i18n.language), loadLocale('en')]).then(() => {
   syncHtmlLang(i18n.language);
 });
 
@@ -115,6 +115,14 @@ async function applyCountryLanguage(): Promise<void> {
     if (timer !== null) clearTimeout(timer);
   }
 }
+
+/**
+ * Bölgeye göre dil tespiti kritik yolun DIŞINDA çalışır: i18n hazır olur olmaz
+ * arka planda `/api/geo` sorulur; sonuç farklıysa `changeLanguage` ile dil
+ * değişir (aşağıdaki `languageChanged` yükleyicisi devreye girer). Böylece ilk
+ * boyama geo yanıtını beklemez; dil, gelirse bir an sonra güncellenir.
+ */
+export const countryLanguage = i18nReady.then(() => applyCountryLanguage());
 
 i18n.on('languageChanged', (lng) => {
   const base = baseLang(lng);

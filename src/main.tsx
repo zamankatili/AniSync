@@ -6,7 +6,7 @@ import {MotionConfig} from 'motion/react';
 import App from './App.tsx';
 import {AnimeErrorBoundary} from './components/AnimeErrorBoundary';
 import './index.css';
-import i18n, { i18nReady } from './i18n';
+import i18n, { i18nReady, countryLanguage } from './i18n';
 import { initNativeShell } from './lib/nativeShell';
 import { initErrorReporting } from './lib/errorReporting';
 
@@ -38,6 +38,10 @@ const mount = () => {
 // Locale bundle('lar) inmeden ilk render yapma — ham anahtarlar flaş etmesin.
 // Blok olursa yine de render edilir (beyaz ekran yerine kaçış).
 i18nReady.then(mount, mount);
+
+// Bölgeye göre dil tespiti ilk boyamayı bloklamaz: arka planda çalışır,
+// sonuç farklıysa i18n.changeLanguage ile dil güncellenir.
+void countryLanguage;
 
 // Native kabuk açılış ayarları (web'de no-op).
 void initNativeShell();
