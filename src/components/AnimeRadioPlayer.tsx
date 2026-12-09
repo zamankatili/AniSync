@@ -9,6 +9,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../lib/utils';
 import { SoundStateIcon } from './icons/SoundIcons';
 import { useAppTranslation } from '../hooks/useAppTranslation';
+import { feedback } from '../lib/feedback';
 
 export const AnimeRadioPlayer: React.FC = () => {
   const navigate = useNavigate();
@@ -207,12 +208,18 @@ export const AnimeRadioPlayer: React.FC = () => {
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={toggleMute}
+                    onClick={() => {
+                      const nextMuted = !isMuted;
+                      toggleMute();
+                      feedback(nextMuted ? 'toggleOff' : 'toggleOn');
+                    }}
                     aria-label={t('als_volume')}
                     aria-pressed={isMuted}
-                    className="flex min-h-[44px] min-w-[44px] items-center justify-center text-neutral-400 hover:text-white transition-colors cursor-pointer"
+                    className="flex min-h-[44px] min-w-[44px] items-center justify-center text-neutral-400 hover:text-white transition-colors cursor-pointer active:scale-95"
                   >
-                    {isMuted || volume === 0 ? <SoundStateIcon state="muted" size={16} /> : <SoundStateIcon state="on" size={16} />}
+                    <span className="fb-pop" key={isMuted ? 'muted' : 'on'}>
+                      {isMuted || volume === 0 ? <SoundStateIcon state="muted" size={16} /> : <SoundStateIcon state="on" size={16} />}
+                    </span>
                   </button>
                   <input
                     type="range"

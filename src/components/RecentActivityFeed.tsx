@@ -9,6 +9,7 @@ import { getDefaultAvatar } from '../lib/avatar';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 import { playUiTap } from '../lib/gentleAudio';
 import { useSoundStore } from '../store/useSoundStore';
+import { toggleSoundWithFeedback } from '../lib/feedback';
 import { SoundStateIcon } from './icons/SoundIcons';
 import { 
   Activity, BookmarkPlus, Check, Star, ExternalLink, Filter, 
@@ -60,7 +61,7 @@ export const RecentActivityFeed: React.FC<RecentActivityFeedProps> = ({
   // kendi açmadıkça başkasının gönderisi için ses çalmaz. Aynı anahtar
   // Life Sim / hatırlatıcı çanını da yönetir — tek ses tercihi.
   const soundEnabled = useSoundStore((state) => state.enabled);
-  const toggleSound = useSoundStore((state) => state.toggleEnabled);
+  const toggleSound = toggleSoundWithFeedback;
 
   useEffect(() => {
     // Listen to live community additions using onSnapshot
@@ -459,14 +460,16 @@ export const RecentActivityFeed: React.FC<RecentActivityFeedProps> = ({
               onClick={toggleSound}
               aria-pressed={soundEnabled}
               className={cn(
-                "min-h-[44px] p-2.5 border-2 transition-all cursor-pointer flex items-center justify-center gap-2 text-xs font-black uppercase tracking-wider",
+                "min-h-[44px] p-2.5 border-2 transition-all cursor-pointer flex items-center justify-center gap-2 text-xs font-black uppercase tracking-wider active:scale-95",
                 soundEnabled 
                   ? "bg-amber-400 text-black border-black neo-shadow" 
                   : "bg-black text-neutral-400 border-white/30 hover:border-white"
               )}
               title={soundEnabled ? t('recent_activity_sound_off_title') : t('recent_activity_sound_on_title')}
             >
-              {soundEnabled ? <SoundStateIcon state="on" size={16} /> : <SoundStateIcon state="off" size={16} />}
+              <span className={cn('inline-flex', soundEnabled && 'fb-pop')} key={soundEnabled ? 'on' : 'off'}>
+                {soundEnabled ? <SoundStateIcon state="on" size={16} /> : <SoundStateIcon state="off" size={16} />}
+              </span>
               <span className="hidden sm:inline">{soundEnabled ? t('recent_activity_sound_on_short') : t('recent_activity_sound_off_short')}</span>
             </button>
 

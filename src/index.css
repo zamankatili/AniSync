@@ -536,3 +536,42 @@ html[data-time-theme="light"] .hover\:bg-black:hover {
     transform: none !important;
   }
 }
+
+
+
+/* ---- Action feedback (ses+ikon+haptik mikro geri bildirim) ----
+   Tetikleyici: feedback() çaðrýsý ile birlikte kýsa süreli .fb-pop/.fb-ring/.fb-wiggle
+   sýnýfý eklenir. prefers-reduced-motion'da yalnýz durum deðiþir, animasyon yok. */
+@keyframes fb-pop-kf {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.22); }
+  65% { transform: scale(0.96); }
+  100% { transform: scale(1); }
+}
+@keyframes fb-ring-kf {
+  0% { transform: scale(0.6); opacity: 0.7; }
+  100% { transform: scale(1.9); opacity: 0; }
+}
+@keyframes fb-wiggle-kf {
+  0%,100% { transform: rotate(0deg); }
+  20% { transform: rotate(-14deg); }
+  40% { transform: rotate(12deg); }
+  60% { transform: rotate(-8deg); }
+  80% { transform: rotate(6deg); }
+}
+.fb-pop { animation: fb-pop-kf 220ms cubic-bezier(.2,.9,.3,1); }
+.fb-wiggle { animation: fb-wiggle-kf 380ms ease-in-out; transform-origin: 50% 10%; }
+.fb-ring::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border: 2px solid currentColor;
+  border-radius: 9999px;
+  opacity: 0;
+  pointer-events: none;
+  animation: fb-ring-kf 420ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fb-pop, .fb-wiggle { animation: none !important; }
+  .fb-ring::after { animation: none !important; display: none !important; }
+}

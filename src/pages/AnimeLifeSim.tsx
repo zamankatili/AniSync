@@ -28,6 +28,7 @@ import { exportLifeCode, importLifeCode, collectSavedLifePayload, applyLifePaylo
 import { playBirth, playChoiceMade, playMemorial, playNextEvent, playUiTap } from '../lib/gentleAudio';
 import { trackConversionOnce } from '../lib/analytics';
 import { useSoundStore } from '../store/useSoundStore';
+import { toggleSoundWithFeedback } from '../lib/feedback';
 import { db, auth } from '../firebase';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { countLifeDecisions } from '../lib/gameDevC';
@@ -99,7 +100,7 @@ export const AnimeLifeSim: React.FC = () => {
   const addToast = useToastStore((s) => s.addToast);
   const soundEnabled = useSoundStore((s) => s.enabled);
   const soundVolume = useSoundStore((s) => s.volume);
-  const setSoundEnabled = useSoundStore((s) => s.setEnabled);
+  const toggleSound = toggleSoundWithFeedback;
   const setSoundVolume = useSoundStore((s) => s.setVolume);
 
   const DURATION_MS: Record<'30min' | '1h' | '1.5h', number> = {
@@ -1180,9 +1181,9 @@ export const AnimeLifeSim: React.FC = () => {
                 📜 {t('als_timeline')}
               </button>
               <button
-                onClick={() => setSoundEnabled(!soundEnabled)}
+                onClick={toggleSound}
                 className={cn(
-                  "ml-auto min-h-[44px] px-3 py-1 text-[10px] font-black border cursor-pointer",
+                  "ml-auto min-h-[44px] px-3 py-1 text-[10px] font-black border cursor-pointer active:scale-95",
                   soundEnabled
                     ? "bg-black text-neutral-300 border-white/20 hover:border-white"
                     : "bg-rose-600 text-white border-rose-400"
@@ -1190,7 +1191,7 @@ export const AnimeLifeSim: React.FC = () => {
                 aria-label={soundEnabled ? t('als_mute') : t('als_unmute')}
                 aria-pressed={!soundEnabled}
               >
-                <span className="inline-flex items-center gap-1">
+                <span className={cn('inline-flex items-center gap-1', soundEnabled && 'fb-pop')} key={soundEnabled ? 'on' : 'off'}>
                   <SoundStateIcon state={soundEnabled ? 'on' : 'off'} size={14} />
                   {soundEnabled ? t('als_mute') : t('als_unmute')}
                 </span>

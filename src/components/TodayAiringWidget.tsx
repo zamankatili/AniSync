@@ -5,6 +5,7 @@ import { Calendar, Clock, ChevronRight, Bell } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { getSafeImageUrl, cn } from '../lib/utils';
 import { SoundStateIcon } from './icons/SoundIcons';
+import { feedback } from '../lib/feedback';
 import { animeDetailPath } from '../lib/mediaLinks';
 import { useReminderStore } from '../store/useReminderStore';
 import { useToastStore } from '../store/useToastStore';
@@ -74,6 +75,7 @@ export const TodayAiringWidget: React.FC = () => {
   const handleToggleReminder = async (e: React.MouseEvent, anime: AiringAnime) => {
     e.stopPropagation();
     if (isReminderSet(anime.mal_id)) {
+      feedback('reminderOff');
       await removeReminder(anime.mal_id);
       addToast(t('airing_removed_toast', { title: anime.title_english || anime.title }), 'info');
     } else {
@@ -83,6 +85,7 @@ export const TodayAiringWidget: React.FC = () => {
           addToast(t('airing_notifications_active'), 'success');
         }
       }
+      feedback('reminderOn');
       await addReminder(anime, { notifyBeforeMinutes: 15, soundEnabled: true, browserNotify: true });
       addToast(t('today_reminder_set', { title: anime.title_english || anime.title }), 'success');
     }
@@ -107,8 +110,8 @@ export const TodayAiringWidget: React.FC = () => {
           )}
         </div>
         <button
-          onClick={() => openScheduleModal('schedule')}
-          className="inline-flex min-h-[44px] shrink-0 items-center justify-center text-[10px] font-black uppercase bg-rose-600 hover:bg-white hover:text-black text-white px-3 py-2 border border-white transition-colors cursor-pointer"
+          onClick={() => { feedback('open'); openScheduleModal('schedule'); }}
+          className="inline-flex min-h-[44px] shrink-0 items-center justify-center text-[10px] font-black uppercase bg-rose-600 hover:bg-white hover:text-black text-white px-3 py-2 border border-white transition-colors cursor-pointer active:scale-95"
         >
           {t('open_schedule')}
         </button>
@@ -168,14 +171,16 @@ export const TodayAiringWidget: React.FC = () => {
                 aria-label={isSet ? t('reminder_set_title') : t('reminder_set_hint')}
                 aria-pressed={isSet}
                 className={cn(
-                  "flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center border transition-all cursor-pointer",
+                  "flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center border transition-all cursor-pointer active:scale-95",
                   isSet
                     ? "bg-amber-400 text-black border-black hover:bg-rose-600 hover:text-white"
                     : "bg-black text-white border-white/20 hover:border-amber-400 hover:text-amber-400"
                 )}
                 title={isSet ? t('reminder_set_title') : t('reminder_set_hint')}
               >
-                {isSet ? <SoundStateIcon state="notification" size={14} /> : <Bell size={14} />}
+                <span className={cn('inline-flex', isSet && 'fb-pop')} key={isSet ? 'on' : 'off'}>
+                  {isSet ? <SoundStateIcon state="notification" size={14} /> : <Bell size={14} />}
+                </span>
               </button>
             </div>
           );
@@ -184,10 +189,10 @@ export const TodayAiringWidget: React.FC = () => {
 
       <div className="mt-4 grid grid-cols-2 gap-2">
         <button
-          onClick={() => openScheduleModal('reminders')}
-          className="min-h-[44px] py-2 px-2 bg-black text-amber-400 hover:bg-amber-400 hover:text-black font-black text-xs uppercase tracking-wider border-2 border-amber-400 flex items-center justify-center gap-1 transition-colors cursor-pointer"
+          onClick={() => { feedback('open'); openScheduleModal('reminders'); }}
+          className="min-h-[44px] py-2 px-2 bg-black text-amber-400 hover:bg-amber-400 hover:text-black font-black text-xs uppercase tracking-wider border-2 border-amber-400 flex items-center justify-center gap-1 transition-colors cursor-pointer active:scale-95"
         >
-          <SoundStateIcon state="notification" size={12} />
+          <span className="fb-wiggle inline-flex"><SoundStateIcon state="notification" size={12} /></span>
           <span>{t('reminders_short')}</span>
         </button>
 

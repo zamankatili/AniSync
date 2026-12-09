@@ -21,6 +21,7 @@ import { searchMedia } from '../lib/api/unified';
 import { pickTitle, type MediaKind, type UnifiedMedia } from '../types/unified';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 import { useDialogA11y } from '../hooks/useDialogA11y';
+import { feedback } from '../lib/feedback';
 
 interface GlobalSearchModalProps {
   isOpen: boolean;
@@ -191,6 +192,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, on
 
   const openResult = (media: UnifiedMedia) => {
     if (query.trim()) saveSearchQuery(query.trim());
+    feedback('open');
     onClose();
     // Birleşik detay sayfası tüm türleri (anime, manga, light novel, roman) karşılar.
     navigate(`/media/${encodeURIComponent(media.id)}`);
@@ -203,6 +205,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, on
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Escape') {
+      feedback('close');
       onClose();
       return;
     }
@@ -241,7 +244,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, on
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-[100] flex items-start justify-center p-4 pt-12 md:pt-20 bg-black/85 backdrop-blur-md" onClick={onClose}>
+      <div className="fixed inset-0 z-[100] flex items-start justify-center p-4 pt-12 md:pt-20 bg-black/85 backdrop-blur-md" onClick={() => { feedback('close'); onClose(); }}>
         <motion.div
           ref={panelRef}
           tabIndex={-1}
@@ -281,8 +284,8 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, on
             )}
 
             <button
-              onClick={onClose}
-              className="hidden sm:block p-2 border-2 border-white/20 hover:border-white hover:bg-rose-600 transition-colors text-xs font-black uppercase neo-shadow-white shrink-0"
+              onClick={() => { feedback('close'); onClose(); }}
+              className="hidden sm:block p-2 border-2 border-white/20 hover:border-white hover:bg-rose-600 transition-colors text-xs font-black uppercase neo-shadow-white shrink-0 active:scale-95"
             >
               ESC
             </button>

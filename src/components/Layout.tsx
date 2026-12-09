@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, Suspense } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Home, List, User, Users, Search, Bell, Loader2, LogIn, Compass, LayoutList, Calendar, Grid3X3, Music2, Tv2, Flame, Sparkles, MoreHorizontal, X as CloseIcon, Gamepad2, Dices, ChevronRight, Mic2, BookOpen, Terminal, ShieldAlert, Clapperboard, Lock } from 'lucide-react';
+import { Home, List, User, Users, Search, Loader2, LogIn, Compass, LayoutList, Calendar, Grid3X3, Music2, Tv2, Flame, Sparkles, MoreHorizontal, X as CloseIcon, Gamepad2, Dices, ChevronRight, Mic2, BookOpen, Terminal, ShieldAlert, Clapperboard, Lock } from 'lucide-react';
 import { cn, getSafeImageUrl, handleImageError, getReadableTextColor } from '../lib/utils';
 import { animeDetailPath } from '../lib/mediaLinks';
 import { motion, AnimatePresence } from 'motion/react';
@@ -32,6 +32,8 @@ import { useModalStore } from '../store/useModalStore';
 import { useDialogA11y } from '../hooks/useDialogA11y';
 import { AnimeErrorBoundary } from './AnimeErrorBoundary';
 import { Footer } from './Footer';
+import { SoundStateIcon } from './icons/SoundIcons';
+import { feedback } from '../lib/feedback';
 
 // P1-6: ağır, sık kullanılmayan modallar ilk açılışa kadar entry'de taşınmaz.
 // İlk açıldığında lazy chunk iner; sonrasında mount'lu kalır (durum/animasyon korunur).
@@ -531,17 +533,19 @@ export const Layout = () => {
                  </div>
 
                  {/* Global Search Button */}
-                 <button onClick={() => openModal('globalSearch')} aria-label={t('search_placeholder')} className="touch-target shrink-0 text-white border-2 border-transparent hover:border-white/20 transition-transform active:scale-95">
+                 <button onClick={() => { feedback('open'); openModal('globalSearch'); }} aria-label={t('search_placeholder')} className="touch-target shrink-0 text-white border-2 border-transparent hover:border-white/20 transition-transform active:scale-95">
                    <Search size={20} strokeWidth={2.5} />
                  </button>
 
                  {/* Airing Schedule & Reminders Bell */}
                  <button 
-                   onClick={() => openScheduleModal('reminders')} 
+                   onClick={() => { feedback('open'); openScheduleModal('reminders'); }} 
                    aria-label={reminders.length > 0 ? `${t('reminders')} (${reminders.length})` : t('reminders')} className="touch-target relative shrink-0 text-white border-2 border-transparent hover:border-white/20 transition-transform active:scale-95"
                    title={t('reminders')}
                  >
-                   <Bell size={20} strokeWidth={2.5} />
+                   <span className="fb-pop inline-flex" key={reminders.length > 0 ? 'has' : 'none'}>
+                      <SoundStateIcon state="notification" size={20} />
+                    </span>
                    {reminders.length > 0 && (
                      <span className="absolute top-1 right-1 w-2.5 h-2.5 bg-amber-400 rounded-full border border-black animate-pulse" />
                    )}
@@ -549,8 +553,8 @@ export const Layout = () => {
 
                  {!authLoading && !currentUser && (
                    <button 
-                     onClick={() => openModal('auth')}
-                     className="inline-flex min-h-[44px] shrink-0 items-center justify-center px-2 py-1.5 bg-white text-black border-2 border-white font-black uppercase tracking-wide text-[10px] neo-shadow-white transition-transform active:translate-x-0.5 active:translate-y-0.5"
+                     onClick={() => { feedback('open'); openModal('auth'); }}
+                      className="inline-flex min-h-[44px] shrink-0 items-center justify-center px-2 py-1.5 bg-white text-black border-2 border-white font-black uppercase tracking-wide text-[10px] neo-shadow-white transition-transform active:translate-x-0.5 active:translate-y-0.5"
                    >
                      {t('login')}
                    </button>
@@ -573,7 +577,7 @@ export const Layout = () => {
         {/* Desktop Topbar */}
         <header className="hidden md:flex items-center justify-between p-6 sticky top-1.5 z-50 bg-black/90 backdrop-blur-md border-b-2 border-white/10">
            <div 
-             onClick={() => openModal('globalSearch')}
+             onClick={() => { feedback('open'); openModal('globalSearch'); }}
              className="relative w-96 flex-1 max-w-xl cursor-pointer group"
            >
              <Search size={20} strokeWidth={2.5} className="absolute left-4 top-1/2 -translate-y-1/2 text-white group-hover:text-rose-500 transition-colors" />
@@ -631,11 +635,13 @@ export const Layout = () => {
 
              {/* Airing Schedule & Reminders Bell Button */}
              <button 
-               onClick={() => openScheduleModal('reminders')} 
+               onClick={() => { feedback('open'); openScheduleModal('reminders'); }} 
                className="w-12 h-12 flex items-center justify-center border-2 border-white/20 hover:border-amber-400 hover:bg-amber-400 hover:text-black text-white transition-all bg-black relative cursor-pointer"
                title={t('airing_title')}
              >
-               <Bell size={20} strokeWidth={2.5} />
+               <span className="fb-pop inline-flex" key={reminders.length > 0 ? 'has' : 'none'}>
+                      <SoundStateIcon state="notification" size={20} />
+                    </span>
                {reminders.length > 0 && (
                  <span className="absolute -top-1.5 -right-1.5 px-1.5 py-0.2 bg-amber-400 text-black font-black text-[10px] border border-black neo-shadow-2-black">
                    {reminders.length}
@@ -656,8 +662,8 @@ export const Layout = () => {
                </div>
              ) : (
                <button 
-                 onClick={() => openModal('auth')}
-                 className="flex items-center gap-2 border-2 border-white bg-white hover:bg-rose-600 hover:border-rose-600 hover:text-white text-black px-6 py-3 font-black uppercase tracking-wider transition-all neo-shadow-white"
+                 onClick={() => { feedback('open'); openModal('auth'); }}
+                  className="flex items-center gap-2 border-2 border-white bg-white hover:bg-rose-600 hover:border-rose-600 hover:text-white text-black px-6 py-3 font-black uppercase tracking-wider transition-all neo-shadow-white active:scale-95"
                >
                  <LogIn size={18} strokeWidth={2.5} /> {t('login')}
                </button>
@@ -768,7 +774,7 @@ export const Layout = () => {
           })}
           <button
             type="button"
-            onClick={() => setIsMoreNavOpen(true)}
+            onClick={() => { feedback('open'); setIsMoreNavOpen(true); }}
             aria-haspopup="dialog"
             aria-expanded={isMoreNavOpen}
             aria-label={t('more')}
@@ -808,7 +814,7 @@ export const Layout = () => {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              onClick={() => setIsMoreNavOpen(false)}
+              onClick={() => { feedback('close'); setIsMoreNavOpen(false); }}
               className="md:hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-[60]"
             />
             <motion.div
@@ -828,7 +834,7 @@ export const Layout = () => {
                 <span id="layout-more-nav-title" className="font-black uppercase tracking-widest text-sm">{t('more')}</span>
                 <button
                   type="button"
-                  onClick={() => setIsMoreNavOpen(false)}
+                  onClick={() => { feedback('close'); setIsMoreNavOpen(false); }}
                   aria-label={t('close')}
                   className="touch-target border-2 border-white/20 hover:bg-white hover:text-black transition-colors"
                 >

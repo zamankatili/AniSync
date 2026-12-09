@@ -12,6 +12,7 @@ import { useRadioStore, RADIO_STATIONS } from '../../store/useRadioStore';
 import { levelProgress } from '../../lib/level';
 import { cn } from '../../lib/utils';
 import { SoundStateIcon } from '../icons/SoundIcons';
+import { feedback } from '../../lib/feedback';
 import { OnlineNow } from '../OnlineNow';
 
 interface ChatCafeSidebarProps {
@@ -127,11 +128,17 @@ export const ChatCafeSidebar: React.FC<ChatCafeSidebarProps> = ({ myKarma, level
           <div className="mt-2 flex items-center gap-2">
             <button
               type="button"
-              onClick={toggleMute}
-              className="flex min-h-11 min-w-11 items-center justify-center text-neutral-400 hover:text-white"
+              onClick={() => {
+                const nextMuted = !isMuted;
+                toggleMute();
+                feedback(nextMuted ? 'toggleOff' : 'toggleOn');
+              }}
+              className="flex min-h-11 min-w-11 items-center justify-center text-neutral-400 hover:text-white active:scale-95"
               aria-label={t('radio_mute')}
             >
-              {isMuted ? <SoundStateIcon state="muted" size={16} /> : <SoundStateIcon state="on" size={16} />}
+              <span className="fb-pop" key={isMuted ? 'muted' : 'on'}>
+                {isMuted ? <SoundStateIcon state="muted" size={16} /> : <SoundStateIcon state="on" size={16} />}
+              </span>
             </button>
             <input
               type="range"

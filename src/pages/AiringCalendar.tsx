@@ -11,6 +11,7 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import { cn, getSafeImageUrl } from '../lib/utils';
 import { SoundStateIcon } from '../components/icons/SoundIcons';
+import { feedback } from '../lib/feedback';
 import { animeDetailPath } from '../lib/mediaLinks';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 import { useNavigate } from 'react-router-dom';
@@ -148,6 +149,7 @@ export const AiringCalendar: React.FC = () => {
 
   const handleToggleReminder = async (anime: AiringAnime) => {
     if (isReminderSet(anime.mal_id)) {
+      feedback('reminderOff');
       await removeReminder(anime.mal_id);
       addToast(t('airing_removed_toast', { title: anime.title_english || anime.title }), 'info');
     } else {
@@ -156,6 +158,7 @@ export const AiringCalendar: React.FC = () => {
         const perm = await requestPermission();
         browserNotify = perm === 'granted';
       }
+      feedback('reminderOn');
       await addReminder(anime, { notifyBeforeMinutes: 15, soundEnabled: true, browserNotify });
       if (browserNotify) {
         addToast(t('cal_reminder_set_15', { title: anime.title_english || anime.title }), 'success');
@@ -263,10 +266,10 @@ export const AiringCalendar: React.FC = () => {
 
           {/* Open Quick Modal Button */}
           <button
-            onClick={() => openScheduleModal('reminders')}
-            className="flex items-center gap-2 px-3 py-2 border-2 border-amber-400 bg-black text-amber-400 hover:bg-amber-400 hover:text-black font-black text-xs uppercase tracking-wider transition-all neo-shadow-white cursor-pointer"
+            onClick={() => { feedback('open'); openScheduleModal('reminders'); }}
+            className="flex items-center gap-2 px-3 py-2 border-2 border-amber-400 bg-black text-amber-400 hover:bg-amber-400 hover:text-black font-black text-xs uppercase tracking-wider transition-all neo-shadow-white cursor-pointer active:scale-95"
           >
-            <SoundStateIcon state="notification" size={14} />
+            <span className="fb-wiggle inline-flex"><SoundStateIcon state="notification" size={14} /></span>
             <span>{t('cal_reminders_btn', { count: reminders.length })}</span>
           </button>
 
@@ -675,12 +678,17 @@ export const AiringCalendar: React.FC = () => {
                                   e.stopPropagation();
                                   handleToggleReminder(anime);
                                 }}
+                                aria-label={isSet ? t('reminder_set_title') : t('reminder_set_hint')}
+                                aria-pressed={isSet}
+                                title={isSet ? t('reminder_set_title') : t('reminder_set_hint')}
                                 className={cn(
-                                  "p-1 border text-[9px] font-black uppercase flex items-center gap-0.5 cursor-pointer",
+                                  "p-1 border text-[9px] font-black uppercase flex items-center gap-0.5 cursor-pointer active:scale-95 transition-transform",
                                   isSet ? "bg-amber-400 text-black border-black" : "bg-black text-white border-white/40 hover:border-amber-400"
                                 )}
                               >
-                                {isSet ? <SoundStateIcon state="notification" size={11} /> : <Bell size={11} />}
+                                <span className={cn('inline-flex', isSet && 'fb-pop')} key={isSet ? 'on' : 'off'}>
+                                  {isSet ? <SoundStateIcon state="notification" size={11} /> : <Bell size={11} />}
+                                </span>
                               </button>
                             </div>
                           </div>

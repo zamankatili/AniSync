@@ -11,6 +11,7 @@ import { ROOM_VOTE_THRESHOLD, approveRoomRequest, rejectRoomRequest, voteForRoom
 import { cn } from '../lib/utils';
 import { useDialogA11y } from '../hooks/useDialogA11y';
 import { useModalStore } from '../store/useModalStore';
+import { feedback } from '../lib/feedback';
 
 /**
  * Bekleyen oda istekleri kuyruğu.
@@ -148,7 +149,7 @@ export const RoomQueuePanel: React.FC<RoomQueuePanelProps> = ({ isOpen, onClose,
               </p>
             </div>
           </div>
-          <button type="button" onClick={onClose} className="text-white hover:text-rose-500 p-1.5 min-h-[44px] min-w-[44px] inline-flex items-center justify-center cursor-pointer" aria-label={t('close')}>
+          <button type="button" onClick={() => { feedback('close'); onClose(); }} className="text-white hover:text-rose-500 p-1.5 min-h-[44px] min-w-[44px] inline-flex items-center justify-center cursor-pointer active:scale-95" aria-label={t('close')}>
             <X size={20} strokeWidth={2.5} />
           </button>
         </div>
@@ -208,10 +209,10 @@ export const RoomQueuePanel: React.FC<RoomQueuePanelProps> = ({ isOpen, onClose,
                   </div>
                   <div className="mt-3 flex items-center justify-between gap-2 flex-wrap">
                     <button
-                      onClick={() => toggleVote(req)}
+                      onClick={() => { if (!hasVoted) feedback('confirm'); toggleVote(req); }}
                       disabled={busy || !currentUser || hasVoted}
                       className={cn(
-                        'inline-flex items-center gap-1.5 px-3 py-1.5 font-black uppercase text-[10px] tracking-wider border transition-colors',
+                        'inline-flex items-center gap-1.5 px-3 py-1.5 font-black uppercase text-[10px] tracking-wider border transition-colors active:scale-95',
                         hasVoted
                           ? 'border-emerald-500 text-emerald-400 cursor-default'
                           : 'border-cyan-400 text-cyan-400 hover:bg-cyan-400 hover:text-black cursor-pointer',
@@ -229,14 +230,14 @@ export const RoomQueuePanel: React.FC<RoomQueuePanelProps> = ({ isOpen, onClose,
                     {isAdmin && (
                       <div className="flex items-center gap-2 ml-auto">
                         <button
-                          onClick={() => handleReject(req)}
-                          className="px-3 py-1.5 bg-rose-600 text-white border border-white/30 font-black text-[10px] uppercase hover:bg-rose-500"
+                          onClick={() => { feedback('reminderOff'); handleReject(req); }}
+                          className="px-3 py-1.5 bg-rose-600 text-white border border-white/30 font-black text-[10px] uppercase hover:bg-rose-500 active:scale-95"
                         >
                           {t('chat_reject')}
                         </button>
                         <button
-                          onClick={() => handleApprove(req)}
-                          className="px-3 py-1.5 bg-emerald-500 text-black border border-black font-black text-[10px] uppercase hover:bg-white"
+                          onClick={() => { feedback('success'); handleApprove(req); }}
+                          className="px-3 py-1.5 bg-emerald-500 text-black border border-black font-black text-[10px] uppercase hover:bg-white active:scale-95"
                         >
                           {t('chat_approve')}
                         </button>

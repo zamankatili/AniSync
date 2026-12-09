@@ -13,6 +13,7 @@ import {
 } from '../lib/rooms';
 import { cn } from '../lib/utils';
 import { useDialogA11y } from '../hooks/useDialogA11y';
+import { feedback } from '../lib/feedback';
 
 /**
  * Oda önerme / açma penceresi.
@@ -80,6 +81,7 @@ export const RoomRequestModal: React.FC<RoomRequestModalProps> = ({ isOpen, onCl
           'success',
         );
       }
+      feedback('success');
       onClose();
     } catch (error) {
       console.error(error);
@@ -120,7 +122,7 @@ export const RoomRequestModal: React.FC<RoomRequestModalProps> = ({ isOpen, onCl
               </p>
             </div>
           </div>
-          <button type="button" onClick={onClose} className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center text-white hover:text-rose-500 cursor-pointer" aria-label={t('close')}>
+          <button type="button" onClick={() => { feedback('close'); onClose(); }} className="flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center text-white hover:text-rose-500 cursor-pointer active:scale-95" aria-label={t('close')}>
             <X size={20} strokeWidth={2.5} />
           </button>
         </div>
@@ -203,7 +205,7 @@ export const RoomRequestModal: React.FC<RoomRequestModalProps> = ({ isOpen, onCl
 
           <div className="flex items-center gap-3 pt-1">
             <button
-              onClick={onClose}
+              onClick={() => { feedback('close'); onClose(); }}
               className="px-5 py-3 bg-neutral-800 text-white border-2 border-white/30 font-black text-xs uppercase tracking-wider hover:bg-neutral-700"
             >
               {t('cancel')}

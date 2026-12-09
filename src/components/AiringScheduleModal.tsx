@@ -12,6 +12,7 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import { cn, getSafeImageUrl } from '../lib/utils';
 import { SoundStateIcon } from './icons/SoundIcons';
+import { feedback } from '../lib/feedback';
 import { animeDetailPath } from '../lib/mediaLinks';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 import { useNavigate } from 'react-router-dom';
@@ -113,6 +114,7 @@ export const AiringScheduleModal: React.FC<AiringScheduleModalProps> = ({
 
   const handleToggleReminder = async (anime: AiringAnime) => {
     if (isReminderSet(anime.mal_id)) {
+      feedback('reminderOff');
       await removeReminder(anime.mal_id);
       addToast(t('airing_removed_toast', { title: anime.title_english || anime.title }), 'info');
     } else {
@@ -123,6 +125,7 @@ export const AiringScheduleModal: React.FC<AiringScheduleModalProps> = ({
           addToast(t('airing_notifications_active'), 'success');
         }
       }
+      feedback('reminderOn');
       await addReminder(anime, { notifyBeforeMinutes: notifyOffset, soundEnabled: true, browserNotify: true });
       addToast(t('airing_reminder_set_toast', {
         title: anime.title_english || anime.title,
@@ -263,11 +266,11 @@ export const AiringScheduleModal: React.FC<AiringScheduleModalProps> = ({
           <div className="pb-2 flex items-center gap-2">
             {notificationPermission === 'granted' ? (
               <button
-                onClick={sendTestNotification}
-                className="text-[11px] font-black bg-emerald-950 text-emerald-300 border border-emerald-500 hover:bg-emerald-800 hover:text-white px-2.5 py-1.5 flex items-center gap-1.5 transition-colors cursor-pointer"
+                onClick={() => { feedback('preview', { sound: false }); sendTestNotification(); }}
+                className="text-[11px] font-black bg-emerald-950 text-emerald-300 border border-emerald-500 hover:bg-emerald-800 hover:text-white px-2.5 py-1.5 flex items-center gap-1.5 transition-colors cursor-pointer active:scale-95"
                 title={t('airing_test_notify_title')}
               >
-                <CheckCircle2 size={13} className="text-emerald-400" />
+                <span className="fb-wiggle inline-flex"><CheckCircle2 size={13} className="text-emerald-400" /></span>
                 <span>{t('airing_test_notify')}</span>
               </button>
             ) : (
@@ -465,8 +468,9 @@ export const AiringScheduleModal: React.FC<AiringScheduleModalProps> = ({
                           <div className="flex items-center gap-1.5">
                             <button
                               onClick={() => handleToggleReminder(anime)}
+                              aria-pressed={isSet}
                               className={cn(
-                                "px-2.5 py-1.5 font-black text-[11px] uppercase tracking-wider border transition-colors flex items-center gap-1.5 cursor-pointer",
+                                "px-2.5 py-1.5 font-black text-[11px] uppercase tracking-wider border transition-colors flex items-center gap-1.5 cursor-pointer active:scale-95",
                                 isSet
                                   ? "bg-amber-400 text-black border-black hover:bg-red-500 hover:text-white hover:border-red-600"
                                   : "bg-white text-black hover:bg-amber-400 border-black"
@@ -474,7 +478,7 @@ export const AiringScheduleModal: React.FC<AiringScheduleModalProps> = ({
                             >
                               {isSet ? (
                                 <>
-                                  <SoundStateIcon state="notification" size={13} />
+                                  <span className="fb-pop inline-flex" key="on"><SoundStateIcon state="notification" size={13} /></span>
                                   <span>{t('airing_reminder_on', { when: rem?.notifyBeforeMinutes === 0 ? t('airing_at_air') : t('airing_min_before', { count: rem?.notifyBeforeMinutes ?? 0 }) })}</span>
                                 </>
                               ) : (
@@ -498,9 +502,10 @@ export const AiringScheduleModal: React.FC<AiringScheduleModalProps> = ({
 
                             {/* Download ICS */}
                             <button
-                              onClick={() => downloadIcsFile(anime)}
-                              className="p-1.5 bg-neutral-900 text-neutral-300 hover:text-white hover:bg-neutral-800 border border-white/20 transition-colors cursor-pointer"
+                              onClick={() => { feedback('confirm'); downloadIcsFile(anime); }}
+                              className="p-1.5 bg-neutral-900 text-neutral-300 hover:text-white hover:bg-neutral-800 border border-white/20 transition-colors cursor-pointer active:scale-95"
                               title={t('airing_download_ics_title')}
+                              aria-label={t('airing_download_ics_title')}
                             >
                               <Download size={14} />
                             </button>
@@ -510,16 +515,16 @@ export const AiringScheduleModal: React.FC<AiringScheduleModalProps> = ({
                           <div className="flex items-center gap-1.5">
                             {watchItem ? (
                               <button
-                                onClick={() => handleIncrement(anime.mal_id)}
-                                className="px-2 py-1 bg-neutral-900 hover:bg-neutral-800 text-amber-400 text-[10px] font-black uppercase border border-white/20 flex items-center gap-1"
+                                onClick={() => { feedback('confirm'); handleIncrement(anime.mal_id); }}
+                                className="px-2 py-1 bg-neutral-900 hover:bg-neutral-800 text-amber-400 text-[10px] font-black uppercase border border-white/20 flex items-center gap-1 active:scale-95"
                               >
                                 <Plus size={11} strokeWidth={3} />
                                 <span>{t('airing_ep_watched', { count: watchItem.episodesWatched || 0 })}</span>
                               </button>
                             ) : (
                               <button
-                                onClick={() => handleAddAnime(anime)}
-                                className="px-2 py-1 bg-neutral-900 hover:bg-white hover:text-black text-white text-[10px] font-black uppercase border border-white/20 flex items-center gap-1"
+                                onClick={() => { feedback('success'); handleAddAnime(anime); }}
+                                className="px-2 py-1 bg-neutral-900 hover:bg-white hover:text-black text-white text-[10px] font-black uppercase border border-white/20 flex items-center gap-1 active:scale-95"
                               >
                                 <Plus size={11} strokeWidth={3} />
                                 <span>{t('airing_add_to_list')}</span>
@@ -574,10 +579,12 @@ export const AiringScheduleModal: React.FC<AiringScheduleModalProps> = ({
                   </div>
 
                   <button
-                    onClick={sendTestNotification}
-                    className="px-3 py-1.5 bg-amber-400 text-black hover:bg-white font-black text-xs uppercase tracking-wider border border-black flex items-center gap-1.5 transition-colors cursor-pointer"
+                    onClick={() => { feedback('preview', { sound: false }); sendTestNotification(); }}
+                    className="px-3 py-1.5 bg-amber-400 text-black hover:bg-white font-black text-xs uppercase tracking-wider border border-black flex items-center gap-1.5 transition-colors cursor-pointer active:scale-95 fb-ring"
                   >
-                    <SoundStateIcon state="notification" size={13} />
+                    <span className="fb-wiggle inline-flex">
+                      <SoundStateIcon state="notification" size={13} />
+                    </span>
                     <span>{t('airing_test_alert')}</span>
                   </button>
                 </div>
@@ -669,8 +676,8 @@ export const AiringScheduleModal: React.FC<AiringScheduleModalProps> = ({
 
                           {/* Download ICS */}
                           <button
-                            onClick={() => downloadIcsFile(rem)}
-                            className="px-3 py-1.5 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-black uppercase border border-white/30 flex items-center gap-1.5 transition-colors cursor-pointer"
+                            onClick={() => { feedback('confirm'); downloadIcsFile(rem); }}
+                            className="px-3 py-1.5 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-black uppercase border border-white/30 flex items-center gap-1.5 transition-colors cursor-pointer active:scale-95"
                           >
                             <Download size={14} />
                             <span>{t('airing_ics')}</span>
@@ -679,10 +686,11 @@ export const AiringScheduleModal: React.FC<AiringScheduleModalProps> = ({
                           {/* Remove */}
                           <button
                             onClick={() => {
+                              feedback('reminderOff');
                               removeReminder(rem.mal_id);
                               addToast(t('airing_reminder_deleted'), 'info');
                             }}
-                            className="p-2 bg-red-600/20 hover:bg-red-600 text-red-300 hover:text-white border border-red-500 transition-colors cursor-pointer"
+                            className="p-2 bg-red-600/20 hover:bg-red-600 text-red-300 hover:text-white border border-red-500 transition-colors cursor-pointer active:scale-95"
                             title={t('airing_remove_reminder_title')}
                           >
                             <BellOff size={16} />

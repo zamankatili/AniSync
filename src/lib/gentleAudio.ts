@@ -154,5 +154,45 @@ export const playReminderChime = (): void => {
   );
 };
 
+/* ── Anime-themed UI feedback motifs (soft, same low ceiling) ───────────── */
+
+/** Modal/panel opens — short rising pentatonic pop. */
+export const playModalOpen = (): void => {
+  playToneMotif(
+    [
+      { freq: 523.25, at: 0, duration: 0.09 },
+      { freq: 783.99, at: 0.05, duration: 0.16 },
+    ],
+    { strength: 0.6, type: 'triangle' },
+  );
+};
+
+/** Modal/panel closes — soft falling note. */
+export const playModalClose = (): void => {
+  playToneMotif([{ freq: 392.0, at: 0, duration: 0.12 }], { strength: 0.45, type: 'triangle' });
+};
+
+/** Sound/feature toggled ON — bright confirmation (audible even when enabling sound). */
+export const playToggleOn = (): void => {
+  playToneMotif(
+    [
+      { freq: 659.25, at: 0, duration: 0.1 },
+      { freq: 880.0, at: 0.06, duration: 0.16 },
+    ],
+    { strength: 0.62 },
+  );
+};
+
+/** A small positive commit (add/save). */
+export const playSoftConfirm = (): void => {
+  playToneMotif(
+    [
+      { freq: 523.25, at: 0, duration: 0.1 },
+      { freq: 659.25, at: 0.06, duration: 0.14 },
+    ],
+    { strength: 0.55, type: 'triangle' },
+  );
+};
+
 /** Expose the preference store for settings UIs. */
 export { useSoundStore };

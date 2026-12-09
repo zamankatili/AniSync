@@ -39,6 +39,9 @@ import { useXpStore, selectActiveSnapshot } from '../store/useXpStore';
 import { localizeLevelTitle } from '../lib/badgeLocalization';
 import { useQuizStore } from '../store/useQuizStore';
 import { useModalStore } from '../store/useModalStore';
+import { feedback } from '../lib/feedback';
+import { useSoundStore } from '../store/useSoundStore';
+import { SoundStateIcon } from './icons/SoundIcons';
 import {
   canAnonSend,
   recordAnonSend,
@@ -567,6 +570,9 @@ export const GlobalChat = () => {
     setVisitTick((tick) => tick + 1);
   };
 
+  const [fabPulse, setFabPulse] = useState(false);
+  const soundEnabled = useSoundStore((s) => s.enabled);
+
   const openChat = () => {
     markVisited(activeRoomId);
     setDraft(readChatDraft(activeRoomId));
@@ -574,9 +580,13 @@ export const GlobalChat = () => {
     setIsOpen(true);
     useModalStore.getState().open('globalChat');
     setFocusSignal((signal) => signal + 1);
+    feedback('open');
+    setFabPulse(true);
+    window.setTimeout(() => setFabPulse(false), 450);
   };
 
   const closeChat = () => {
+    feedback('close');
     setIsOpen(false);
     setFullScreen(false);
     setRoomPickerOpen(false);
@@ -934,7 +944,7 @@ export const GlobalChat = () => {
 
   return (
     <>
-      {isOpen && fullScreen && <ChatCafe chat={chatView} onClose={() => setFullScreen(false)} />}
+      {isOpen && fullScreen && <ChatCafe chat={chatView} onClose={() => { feedback('close'); setFullScreen(false); }} />}
 
       <div className="fixed bottom-20 right-4 z-40 flex flex-col items-end md:bottom-8 md:right-8">
         <AnimatePresence>
@@ -970,12 +980,12 @@ export const GlobalChat = () => {
                 <div className="flex shrink-0 items-center gap-0.5">
                   <button
                     type="button"
-                    onClick={toggleSearch}
+                    onClick={() => { feedback(searchOpen ? 'close' : 'open'); toggleSearch(); }}
                     aria-pressed={searchOpen}
                     aria-label={t('chat_search_placeholder')}
                     title={t('chat_search_placeholder')}
                     className={cn(
-                      'flex min-h-11 min-w-11 items-center justify-center border-2 transition-colors',
+                      'flex min-h-11 min-w-11 items-center justify-center border-2 transition-colors active:scale-95',
                       searchOpen
                         ? 'border-amber-400 bg-amber-400 text-black'
                         : 'border-white/30 text-white hover:border-white hover:bg-white/10',
@@ -985,10 +995,10 @@ export const GlobalChat = () => {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setFullScreen(true)}
+                    onClick={() => { feedback('open'); setFullScreen(true); }}
                     aria-label={t('chat_to_cafe_title')}
                     title={t('chat_to_cafe_title')}
-                    className="flex min-h-11 min-w-11 items-center justify-center border-2 border-amber-400/50 text-amber-400 transition-colors hover:border-amber-400 hover:bg-amber-400 hover:text-black"
+                    className="flex min-h-11 min-w-11 items-center justify-center border-2 border-amber-400/50 text-amber-400 transition-colors hover:border-amber-400 hover:bg-amber-400 hover:text-black active:scale-95"
                   >
                     <Maximize2 size={16} strokeWidth={2.5} />
                   </button>
@@ -1142,10 +1152,12 @@ export const GlobalChat = () => {
                       onSelect={handleRoomChange}
                       onTogglePin={(roomId) => setPinnedRoomIds(togglePinnedRoomId(roomId))}
                       onOpenRoomModal={() => {
+                        feedback('open');
                         setRoomPickerOpen(false);
                         setRoomModalOpen(true);
                       }}
                       onOpenQueue={() => {
+                        feedback('open');
                         setRoomPickerOpen(false);
                         setQueueOpen(true);
                       }}
@@ -1163,7 +1175,10 @@ export const GlobalChat = () => {
             type="button"
             ref={fabTriggerRef}
             onClick={openChat}
-            className="group relative flex h-14 w-14 items-center justify-center border-4 border-white bg-black text-white shadow-[6px_6px_0_0_#fff] transition-all hover:bg-rose-600"
+            className={cn(
+              'group relative flex h-14 w-14 items-center justify-center border-4 border-white bg-black text-white shadow-[6px_6px_0_0_#fff] transition-all hover:bg-rose-600',
+              fabPulse && 'fb-pop fb-ring',
+            )}
             aria-label={t('chat_toggle_title')}
             aria-expanded={isOpen}
             aria-haspopup="dialog"
@@ -1171,6 +1186,9 @@ export const GlobalChat = () => {
             title={t('chat_toggle_title')}
           >
             <MessageSquare size={24} strokeWidth={2.5} />
+            <span className="absolute -bottom-1 -left-1 flex h-5 w-5 items-center justify-center border-2 border-black bg-neutral-900 text-white">
+              <SoundStateIcon state={soundEnabled ? 'on' : 'off'} size={10} />
+            </span>
             {fabUnread > 0 && (
               <span className="absolute -right-2 -top-2 flex min-h-6 min-w-6 items-center justify-center border-2 border-black bg-rose-600 px-1 text-[10px] font-black text-white">
                 {fabUnread > 99 ? '99+' : fabUnread}

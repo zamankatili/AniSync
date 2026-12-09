@@ -9,6 +9,7 @@ import { FloatingReactionLayer } from './FloatingReactionLayer';
 import { useWatchPartyStore } from '../../store/useWatchPartyStore';
 import { cn } from '../../lib/utils';
 import { SoundStateIcon } from '../icons/SoundIcons';
+import { feedback } from '../../lib/feedback';
 import { useAppTranslation } from '../../hooks/useAppTranslation';
 
 interface VideoPlayerDeckProps {
@@ -405,12 +406,18 @@ export const VideoPlayerDeck: React.FC<VideoPlayerDeckProps> = ({
             {/* Volume */}
             <button
               type="button"
-              onClick={handleMuteToggle}
+              onClick={() => {
+                const nextMuted = !isMuted;
+                handleMuteToggle();
+                feedback(nextMuted ? 'toggleOff' : 'toggleOn');
+              }}
               aria-label={t('wp_player_mute_toggle')}
               aria-pressed={isMuted}
-              className="flex min-h-[44px] min-w-[44px] items-center justify-center text-neutral-400 hover:text-white transition-colors cursor-pointer"
+              className="flex min-h-[44px] min-w-[44px] items-center justify-center text-neutral-400 hover:text-white transition-colors cursor-pointer active:scale-95"
             >
-              {isMuted ? <SoundStateIcon state="muted" size={16} /> : <SoundStateIcon state="on" size={16} />}
+              <span className="fb-pop" key={isMuted ? 'muted' : 'on'}>
+                {isMuted ? <SoundStateIcon state="muted" size={16} /> : <SoundStateIcon state="on" size={16} />}
+              </span>
             </button>
             <input
               type="range"
