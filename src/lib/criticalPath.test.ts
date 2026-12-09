@@ -41,7 +41,15 @@ describe('ilk boyama kritik yolu', () => {
     );
     expect(blocking, 'Google Fonts stylesheet must load without blocking paint').toEqual([]);
     expect(fontLinks.some((tag) => /rel="preload"/.test(tag))).toBe(true);
-    expect(fontLinks.some((tag) => /media="print"/.test(tag) && /onload=/.test(tag))).toBe(true);
+    expect(fontLinks.some((tag) => /media="print"/.test(tag))).toBe(true);
+
+    // CSP Report-Only politikası inline event handler'ları ihlal olarak
+    // raporluyor (Lighthouse inspector-issues → BP düşüşü). Bu yüzden
+    // media="all" geçişi inline onload ile değil, main.tsx'te yapılır.
+    expect(fontLinks.some((tag) => /onload=/.test(tag))).toBe(false);
+    const main = read('src/main.tsx');
+    expect(main).toMatch(/data-fonts-nonblocking/);
+    expect(main).toMatch(/link\.media\s*=\s*'all'/);
   });
 
   it('arka plan animasyonu her karede stil hesabı tetiklemez', () => {

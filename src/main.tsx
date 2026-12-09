@@ -43,6 +43,16 @@ i18nReady.then(mount, mount);
 // sonuç farklıysa i18n.changeLanguage ile dil güncellenir.
 void countryLanguage;
 
+// Google Fonts CSS'i ilk boyamadan sonra etkinleştir (media="print" → "all").
+// Inline `onload` yerine burada yapılıyor: Vercel'deki CSP Report-Only
+// politikası inline event handler'ları ihlal olarak raporluyor ve bu,
+// Lighthouse "inspector-issues" denetimiyle Best Practices puanını düşürüyor.
+const activateNonBlockingFonts = () => {
+  const link = document.querySelector<HTMLLinkElement>('link[data-fonts-nonblocking]');
+  if (link) link.media = 'all';
+};
+requestAnimationFrame(() => requestAnimationFrame(activateNonBlockingFonts));
+
 // Native kabuk açılış ayarları (web'de no-op).
 void initNativeShell();
 
