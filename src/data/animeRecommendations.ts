@@ -54,7 +54,7 @@ export const POPULAR_PRESETS: { mal_id: number; title: string; image_url: string
   {
     mal_id: 42310,
     title: 'Cyberpunk: Edgerunners',
-    image_url: 'https://cdn.myanimelist.net/images/anime/1841/124747l.jpg',
+    image_url: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx120377-ayZPoxiWt4Li.jpg',
     tag: 'Siberpunk / Adrenalin'
   },
   {

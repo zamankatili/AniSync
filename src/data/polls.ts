@@ -160,7 +160,7 @@ export const SEED_POLLS = [
     highlight: "En çok ağlatan / yıkan",
     questionEnd: " anime hangisiydi?",
     options: [
-      { id: "clannad", label: "Clannad: After Story", image: "https://cdn.myanimelist.net/images/anime/13/8753l.webp" },
+      { id: "clannad", label: "Clannad: After Story", image: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx2167-pSDBcyc0vjej.jpg" },
       { id: "lieinapril", label: "Your Lie in April", image: "https://cdn.myanimelist.net/images/anime/3/67177l.webp" },
       { id: "anohana", label: "Anohana", image: "https://cdn.myanimelist.net/images/anime/5/79697l.webp" },
       { id: "angelbeats", label: "Angel Beats!", image: "https://cdn.myanimelist.net/images/anime/10/22061l.webp" }
@@ -172,9 +172,9 @@ export const SEED_POLLS = [
     questionEnd: " kim?",
     options: [
       { id: "zoro", label: "Roronoa Zoro (One Piece)", image: "https://cdn.myanimelist.net/images/characters/3/100534.webp" },
-      { id: "guts", label: "Guts (Berserk)", image: "https://cdn.myanimelist.net/images/characters/15/73199.webp" },
-      { id: "kenshin", label: "Himura Kenshin (Rurouni Kenshin)", image: "https://cdn.myanimelist.net/images/characters/11/38262.webp" },
-      { id: "tanjiro", label: "Tanjiro Kamado (Demon Slayer)", image: "https://cdn.myanimelist.net/images/characters/11/384501.webp" }
+      { id: "guts", label: "Guts (Berserk)", image: "https://s4.anilist.co/file/anilistcdn/character/large/b422-XTaiTuvRohsV.png" },
+      { id: "kenshin", label: "Himura Kenshin (Rurouni Kenshin)", image: "https://s4.anilist.co/file/anilistcdn/character/large/b147-miunGYp6fkzb.png" },
+      { id: "tanjiro", label: "Tanjiro Kamado (Demon Slayer)", image: "https://s4.anilist.co/file/anilistcdn/character/large/b126071-BTNEc1nRIv68.png" }
     ]
   },
   {
@@ -193,10 +193,10 @@ export const SEED_POLLS = [
     highlight: "Zeka Küpü & Stratejisti",
     questionEnd: " kim?",
     options: [
-      { id: "lelouch_brain", label: "Lelouch vi Britannia (Code Geass)", image: "https://cdn.myanimelist.net/images/characters/8/34209.webp" },
+      { id: "lelouch_brain", label: "Lelouch vi Britannia (Code Geass)", image: "https://s4.anilist.co/file/anilistcdn/character/large/b417-gVLmIJu9phcK.png" },
       { id: "light_brain", label: "Light Yagami (Death Note)", image: "https://cdn.myanimelist.net/images/characters/6/63870.webp" },
-      { id: "l_brain", label: "L Lawliet (Death Note)", image: "https://cdn.myanimelist.net/images/characters/10/59424.webp" },
-      { id: "senku_brain", label: "Senku Ishigami (Dr. Stone)", image: "https://cdn.myanimelist.net/images/characters/10/386007.webp" }
+      { id: "l_brain", label: "L Lawliet (Death Note)", image: "https://s4.anilist.co/file/anilistcdn/character/large/b71-1W4panC53vfs.png" },
+      { id: "senku_brain", label: "Senku Ishigami (Dr. Stone)", image: "https://s4.anilist.co/file/anilistcdn/character/large/b124142-XUO1g7wRqkaT.png" }
     ]
   },
   {
@@ -207,7 +207,7 @@ export const SEED_POLLS = [
       { id: "jjk_s3", label: "Jujutsu Kaisen (Culling Game)", image: "https://cdn.myanimelist.net/images/anime/1792/138022l.webp" },
       { id: "csm_reze", label: "Chainsaw Man (Reze Arc)", image: "https://cdn.myanimelist.net/images/anime/1806/126216l.webp" },
       { id: "opm_s3", label: "One Punch Man 3. Sezon", image: "https://cdn.myanimelist.net/images/anime/12/76049l.webp" },
-      { id: "sololeveling_s2", label: "Solo Leveling Sezon 2", image: "https://cdn.myanimelist.net/images/anime/1162/141026l.webp" }
+      { id: "sololeveling_s2", label: "Solo Leveling Sezon 2", image: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx176496-9BDMjAZGEbq4.png" }
     ]
   },
   {
@@ -227,9 +227,9 @@ export const SEED_POLLS = [
     questionEnd: " hangisi?",
     options: [
       { id: "vinland_seinen", label: "Vinland Saga", image: "https://cdn.myanimelist.net/images/anime/1500/103005l.webp" },
-      { id: "monster_seinen", label: "Monster", image: "https://cdn.myanimelist.net/images/anime/10/3783l.webp" },
-      { id: "berserk_seinen", label: "Berserk", image: "https://cdn.myanimelist.net/images/anime/1484/114917l.webp" },
-      { id: "pluto_seinen", label: "Pluto", image: "https://cdn.myanimelist.net/images/anime/1764/138024l.webp" }
+      { id: "monster_seinen", label: "Monster", image: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx19-gtMC64182sm4.jpg" },
+      { id: "berserk_seinen", label: "Berserk", image: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx33-PSwfE5B0gejI.jpg" },
+      { id: "pluto_seinen", label: "Pluto", image: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx99088-LTJskMD1wbbQ.png" }
     ]
   },
   {
@@ -240,7 +240,7 @@ export const SEED_POLLS = [
       { id: "twist_aot", label: "Attack on Titan (Reiner & Bertholdt)", image: "https://cdn.myanimelist.net/images/anime/10/47347l.webp" },
       { id: "twist_geass", label: "Code Geass (Sıfırın Requiemi)", image: "https://cdn.myanimelist.net/images/anime/1032/135088l.webp" },
       { id: "twist_steins", label: "Steins;Gate (Kurisu ve Zaman Çizgisi)", image: "https://cdn.myanimelist.net/images/anime/1935/127974l.webp" },
-      { id: "twist_tpn", label: "The Promised Neverland (Yetimhane Gerçeği)", image: "https://cdn.myanimelist.net/images/anime/1125/96923l.webp" }
+      { id: "twist_tpn", label: "The Promised Neverland (Yetimhane Gerçeği)", image: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx101759-8UR7r9MNVpz2.jpg" }
     ]
   },
   {
@@ -250,7 +250,7 @@ export const SEED_POLLS = [
     options: [
       { id: "shock_oshinoko", label: "Oshi no Ko (90 Dakikalık Giriş)", image: "https://cdn.myanimelist.net/images/anime/1812/134736l.webp" },
       { id: "shock_aot", label: "Attack on Titan (Devlerin Saldırısı)", image: "https://cdn.myanimelist.net/images/anime/10/47347l.webp" },
-      { id: "shock_tpn", label: "The Promised Neverland (Conny Sahnesi)", image: "https://cdn.myanimelist.net/images/anime/1125/96923l.webp" },
+      { id: "shock_tpn", label: "The Promised Neverland (Conny Sahnesi)", image: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx101759-8UR7r9MNVpz2.jpg" },
       { id: "shock_tokyoghoul", label: "Tokyo Ghoul (Rize Randevusu)", image: "https://cdn.myanimelist.net/images/anime/1498/134443l.webp" }
     ]
   },
@@ -260,9 +260,9 @@ export const SEED_POLLS = [
     questionEnd: " olurdu?",
     options: [
       { id: "survive_aot", label: "Paradis Adası (Dev Saldırıları)", image: "https://cdn.myanimelist.net/images/anime/10/47347l.webp" },
-      { id: "survive_berserk", label: "Midland (Havari ve İblisler)", image: "https://cdn.myanimelist.net/images/anime/1484/114917l.webp" },
+      { id: "survive_berserk", label: "Midland (Havari ve İblisler)", image: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx33-PSwfE5B0gejI.jpg" },
       { id: "survive_csm", label: "Tokyo (Rastgele İblis İstilaları)", image: "https://cdn.myanimelist.net/images/anime/1806/126216l.webp" },
-      { id: "survive_cyberpunk", label: "Night City (Siberpsikoz & Çeteler)", image: "https://cdn.myanimelist.net/images/anime/1816/123508l.webp" }
+      { id: "survive_cyberpunk", label: "Night City (Siberpsikoz & Çeteler)", image: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx120377-ayZPoxiWt4Li.jpg" }
     ]
   },
   {
@@ -270,10 +270,10 @@ export const SEED_POLLS = [
     highlight: "En Keyifli Romantik Komedi (RomCom)",
     questionEnd: " hangisi?",
     options: [
-      { id: "romcom_kaguya", label: "Kaguya-sama: Love is War", image: "https://cdn.myanimelist.net/images/anime/1295/106592l.webp" },
-      { id: "romcom_horimiya", label: "Horimiya", image: "https://cdn.myanimelist.net/images/anime/1572/112316l.webp" },
+      { id: "romcom_kaguya", label: "Kaguya-sama: Love is War", image: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx101921-ufrjLzhSz7L1.jpg" },
+      { id: "romcom_horimiya", label: "Horimiya", image: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx124080-3i22mRVPBS0T.jpg" },
       { id: "romcom_toradora", label: "Toradora!", image: "https://cdn.myanimelist.net/images/anime/13/22128l.webp" },
-      { id: "romcom_oregairu", label: "My Teen Romantic Comedy SNAFU", image: "https://cdn.myanimelist.net/images/anime/1245/107665l.webp" }
+      { id: "romcom_oregairu", label: "My Teen Romantic Comedy SNAFU", image: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx14813-3mNvcKNEQcDs.jpg" }
     ]
   },
   {
@@ -284,7 +284,7 @@ export const SEED_POLLS = [
       { id: "time_steins", label: "Steins;Gate", image: "https://cdn.myanimelist.net/images/anime/1935/127974l.webp" },
       { id: "time_rezero", label: "Re:Zero kara Hajimeru Isekai Seikatsu", image: "https://cdn.myanimelist.net/images/anime/1522/128039l.webp" },
       { id: "time_erased", label: "ERASED (Boku dake ga Inai Machi)", image: "https://cdn.myanimelist.net/images/anime/10/77957l.webp" },
-      { id: "time_summertimerender", label: "Summer Time Rendering", image: "https://cdn.myanimelist.net/images/anime/1105/124376l.webp" }
+      { id: "time_summertimerender", label: "Summer Time Rendering", image: "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx129201-HJBauga2be8I.png" }
     ]
   },
   {

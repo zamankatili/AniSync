@@ -196,7 +196,7 @@ export const QUIZ_SONGS: QuizSong[] = [
     themeNumber: 'OP 1',
     year: 2006,
     studio: 'Madhouse',
-    animeImage: 'https://cdn.myanimelist.net/images/anime/9/9443l.webp',
+    animeImage: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx1535-kUgkcrfOrkUM.jpg',
     audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview112/v4/91/92/ff/9192ffd7-32bd-65f5-4122-83e956e17424/mzaf_10015525281489065604.plus.aac.p.m4a',
     difficulty: 'easy',
     hints: [
@@ -216,7 +216,7 @@ export const QUIZ_SONGS: QuizSong[] = [
     themeNumber: 'OP 1',
     year: 1995,
     studio: 'Gainax',
-    animeImage: 'https://cdn.myanimelist.net/images/anime/1314/142022l.webp',
+    animeImage: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx30-AI1zr74Dh4ye.jpg',
     audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/71/84/c2/7184c264-b976-bf10-53d3-1768c857754b/mzaf_11306385150928929724.plus.aac.p.m4a',
     difficulty: 'easy',
     hints: [
@@ -376,7 +376,7 @@ export const QUIZ_SONGS: QuizSong[] = [
     themeNumber: 'OP 1',
     year: 1989,
     studio: 'Toei Animation',
-    animeImage: 'https://cdn.myanimelist.net/images/anime/6/20947l.webp',
+    animeImage: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx813-ZhnFNOeCU5dQ.png',
     audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/30/41/70/30417088-7501-1004-9042-100155252814/mzaf_10015525281489065604.plus.aac.p.m4a',
     difficulty: 'easy',
     hints: [
@@ -456,7 +456,7 @@ export const QUIZ_SONGS: QuizSong[] = [
     themeNumber: 'OP 1',
     year: 2015,
     studio: 'Madhouse',
-    animeImage: 'https://cdn.myanimelist.net/images/anime/12/76619l.webp',
+    animeImage: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx21087-B5DHjqZ3kW4b.jpg',
     audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/88/99/00/88990011-2233-4455-6677-100155252814/mzaf_10015525281489065604.plus.aac.p.m4a',
     difficulty: 'easy',
     hints: [
@@ -496,7 +496,7 @@ export const QUIZ_SONGS: QuizSong[] = [
     themeNumber: 'OP 1',
     year: 2023,
     studio: 'Madhouse',
-    animeImage: 'https://cdn.myanimelist.net/images/anime/1015/138025l.webp',
+    animeImage: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx154587-qQTzQnEJJ3oB.jpg',
     audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview116/v4/11/22/33/11223344-5566-7788-9900-100155252814/mzaf_10015525281489065604.plus.aac.p.m4a',
     difficulty: 'easy',
     hints: [
@@ -616,7 +616,7 @@ export const QUIZ_SONGS: QuizSong[] = [
     themeNumber: 'INSERT',
     year: 2022,
     studio: 'Studio Trigger',
-    animeImage: 'https://cdn.myanimelist.net/images/anime/1818/126436l.webp',
+    animeImage: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx120377-ayZPoxiWt4Li.jpg',
     audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/66/77/88/66778899-0011-2233-4455-100155252814/mzaf_10015525281489065604.plus.aac.p.m4a',
     difficulty: 'medium',
     hints: [
@@ -636,7 +636,7 @@ export const QUIZ_SONGS: QuizSong[] = [
     themeNumber: 'OP 1',
     year: 2024,
     studio: 'A-1 Pictures',
-    animeImage: 'https://cdn.myanimelist.net/images/anime/1122/139500l.webp',
+    animeImage: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx151807-it355ZgzquUd.png',
     audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview116/v4/77/88/99/77889900-1122-3344-5566-100155252814/mzaf_10015525281489065604.plus.aac.p.m4a',
     difficulty: 'medium',
     hints: [
@@ -736,7 +736,7 @@ export const QUIZ_SONGS: QuizSong[] = [
     themeNumber: 'OP 2',
     year: 2012,
     studio: 'ufotable',
-    animeImage: 'https://cdn.myanimelist.net/images/anime/2/38843l.webp',
+    animeImage: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx10087-M4Hd9qrHGrXk.png',
     audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/4a/bc/4a/4abc4a96-6e1e-21ef-a477-8d074ec6a2be/mzaf_10015525281489065604.plus.aac.p.m4a',
     difficulty: 'hard',
     hints: [
@@ -756,7 +756,7 @@ export const QUIZ_SONGS: QuizSong[] = [
     themeNumber: 'OP 1',
     year: 2019,
     studio: 'David Production',
-    animeImage: 'https://cdn.myanimelist.net/images/anime/1020/100030l.webp',
+    animeImage: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx105310-2PKUvoaA6fTn.jpg',
     audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/88/77/66/88776655-4433-2211-0099-100155252814/mzaf_10015525281489065604.plus.aac.p.m4a',
     difficulty: 'easy',
     hints: [
@@ -796,7 +796,7 @@ export const QUIZ_SONGS: QuizSong[] = [
     themeNumber: 'OP 2',
     year: 2024,
     studio: 'A-1 Pictures',
-    animeImage: 'https://cdn.myanimelist.net/images/anime/1183/133608l.webp',
+    animeImage: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx151801-XxVf22Le6C8o.png',
     audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview116/v4/00/11/22/00112233-4455-6677-8899-100155252814/mzaf_10015525281489065604.plus.aac.p.m4a',
     difficulty: 'easy',
     hints: [
@@ -876,7 +876,7 @@ export const QUIZ_SONGS: QuizSong[] = [
     themeNumber: 'OP 1',
     year: 2021,
     studio: 'LIDENFILMS',
-    animeImage: 'https://cdn.myanimelist.net/images/anime/1830/118320l.webp',
+    animeImage: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx120120-cWDmnmeEntSe.jpg',
     audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/44/33/22/44332211-0099-8877-6655-100155252814/mzaf_10015525281489065604.plus.aac.p.m4a',
     difficulty: 'easy',
     hints: [
@@ -896,7 +896,7 @@ export const QUIZ_SONGS: QuizSong[] = [
     themeNumber: 'OP 1',
     year: 2015,
     studio: 'Madhouse',
-    animeImage: 'https://cdn.myanimelist.net/images/anime/10/75808l.webp',
+    animeImage: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx20832-vUNm5zrYWifc.jpg',
     audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/55/44/33/55443322-1100-9988-7766-100155252814/mzaf_10015525281489065604.plus.aac.p.m4a',
     difficulty: 'medium',
     hints: [
@@ -936,7 +936,7 @@ export const QUIZ_SONGS: QuizSong[] = [
     themeNumber: 'OP 1',
     year: 2007,
     studio: 'Gainax',
-    animeImage: 'https://cdn.myanimelist.net/images/anime/11/82306l.webp',
+    animeImage: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx2001-XwRnjzGeFWRQ.png',
     audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/77/66/55/77665544-3322-1100-9988-100155252814/mzaf_10015525281489065604.plus.aac.p.m4a',
     difficulty: 'easy',
     hints: [
@@ -956,7 +956,7 @@ export const QUIZ_SONGS: QuizSong[] = [
     themeNumber: 'OP 1',
     year: 1992,
     studio: 'Toei Animation',
-    animeImage: 'https://cdn.myanimelist.net/images/anime/10/83431l.webp',
+    animeImage: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx530-O8q6KpJ244Qk.jpg',
     audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/88/77/66/88776655-4433-2211-0099-100155252814/mzaf_10015525281489065604.plus.aac.p.m4a',
     difficulty: 'easy',
     hints: [
@@ -976,7 +976,7 @@ export const QUIZ_SONGS: QuizSong[] = [
     themeNumber: 'OP 1',
     year: 1997,
     studio: 'OLM',
-    animeImage: 'https://cdn.myanimelist.net/images/anime/10/73248l.webp',
+    animeImage: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/b527-t6dBVJ5OVcXK.png',
     audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/99/88/77/99887766-5544-3322-1100-100155252814/mzaf_10015525281489065604.plus.aac.p.m4a',
     difficulty: 'easy',
     hints: [
@@ -996,7 +996,7 @@ export const QUIZ_SONGS: QuizSong[] = [
     themeNumber: 'OP 1',
     year: 1999,
     studio: 'Toei Animation',
-    animeImage: 'https://cdn.myanimelist.net/images/anime/10/11239l.webp',
+    animeImage: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx552-zad0ts5hylQJ.jpg',
     audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/00/99/88/00998877-6655-4433-2211-100155252814/mzaf_10015525281489065604.plus.aac.p.m4a',
     difficulty: 'easy',
     hints: [
@@ -1076,7 +1076,7 @@ export const QUIZ_SONGS: QuizSong[] = [
     themeNumber: 'OP 1',
     year: 2009,
     studio: 'A-1 Pictures / Satelight',
-    animeImage: 'https://cdn.myanimelist.net/images/anime/5/18131l.webp',
+    animeImage: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/b6702-KI4qgSMyI8Pm.png',
     audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/44/33/22/44332211-0099-8877-6655-100155252814/mzaf_10015525281489065604.plus.aac.p.m4a',
     difficulty: 'easy',
     hints: [
@@ -1096,7 +1096,7 @@ export const QUIZ_SONGS: QuizSong[] = [
     themeNumber: 'EUROBEAT',
     year: 1998,
     studio: 'Studio Gallop',
-    animeImage: 'https://cdn.myanimelist.net/images/anime/13/11237l.webp',
+    animeImage: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/b185-GvXiR8AKTmdn.jpg',
     audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/55/44/33/55443322-1100-9988-7766-100155252814/mzaf_10015525281489065604.plus.aac.p.m4a',
     difficulty: 'easy',
     hints: [
@@ -1116,7 +1116,7 @@ export const QUIZ_SONGS: QuizSong[] = [
     themeNumber: 'EUROBEAT',
     year: 1998,
     studio: 'Studio Gallop',
-    animeImage: 'https://cdn.myanimelist.net/images/anime/13/11237l.webp',
+    animeImage: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/b185-GvXiR8AKTmdn.jpg',
     audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/66/55/44/66554433-2211-0099-8877-100155252814/mzaf_10015525281489065604.plus.aac.p.m4a',
     difficulty: 'easy',
     hints: [
@@ -1136,7 +1136,7 @@ export const QUIZ_SONGS: QuizSong[] = [
     themeNumber: 'OP 1',
     year: 2014,
     studio: 'Madhouse',
-    animeImage: 'https://cdn.myanimelist.net/images/anime/8/66733l.webp',
+    animeImage: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx20623-dUARfggnNDOe.jpg',
     audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/77/66/55/77665544-3322-1100-9988-100155252814/mzaf_10015525281489065604.plus.aac.p.m4a',
     difficulty: 'medium',
     hints: [
@@ -1216,7 +1216,7 @@ export const QUIZ_SONGS: QuizSong[] = [
     themeNumber: 'ED 1',
     year: 2011,
     studio: 'A-1 Pictures',
-    animeImage: 'https://cdn.myanimelist.net/images/anime/5/31885l.webp',
+    animeImage: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx9989-hImMg6kCMm6I.jpg',
     audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/11/22/33/11223344-5566-7788-9900-100155252814/mzaf_10015525281489065604.plus.aac.p.m4a',
     difficulty: 'easy',
     hints: [
@@ -1276,7 +1276,7 @@ export const QUIZ_SONGS: QuizSong[] = [
     themeNumber: 'OP 1',
     year: 2010,
     studio: 'P.A. Works',
-    animeImage: 'https://cdn.myanimelist.net/images/anime/10/22080l.webp',
+    animeImage: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx6547-SYexAn5aFyss.png',
     audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/44/55/66/44556677-8899-0011-2233-100155252814/mzaf_10015525281489065604.plus.aac.p.m4a',
     difficulty: 'easy',
     hints: [
@@ -1316,7 +1316,7 @@ export const QUIZ_SONGS: QuizSong[] = [
     themeNumber: 'THEME',
     year: 2022,
     studio: 'CoMix Wave Films',
-    animeImage: 'https://cdn.myanimelist.net/images/anime/1825/128476l.webp',
+    animeImage: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx142770-dDaDIRnsv5jN.jpg',
     audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview112/v4/66/77/88/66778899-0011-2233-4455-100155252814/mzaf_10015525281489065604.plus.aac.p.m4a',
     difficulty: 'medium',
     hints: [
@@ -1356,7 +1356,7 @@ export const QUIZ_SONGS: QuizSong[] = [
     themeNumber: 'INSERT',
     year: 2013,
     studio: 'Studio Trigger',
-    animeImage: 'https://cdn.myanimelist.net/images/anime/12/52731l.webp',
+    animeImage: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/b18679-lbkq7iYESoFW.png',
     audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/88/99/00/88990011-2233-4455-6677-100155252814/mzaf_10015525281489065604.plus.aac.p.m4a',
     difficulty: 'easy',
     hints: [
@@ -1376,7 +1376,7 @@ export const QUIZ_SONGS: QuizSong[] = [
     themeNumber: 'OP 1',
     year: 2008,
     studio: 'Bones',
-    animeImage: 'https://cdn.myanimelist.net/images/anime/8/73589l.webp',
+    animeImage: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx3588-fSMggQoFSbUI.png',
     audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/99/00/11/99001122-3344-5566-7788-100155252814/mzaf_10015525281489065604.plus.aac.p.m4a',
     difficulty: 'medium',
     hints: [
@@ -1396,7 +1396,7 @@ export const QUIZ_SONGS: QuizSong[] = [
     themeNumber: 'OP 1',
     year: 1999,
     studio: 'Studio Pierrot',
-    animeImage: 'https://cdn.myanimelist.net/images/anime/13/11120l.webp',
+    animeImage: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx245-NcQAyTipUMeO.jpg',
     audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/00/11/22/00112233-4455-6677-8899-100155252814/mzaf_10015525281489065604.plus.aac.p.m4a',
     difficulty: 'easy',
     hints: [
@@ -1416,7 +1416,7 @@ export const QUIZ_SONGS: QuizSong[] = [
     themeNumber: 'OP 2',
     year: 2003,
     studio: 'Bones',
-    animeImage: 'https://cdn.myanimelist.net/images/anime/10/73249l.webp',
+    animeImage: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx121-zjmixZ428Mwv.png',
     audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/11/22/33/11223344-5566-7788-9900-100155252814/mzaf_10015525281489065604.plus.aac.p.m4a',
     difficulty: 'easy',
     hints: [
@@ -1436,7 +1436,7 @@ export const QUIZ_SONGS: QuizSong[] = [
     themeNumber: 'OP 1',
     year: 2022,
     studio: 'Nexus',
-    animeImage: 'https://cdn.myanimelist.net/images/anime/1874/128424l.webp',
+    animeImage: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx130298-YMdcKHytpWNH.jpg',
     audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview112/v4/22/33/44/22334455-6677-8899-0011-100155252814/mzaf_10015525281489065604.plus.aac.p.m4a',
     difficulty: 'medium',
     hints: [
@@ -1456,7 +1456,7 @@ export const QUIZ_SONGS: QuizSong[] = [
     themeNumber: 'OP 1',
     year: 2024,
     studio: 'CloverWorks',
-    animeImage: 'https://cdn.myanimelist.net/images/anime/1733/141870l.webp',
+    animeImage: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx163270-wboZJp0ybwVK.jpg',
     audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview116/v4/33/44/55/33445566-7788-9900-1122-100155252814/mzaf_10015525281489065604.plus.aac.p.m4a',
     difficulty: 'easy',
     hints: [
@@ -1476,7 +1476,7 @@ export const QUIZ_SONGS: QuizSong[] = [
     themeNumber: 'OP 1',
     year: 2024,
     studio: 'Production I.G',
-    animeImage: 'https://cdn.myanimelist.net/images/anime/1307/141873l.webp',
+    animeImage: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx153288-25FBfFJzEQ5O.jpg',
     audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview116/v4/44/55/66/44556677-8899-0011-2233-100155252814/mzaf_10015525281489065604.plus.aac.p.m4a',
     difficulty: 'easy',
     hints: [
@@ -1496,7 +1496,7 @@ export const QUIZ_SONGS: QuizSong[] = [
     themeNumber: 'OP 1',
     year: 2023,
     studio: 'MAPPA',
-    animeImage: 'https://cdn.myanimelist.net/images/anime/1481/133096l.webp',
+    animeImage: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx128893-Gc2t8b8M0mVu.jpg',
     audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview116/v4/55/66/77/55667788-9900-1122-3344-100155252814/mzaf_10015525281489065604.plus.aac.p.m4a',
     difficulty: 'medium',
     hints: [

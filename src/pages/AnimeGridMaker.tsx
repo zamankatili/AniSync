@@ -37,25 +37,25 @@ const DEFAULT_POPULAR_ANIME = [
   { mal_id: 269, title: 'Bleach', image_url: 'https://cdn.myanimelist.net/images/anime/3/40451l.jpg', score: 7.92 },
   { mal_id: 38000, title: 'Kimetsu no Yaiba (Demon Slayer)', image_url: 'https://cdn.myanimelist.net/images/anime/1286/99889l.webp', score: 8.50 },
   { mal_id: 40748, title: 'Jujutsu Kaisen', image_url: 'https://cdn.myanimelist.net/images/anime/1171/109222l.webp', score: 8.60 },
-  { mal_id: 52299, title: 'Solo Leveling', image_url: 'https://cdn.myanimelist.net/images/anime/1816/138334l.webp', score: 8.51 },
-  { mal_id: 53887, title: 'Mashle: Magic and Muscles', image_url: 'https://cdn.myanimelist.net/images/anime/1922/136087l.webp', score: 7.78 },
+  { mal_id: 52299, title: 'Solo Leveling', image_url: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx151807-it355ZgzquUd.png', score: 8.51 },
+  { mal_id: 52211, title: 'Mashle: Magic and Muscles', image_url: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx151801-XxVf22Le6C8o.png', score: 7.78 },
   { mal_id: 54492, title: 'Kusuriya no Hitorigoto (Apothecary Diaries)', image_url: 'https://cdn.myanimelist.net/images/anime/1708/138033l.webp', score: 8.78 },
-  { mal_id: 51179, title: 'Dandadan', image_url: 'https://cdn.myanimelist.net/images/anime/1103/144183l.webp', score: 8.65 },
-  { mal_id: 48583, title: 'Shingeki no Kyojin The Final Season', image_url: 'https://cdn.myanimelist.net/images/anime/1279/111295l.webp', score: 9.05 },
+  { mal_id: 57334, title: 'Dandadan', image_url: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx171018-60q1B6GK2Ghb.jpg', score: 8.65 },
+  { mal_id: 48583, title: 'Shingeki no Kyojin The Final Season', image_url: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx131681-5ooUqvqNtee1.jpg', score: 9.05 },
   { mal_id: 30276, title: 'One Punch Man', image_url: 'https://cdn.myanimelist.net/images/anime/12/76049l.webp', score: 8.51 },
-  { mal_id: 32182, title: 'Mob Psycho 100', image_url: 'https://cdn.myanimelist.net/images/anime/8/80403l.webp', score: 8.49 },
+  { mal_id: 32182, title: 'Mob Psycho 100', image_url: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx21507-6YUSbh2m0N1p.jpg', score: 8.49 },
   { mal_id: 25777, title: 'Shigatsu wa Kimi no Uso (Your Lie in April)', image_url: 'https://cdn.myanimelist.net/images/anime/3/67177l.webp', score: 8.65 },
   { mal_id: 199, title: 'Sen to Chihiro no Kamikakushi (Spirited Away)', image_url: 'https://cdn.myanimelist.net/images/anime/10/75815l.webp', score: 8.78 },
   { mal_id: 32281, title: 'Kimi no Na wa (Your Name)', image_url: 'https://cdn.myanimelist.net/images/anime/5/87048l.webp', score: 8.85 },
   { mal_id: 31964, title: 'Boku no Hero Academia', image_url: 'https://cdn.myanimelist.net/images/anime/10/78745l.webp', score: 7.85 },
   { mal_id: 22359, title: 'Tokyo Ghoul', image_url: 'https://cdn.myanimelist.net/images/anime/5/64449l.jpg', score: 7.80 },
-  { mal_id: 33486, title: 'Boku dake ga Inai Machi (ERASED)', image_url: 'https://cdn.myanimelist.net/images/anime/10/77955l.webp', score: 8.28 },
-  { mal_id: 37430, title: 'Tensei shitara Slime Datta Ken', image_url: 'https://cdn.myanimelist.net/images/anime/1897/115161l.webp', score: 8.12 },
-  { mal_id: 41457, title: '86 (Eighty Six)', image_url: 'https://cdn.myanimelist.net/images/anime/1987/117557l.webp', score: 8.28 },
+  { mal_id: 31043, title: 'Boku dake ga Inai Machi (ERASED)', image_url: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx21234-XmqW39aQ9o7O.jpg', score: 8.28 },
+  { mal_id: 37430, title: 'Tensei shitara Slime Datta Ken', image_url: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx101280-tDxCVJm714nt.jpg', score: 8.12 },
+  { mal_id: 41457, title: '86 (Eighty Six)', image_url: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx116589-KawXHB6sApFt.jpg', score: 8.28 },
   { mal_id: 52880, title: 'Vinland Saga Season 2', image_url: 'https://cdn.myanimelist.net/images/anime/1170/124312l.webp', score: 8.82 },
   { mal_id: 35760, title: 'Shingeki no Kyojin Season 3 Part 2', image_url: 'https://cdn.myanimelist.net/images/anime/1517/100633l.webp', score: 9.10 },
-  { mal_id: 43608, title: 'Kaguya-sama wa Kokurasetai?', image_url: 'https://cdn.myanimelist.net/images/anime/1160/106312l.webp', score: 8.65 },
-  { mal_id: 31240, title: 'Re:Zero kara Hajimeru Isekai Seikatsu', image_url: 'https://cdn.myanimelist.net/images/anime/1508/134442l.webp', score: 8.25 },
+  { mal_id: 40591, title: 'Kaguya-sama wa Kokurasetai?', image_url: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx112641-zoGC8d6FaPXU.jpg', score: 8.65 },
+  { mal_id: 31240, title: 'Re:Zero kara Hajimeru Isekai Seikatsu', image_url: 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx21355-wRVUrGxpvIQQ.jpg', score: 8.25 },
 ];
 
 const ALL_LOCAL_ANIME_POOL = [
@@ -63,13 +63,13 @@ const ALL_LOCAL_ANIME_POOL = [
   ...EXTENDED_RANDOM_CATALOG.map(a => ({
     mal_id: a.mal_id,
     title: a.title_english || a.title,
-    image_url: a.images?.webp?.large_image_url || a.images?.webp?.image_url || '',
+    image_url: a.images?.jpg?.large_image_url || a.images?.webp?.large_image_url || a.images?.jpg?.image_url || a.images?.webp?.image_url || '',
     score: a.score
   })),
   ...Object.values(FALLBACK_LISTS).flat().map(a => ({
     mal_id: a.mal_id,
     title: a.title_english || a.title,
-    image_url: a.images?.webp?.large_image_url || a.images?.webp?.image_url || '',
+    image_url: a.images?.jpg?.large_image_url || a.images?.webp?.large_image_url || a.images?.jpg?.image_url || a.images?.webp?.image_url || '',
     score: a.score
   }))
 ];
