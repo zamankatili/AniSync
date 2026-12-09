@@ -1,3 +1,143 @@
+# AniSync — Z Raporu (9 Aralık 2026 Kapanışı)
+
+*9 Aralık 2026 · Kapsam: `anisync-tau.vercel.app` (üretim) + yerel `master`/`main` · HEAD: `24f66af` · Önceki Z raporu: 14 Kasım 2026 (bu dosyanın altında arşivde)*
+
+---
+
+## 0. Özet (TL;DR)
+
+14 Kasım Z raporundan bugüne **104 commit** atıldı (toplam tarihçe: 221 commit). Dönemin ana eksenleri: kalıcılık/retention Faz 1-3, güvenlik/kurallar sertleştirme, performans P0/P1, sohbet derinleştirme, içerik genişletme (Xianxia/Donghua, MusicQuiz 96, DLE 43), bölgeye göre otomatik dil, birleşik ses ikonu seti ve son olarak ses+haptik+görsel mikro geri bildirim katmanı (`24f66af`, canlıda deploy edildi: `Last-Modified 19:52 GMT`, 9 Ara).
+
+| Ölçüm | 14 Kasım Z | 9 Aralık (bugün, taze ölçüm) |
+|---|---|---|
+| Test dosyası / test | 23 dosya / 204 | **90 dosya / 927** (`npm run verify` exit 0, bugün tekrar koşuldu) |
+| ESLint | 0 hata / 485 uyarı | **0 hata / 424 uyarı** |
+| Giriş chunk'ı (`index-*.js`, yerel build) | ~776,7 kB | **1.023,27 kB** (gzip 327,45) — ⚠️ büyüdü (aşağıda dürüst not) |
+| `firebase-*.js` | 741,2 kB | **793,37 kB** (gzip 192,87) |
+| `charts-*.js` (recharts) | 415,7 kB | **425,39 kB** (gzip 122,93) |
+| `AnimeLifeSim-*.js` (lazy rota) | 324,1 kB | **405,65 kB** (gzip 124,66) |
+| `index-*.css` | 133,9 kB | **158,26 kB** |
+| Lighthouse (a11y/BP/SEO) | 21 rota → 1.00 | **bu kapanışta yeniden koşulmadı** — 14 Kasım sonucu bugüne taşınamaz |
+| Lighthouse Performance | ölçülemedi | **yine ölçülmedi** (bkz. §5) |
+
+## 1. Dönem özeti (15 Kasım → 9 Aralık, temalar)
+
+Temsilî commit'ler; tam liste `git log --since="2026-11-14"` (104 commit).
+
+### Kalıcılık / retention (Faz 1-3)
+- Faz 1 (`8779c85`): tek XP defteri (haftalık havuz tek-seferlik taşındı), tek yerel gün kaynağı (`dayKey`), rozet ödülleri gerçekten ödeniyor, seri dondurma (ayda 1 hak).
+- Faz 2 (`d6815cc`): `/expeditions` — AniList ile doğrulanmış 3 Keşif Seferi, Tür Ustalığı, Keşif haritası, DNA uygarlık kimliği.
+- Faz 3 (`fb25103`, `055b7e5`): 4 meteorolojik sezon + milestone yolculuğu/arşiv, Hoş Geldin Dönüşü kartı (≥7 gün), `civId`/`seasonBadgeIds` public aynası.
+
+### Güvenlik / kurallar
+- `usersPublic` aynası ayrımı (`ae9fe56`), `users` okuma owner+admin'e kısıtlandı (`0fa12f7`), polls/ratings delta kuralları, presence heartbeat kuralları, CSP **report-only**, `/api/health` ucu.
+- `siteVisits` ziyaret sayacı, `/api/geo` ile kaba ülke/bölge (IP saklanmaz), `/online`'da ülke kırılımı (`ee1b939` ve sonrası).
+
+### Performans (P0/P1)
+- AppStore domain-split context'leri + selector hook'ları, 14 tüketici göçtü (`8a35e4d`); `charts` entry preload'undan çıkarıldı — commit mesajı **-123 KB gzip ölçümlü** diyor (`7748856`); ağır modallar lazy-mount (**-14 KB gzip entry**, commit mesajı); GlobalChat seed'i ilk açılışa kapılandı.
+
+### Sohbet / KÖŞE
+- Tek durum iki kabuk (panel + tam sayfa Cafe), yanıt/spoiler/arama/okunmamış (`21 Kas` turu, TODO'da kayıtlı); `chatRoomSummaries` denormalizasyonu + 24 emülatör senaryosu (`0596c9a`).
+
+### İçerik genişletme
+- Xianxia/Donghua: ülke filtresi, `/lore` sözlüğü (6 kayıt × 4 dil), Discover küratörlü raf (12 kayıt), Life Sim `xianxia_cultivation` evreni.
+- İkonik Sahneler 15/15 resmî embed; Voice Duel 33 klip / 8 seri; DLE havuzu 20→**43**, MusicQuiz 74→**96** şarkı (`1ebd7a9`, 7 Ara).
+- Günlük Öneriler yalnız bitmiş eserler (`3caf2e0`); benzer-anime arama kök-neden düzeltmeleri (`92c88c2`, `4fb9095`).
+
+### Mevsim / hava durumu ambiyansı
+- 3 mod (`off/calm/full`), tamamen sentetik ses; hava durumu teması faz 0-3: `orchestrate()` + Open-Meteo beslemesi (45 dk taze / 3 sa stale fail-closed), yağmur/sis/kuş/cırcır sentezi (`e554f82`).
+
+### Dil / i18n
+- hreflang/canonical düzeltmeleri; Weekly Challenge sorularının JA+FR çevirileri tamamlandı; **bölgeye göre otomatik dil seçimi** (`1b03b83` + düzeltme `ca98647`, 8 Ara): `/api/geo` ilk ziyarette, kayıtlı açık tercih ezilmez.
+
+### Tasarım / UX (6-7 Ara turları)
+- UI/UX denetim geçişi (`ce4c159`): reduced-motion, 44px dokunma hedefleri kapatıldı, 130 öğe ortak neo sınıflarına toplandı; utility-flip açık tema (`69f0bef`); ana sayfa sadeleştirmeleri (`4757db1`, `b2f77bd`, `352f316`).
+
+### Son iki gün (8-9 Ara)
+- `c42775d` (8 Ara): birleşik `SoundStateIcon` seti 9 yüzeyde; Maarif takvimi DST-güvenli gün hesabı + epoch-tabanlı alıntı rotasyonu + veri bütünlüğü kapıları. Doğrulama o gün: 89 dosya / 918 test.
+- `24f66af` (9 Ara): **birleşik mikro geri bildirim katmanı** — `src/lib/feedback.ts` (haptik + ses + `fb-*` görsel; yalnız gerçek kullanıcı jestinde; `toggleOn`'da duyulabilir onay, `toggleOff` sessiz). Yüzeyler: Layout zili/arama/giriş, GlobalChat FAB+arama+cafe, hatırlatıcı akışları (widget/takvim/modal), global arama, oda isteği/kuyruğu. + `feedback.test.ts` (9 test).
+
+## 2. Ölçüm detayı (9 Aralık, taze — dürüst)
+
+### 2.1 Doğrulama kapıları (`npm run verify`, bugün yeniden koşuldu)
+| Kapı | Sonuç |
+|---|---|
+| `npm run lint` (tsc --noEmit) | temiz |
+| `npm run lint:eslint` | **0 hata / 424 uyarı** (14 Kasım: 485) |
+| `npm run test` (vitest) | **90 dosya / 927 test geçti** |
+| `npm run verify:api` | exit 0 (`api/` diff yok) |
+| `npm run build` | ✓ (vite "built in 18.91s" + `dist/server.cjs` 63,3 kb) |
+| Dağıtım | `origin/master` = `origin/main` = `24f66af` (`git ls-remote` ile doğrulandı); çalışma ağacı rapor öncesi temizdi |
+
+### 2.2 Bundle (yerel build, 9 Ara — vite çıktısı)
+| Parça | Boyut (gzip) |
+|---|---|
+| `index-DeIh39-y.js` (giriş) | 1.023,27 kB (327,45) ⚠️ >700 kB uyarısı |
+| `firebase-BV55eJ7l.js` | 793,37 kB (192,87) ⚠️ >700 kB uyarısı |
+| `index-BlOZw7Ir.js` (ikincil giriş) | 468,21 kB (154,74) |
+| `charts-D2voPwqo.js` | 425,39 kB (122,93) |
+| `AnimeLifeSim-*.js` (lazy rota) | 405,65 kB (124,66) |
+| `VoiceDuel-*.js` / `Home-*.js` | 122,42 / 126,30 kB |
+| `motion-*.js` | 129,83 kB (42,80) |
+| Dil chunk'ları | ja 135,76 · fr 125,29 · tr 119,14 · en 112,69 kB |
+| `index-BSLWkUPt.css` | 158,26 kB |
+
+**Dürüst not:** Giriş chunk'ı 14 Kasım'a göre ~%32 büyüdü (776,7 → 1.023,3 kB). Büyüme tek başına "regresyon" değildir — arada 104 commit'lik özellik/i18n/içerik genişlemesi var ve ağır rotalar (Life Sim, Voice Duel, charts) lazy chunk'larda — ama girişin 1 MB'ı aşması ve `>700 kB` uyarısının geri dönmesi, sıradaki performans turunun ilk işi olmalıdır. Commit mesajlarındaki "-123 KB gzip" / "-14 KB gzip" kazançları o commit'lerin kendi ölçümleridir; bugün yeniden ölçülmediler.
+
+### 2.3 Canlı (üretim, 9 Ara HEAD kontrolü)
+- `Last-Modified: Wed, 09 Dec 2026 19:52:25 GMT` — `24f66af` push'undan ~1 dk sonra Vercel build'i canlıda. Canlı giriş: `/assets/index-CwfXPbH5.js` (Vercel build hash'i, yerel `DeIh39-y`'den farklı — bake ortamı farkı); CSS hash'i yerel ile aynı (`index-BSLWkUPt.css`).
+- Güvenlik başlıkları canlıda doğrulandı: HSTS (1 yıl), `nosniff`, `SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin`, `COOP: same-origin-allow-popups`, `Permissions-Policy` (camera/mic/payment kapalı; `geolocation=(self)`), CSP **report-only** (henüz enforced değil), `X-Vercel-Cache: HIT`.
+
+### 2.4 Lighthouse — bu turda koşulmadı
+14 Kasım'da 21 rota × (a11y + BP + SEO) → 1.00 ölçülmüştü. O günden bu yana arayüzde yüzlerce değişiklik oldu; **bugün için 1.00 iddiası yapılamaz**. Performance kategorisi de ne 14 Kasım'da ne bugün ölçüldü (araç çıktısında yoktu). Bu madde sıradaki turun ilk ölçüm işidir.
+
+## 3. Bilinen sınırlar ve dürüst notlar
+
+1. **Giriş bundle'ı 1 MB eşiğini aştı** (§2.2). Lazy rotalar korunsa da ilk yük kabarıklığı izlenmelidir; adaylar TODO'da: i18n split 2. aşama (Life Sim yerelleştirmeleri), charts'ın profil-dışı yüklenmemesi, font subset.
+2. **Lighthouse güncel değil** (§2.4) — yeni turda 21 rota yeniden taranmalı; skor CI'a bağlı değil.
+3. **ESLint 424 uyarı** kaldı (0 hata). Çoğunluğu eski `no-unused-vars` + a11y kalıpları; bu dönem 485 → 424'e indi.
+4. **Maarif takvimi UI'da hâlâ yok:** `getDailyMaarif` yalnız `src/lib/maarif.ts` + testinde kullanılıyor (bugün grep ile doğrulandı) — hesaplar düzeltildi ama yüzeye çıkarma kararı kullanıcıda bekliyor (4 seçenek: Home kartı / Discover şeridi / Profil "bugün" / ölü-kod temizliği).
+5. **Web Push yok:** tasarım dokümanı hazır (`docs/product/04-push-recall-design.md`); kapsam kararı (seri riski / sabah hatırlatma / yok) + VAPID `mailto:` adresi kullanıcıda bekliyor.
+6. **Ortam değişkenleri:** `GEMINI_API_KEY` Vercel env'de yok (kullanıcı kararı: "şimdilik ekleme") — AI önerileri fail-closed/editör modu. `FIREBASE_TOKEN` repo secret'ı yok — kurallar CI ile değil elle deploy edilir.
+7. **Console işleri (TODO'da açık):** Firestore kurallarının yayını (`siteVisits` kuralı dahil), `firestore.indexes.json` yayını, `users/{uid}` admin rolü.
+8. **Haptik cihaza bağlı:** native/Capacitor veya `navigator.vibrate` destekleyen tarayıcıda çalışır; destek yoksa sessiz no-op. Ses varsayılanı kapalı kaldı — geri bildirim katmanı da bu tercihe saygılı.
+9. **TODO.md bayat:** başlığı "Son güncelleme: 7 Aralık 2026" diyor; 8-9 Ara işleri (ses ikonu seti, geri bildirim katmanı) checkbox'lara henüz işlenmedi. Bugün sayım: 26 açık / 42 kapalı madde.
+
+## 4. Kullanıcı kararı bekleyenler (kapanışta açık)
+
+1. **Maarif yüzeyi** — 4 seçenekten biri (yukarıda §3.4).
+2. **Web Push kapsamı** — akşam seri-riski / sabah hatırlatma / yok + VAPID `mailto:`.
+3. **Ops**: Firestore rules + indexes yayını; `GEMINI_API_KEY` eklenip eklenmeyeceği; Play App Signing SHA-1 + `google-services.json` yenileme; Apple Sign-In provider/Service ID; Firebase service account.
+
+## 5. Sonraki adımlar (öneri)
+
+1. **Lighthouse'u yeniden koş** (21 rota) + mümkünse CI'a bağla; Performance kategorisini ölçebilen bir araçla LCP/INP al.
+2. **Giriş bundle analizi**: 776 → 1.023 kB büyümesinin hangi modüllerden geldiğini çıkar; i18n split 2. aşama + charts lazy doğrulaması.
+3. **TODO.md'yi güncelle** (8-9 Ara maddelerini işaretle) ve bu Z raporunu commit'le.
+4. Karar gelirse: Maarif yüzeyi **veya** Web Push MVP (her biri ayrı oturum).
+
+## 6. Bu dönemden seçili commit günlüğü
+
+| Commit | İçerik |
+|---|---|
+| `8779c85` | retention Faz 1: tek XP defteri, `dayKey`, seri dondurma |
+| `d6815cc` / `fb25103` | retention Faz 2-3: seferler, sezon yolculuğu, dönüş kartı |
+| `ae9fe56` / `0fa12f7` | güvenlik: `usersPublic` aynası, okuma kısıtı, CSP report-only, `/api/health` |
+| `8a35e4d` / `7748856` | perf P0/P1: context split, charts preload dışı |
+| `0596c9a` | sohbet: `chatRoomSummaries` denormalizasyonu |
+| `e554f82` | ambiyans faz 0-3: hava durumu teması + sentez ses |
+| `1ebd7a9` | içerik: DLE 20→43, MusicQuiz 74→96 |
+| `1b03b83` + `ca98647` | i18n: bölgeye göre otomatik dil |
+| `c42775d` | tasarım: `SoundStateIcon` seti (9 yüzey) + Maarif düzeltmeleri |
+| `24f66af` | feedback: ses+haptik+görsel mikro geri bildirim katmanı (bu raporun HEAD'i, canlıda) |
+
+**Durum: yayında.** `master` = `main` = `24f66af`; canlı `Last-Modified 19:52 GMT` (9 Ara).
+
+---
+---
+
+## Arşiv: 14 Kasım 2026 Z Raporu
+
 # AniSync — Z Raporu (Kapanış / Performans Raporu)
 
 *14 Kasım 2026 · Hazırlayan: optimizasyon oturumu sonu özeti · Kapsam: `anisync-tau.vercel.app` (üretim) ve yerel `master` / `main`*
