@@ -17,8 +17,8 @@
 | `charts-*.js` (recharts) | 415,7 kB | **425,39 kB** (gzip 122,93) |
 | `AnimeLifeSim-*.js` (lazy rota) | 324,1 kB | **405,65 kB** (gzip 124,66) |
 | `index-*.css` | 133,9 kB | **158,26 kB** |
-| Lighthouse (a11y/BP/SEO) | 21 rota → 1.00 | **bu kapanışta yeniden koşulmadı** — 14 Kasım sonucu bugüne taşınamaz |
-| Lighthouse Performance | ölçülemedi | **yine ölçülmedi** (bkz. §5) |
+| Lighthouse (a11y/BP/SEO) | 21 rota → 1.00 | **4 rota örneklemi: 0,96-0,99 → düzeltme sonrası 1.00** (bkz. §2.4) |
+| Lighthouse Performance | ölçülemedi | **ölçüldü (lab): 46-82** rota/koşuya göre; home LCP zayıf halka (§2.4) |
 
 ## 1. Dönem özeti (15 Kasım → 9 Aralık, temalar)
 
@@ -88,20 +88,36 @@ Temsilî commit'ler; tam liste `git log --since="2026-11-14"` (104 commit).
 - `Last-Modified: Wed, 09 Dec 2026 19:52:25 GMT` — `24f66af` push'undan ~1 dk sonra Vercel build'i canlıda. Canlı giriş: `/assets/index-CwfXPbH5.js` (Vercel build hash'i, yerel `DeIh39-y`'den farklı — bake ortamı farkı); CSS hash'i yerel ile aynı (`index-BSLWkUPt.css`).
 - Güvenlik başlıkları canlıda doğrulandı: HSTS (1 yıl), `nosniff`, `SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin`, `COOP: same-origin-allow-popups`, `Permissions-Policy` (camera/mic/payment kapalı; `geolocation=(self)`), CSP **report-only** (henüz enforced değil), `X-Vercel-Cache: HIT`.
 
-### 2.4 Lighthouse — bu turda koşulmadı
-14 Kasım'da 21 rota × (a11y + BP + SEO) → 1.00 ölçülmüştü. O günden bu yana arayüzde yüzlerce değişiklik oldu; **bugün için 1.00 iddiası yapılamaz**. Performance kategorisi de ne 14 Kasım'da ne bugün ölçüldü (araç çıktısında yoktu). Bu madde sıradaki turun ilk ölçüm işidir.
+### 2.4 Lighthouse — 9-10 Aralık örneklem ölçümü (4 rota)
+Z kapanışının ardından aynı gece `npx lighthouse` (13.7.0, mobil + simüle edilmiş yavaşlatma) ile `/`, `/calendar`, `/discover`, `/music-quiz` yeniden tarandı. İlk koşularda bulunan 3 sorun kapatılıp deploy sonrası doğrulandı:
+- **`heading-order`** (home, a11y 99): `OnlineNow` h3 → h2.
+- **`color-contrast` 4,42:1** (calendar/discover mobil alt nav, a11y 96): pasif öğeler `text-neutral-500` → `text-neutral-400` (#737373 → #a3a3a3, siyah üstünde AA üstü).
+- **Konsol 404'leri** (home BP 96): MAL CDN'de ölen kapaklar — src'deki 238 tekil MAL URL'si tarandı, 87'si ölü bulundu; AniList ile doğrulanmış kapaklarla değiştirildi (airingSchedule arşivi, MusicQuiz, fallback listeleri, polls, GridMaker + başlıkla uyumsuz MAL id düzeltmeleri) ve Jikan kapak seçimi jpg-öncelikli yapıldı (`be13645`, `dd35ea3`, `9f7fde4`).
+
+Son koşular (deploy `9f7fde4` sonrası; BP/a11y/SEO her koşuda 100):
+
+| Rota | Perf | A11y | BP | SEO | LCP | FCP | TBT | CLS |
+|---|---|---|---|---|---|---|---|---|
+| `/` | 59-60 | 100 | 100 | 100 | 8,5-8,6 sn | 1,8 sn | 520-540 ms | 0 |
+| `/calendar` | 56 | 100 | 100 | 100 | 7,5 sn | 1,7 sn | 550 ms | 0 |
+| `/discover` | 46 | 100 | 100 | 100 | 5,5 sn | 1,8 sn | 3.050 ms* | 0,003 |
+| `/music-quiz` | 82 | 100 | 100 | 100 | 1,8 sn | 1,8 sn | 420 ms | 0 |
+
+*Discover TBT'si tek koşuda şişti (önceki koşu 560 ms); lab değerlerinin koşu varyansı yüksektir — home'un ilk tekrar koşusu da trace hatası (`NO_NAVSTART`) verdi, geçerli koşu tekrarlandı.
+
+**Dürüst sınırlar:** Bu, 21 rotanın tamamı değil 4 rotalık bir örneklemdir; değerler simüle edilmiş yavaşlatmalı **lab** ölçümleridir (saha verisi/RUM yok). Home LCP (~8,5 sn simüle) hâlâ zayıf halka — giriş bundle'ı 1 MB (§2.2); music-quiz rotası hafif ilk yüküyle 82'ye çıkıyor. 14 Kasım'ın "21 rota × 1.00" sonucu tarihseldir, bugünkü iddia yalnızca bu 4 rota içindir.
 
 ## 3. Bilinen sınırlar ve dürüst notlar
 
 1. **Giriş bundle'ı 1 MB eşiğini aştı** (§2.2). Lazy rotalar korunsa da ilk yük kabarıklığı izlenmelidir; adaylar TODO'da: i18n split 2. aşama (Life Sim yerelleştirmeleri), charts'ın profil-dışı yüklenmemesi, font subset.
-2. **Lighthouse güncel değil** (§2.4) — yeni turda 21 rota yeniden taranmalı; skor CI'a bağlı değil.
+2. **Lighthouse kapsamı örneklemle sınırlı** (§2.4) — 4 rota taze ve 100; 21 rotanın tamamı + CI izlemesi hâlâ açık. Lab perf koşu varyansı yüksek; saha (RUM) verisi yok.
 3. **ESLint 424 uyarı** kaldı (0 hata). Çoğunluğu eski `no-unused-vars` + a11y kalıpları; bu dönem 485 → 424'e indi.
 4. **Maarif takvimi UI'da hâlâ yok:** `getDailyMaarif` yalnız `src/lib/maarif.ts` + testinde kullanılıyor (bugün grep ile doğrulandı) — hesaplar düzeltildi ama yüzeye çıkarma kararı kullanıcıda bekliyor (4 seçenek: Home kartı / Discover şeridi / Profil "bugün" / ölü-kod temizliği).
 5. **Web Push yok:** tasarım dokümanı hazır (`docs/product/04-push-recall-design.md`); kapsam kararı (seri riski / sabah hatırlatma / yok) + VAPID `mailto:` adresi kullanıcıda bekliyor.
 6. **Ortam değişkenleri:** `GEMINI_API_KEY` Vercel env'de yok (kullanıcı kararı: "şimdilik ekleme") — AI önerileri fail-closed/editör modu. `FIREBASE_TOKEN` repo secret'ı yok — kurallar CI ile değil elle deploy edilir.
 7. **Console işleri (TODO'da açık):** Firestore kurallarının yayını (`siteVisits` kuralı dahil), `firestore.indexes.json` yayını, `users/{uid}` admin rolü.
 8. **Haptik cihaza bağlı:** native/Capacitor veya `navigator.vibrate` destekleyen tarayıcıda çalışır; destek yoksa sessiz no-op. Ses varsayılanı kapalı kaldı — geri bildirim katmanı da bu tercihe saygılı.
-9. **TODO.md bayat:** başlığı "Son güncelleme: 7 Aralık 2026" diyor; 8-9 Ara işleri (ses ikonu seti, geri bildirim katmanı) checkbox'lara henüz işlenmedi. Bugün sayım: 26 açık / 42 kapalı madde.
+9. **TODO.md:** 9 Aralık'ta güncellendi; bu kapanışın Lighthouse/kapak işleri de ayrıca işlendi (yeni madde). Açık/kapalı sayımı o günkü haliyle 26/42 idi.
 
 ## 4. Kullanıcı kararı bekleyenler (kapanışta açık)
 
@@ -111,7 +127,7 @@ Temsilî commit'ler; tam liste `git log --since="2026-11-14"` (104 commit).
 
 ## 5. Sonraki adımlar (öneri)
 
-1. **Lighthouse'u yeniden koş** (21 rota) + mümkünse CI'a bağla; Performance kategorisini ölçebilen bir araçla LCP/INP al.
+1. **Lighthouse kapsamını genişlet**: 21 rotanın tamamını tara + mümkünse CI'a bağla; saha verisi (web-vitals/RUM) henüz yok — özellikle home LCP için gerçek kullanıcı ölçümü al.
 2. **Giriş bundle analizi**: 776 → 1.023 kB büyümesinin hangi modüllerden geldiğini çıkar; i18n split 2. aşama + charts lazy doğrulaması.
 3. **TODO.md'yi güncelle** (8-9 Ara maddelerini işaretle) ve bu Z raporunu commit'le.
 4. Karar gelirse: Maarif yüzeyi **veya** Web Push MVP (her biri ayrı oturum).
@@ -129,9 +145,12 @@ Temsilî commit'ler; tam liste `git log --since="2026-11-14"` (104 commit).
 | `1ebd7a9` | içerik: DLE 20→43, MusicQuiz 74→96 |
 | `1b03b83` + `ca98647` | i18n: bölgeye göre otomatik dil |
 | `c42775d` | tasarım: `SoundStateIcon` seti (9 yüzey) + Maarif düzeltmeleri |
-| `24f66af` | feedback: ses+haptik+görsel mikro geri bildirim katmanı (bu raporun HEAD'i, canlıda) |
+| `24f66af` | feedback: ses+haptik+görsel mikro geri bildirim katmanı (canlıda) |
+| `be13645` | fix(a11y+data): mobil nav kontrastı, OnlineNow başlık sırası, ilk ölü MAL kapakları |
+| `dd35ea3` | fix(images): Jikan jpg-öncelikli kapak (+üretilmiş `api/og.js`), airingSchedule 13 kayıt AniList kapak/id düzeltmesi |
+| `9f7fde4` | fix(images): Stage B ölü kapak taraması (87 URL) — MusicQuiz/fallback/polls/GridMaker AniList kapakları + id düzeltmeleri |
 
-**Durum: yayında.** `master` = `main` = `24f66af`; canlı `Last-Modified 19:52 GMT` (9 Ara).
+**Durum: yayında.** `master` = `main` = `9f7fde4`; canlıda Lighthouse örneklemi 4 rotada a11y/BP/SEO 100 (§2.4).
 
 ---
 ---
