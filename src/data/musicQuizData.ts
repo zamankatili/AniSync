@@ -176,7 +176,7 @@ export const QUIZ_SONGS: QuizSong[] = [
     themeNumber: 'OP 1',
     year: 1999,
     studio: 'Toei Animation',
-    animeImage: 'https://cdn.myanimelist.net/images/anime/6/73245l.webp',
+    animeImage: 'https://cdn.myanimelist.net/images/anime/6/73245l.jpg',
     audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/21/cf/3f/21cf3f11-0941-860e-26f6-47407a164996/mzaf_11306385150928929724.plus.aac.p.m4a',
     difficulty: 'easy',
     hints: [
@@ -316,7 +316,7 @@ export const QUIZ_SONGS: QuizSong[] = [
     themeNumber: 'OP 1',
     year: 2004,
     studio: 'Studio Pierrot',
-    animeImage: 'https://cdn.myanimelist.net/images/anime/3/40451l.webp',
+    animeImage: 'https://cdn.myanimelist.net/images/anime/3/40451l.jpg',
     audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/4a/12/35/4a123512-5f12-0943-410a-319a00812356/mzaf_10015525281489065604.plus.aac.p.m4a',
     difficulty: 'medium',
     hints: [
@@ -716,7 +716,7 @@ export const QUIZ_SONGS: QuizSong[] = [
     themeNumber: 'OP 1',
     year: 2016,
     studio: 'White Fox',
-    animeImage: 'https://cdn.myanimelist.net/images/anime/11/79410l.webp',
+    animeImage: 'https://cdn.myanimelist.net/images/anime/11/79410l.jpg',
     audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/bf/25/11/bf251147-3860-2441-2c0a-0e2bb6cb2d21/mzaf_15783305592815777891.plus.aac.p.m4a',
     difficulty: 'medium',
     hints: [
@@ -1056,7 +1056,7 @@ export const QUIZ_SONGS: QuizSong[] = [
     themeNumber: 'OP 1',
     year: 2015,
     studio: 'Lerche',
-    animeImage: 'https://cdn.myanimelist.net/images/anime/5/75810l.webp',
+    animeImage: 'https://cdn.myanimelist.net/images/anime/5/75810l.jpg',
     audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/33/22/11/33221100-9988-7766-5544-100155252814/mzaf_10015525281489065604.plus.aac.p.m4a',
     difficulty: 'medium',
     hints: [
@@ -1156,7 +1156,7 @@ export const QUIZ_SONGS: QuizSong[] = [
     themeNumber: 'OP 1',
     year: 2004,
     studio: 'Manglobe',
-    animeImage: 'https://cdn.myanimelist.net/images/anime/11/29134l.webp',
+    animeImage: 'https://cdn.myanimelist.net/images/anime/11/29134l.jpg',
     audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/88/77/66/88776655-4433-2211-0099-100155252814/mzaf_10015525281489065604.plus.aac.p.m4a',
     difficulty: 'easy',
     hints: [
@@ -1176,7 +1176,7 @@ export const QUIZ_SONGS: QuizSong[] = [
     themeNumber: 'OP 1',
     year: 2012,
     studio: 'Production I.G',
-    animeImage: 'https://cdn.myanimelist.net/images/anime/5/43399l.webp',
+    animeImage: 'https://cdn.myanimelist.net/images/anime/5/43399l.jpg',
     audioUrl: 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/99/88/77/99887766-5544-3322-1100-100155252814/mzaf_10015525281489065604.plus.aac.p.m4a',
     difficulty: 'medium',
     hints: [

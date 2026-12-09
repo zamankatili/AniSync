@@ -57,8 +57,9 @@ function normalizeScore(score?: number | null): number | null {
 }
 
 function mapImages(images?: JikanImageSet) {
-  const large = images?.webp?.large_image_url || images?.jpg?.large_image_url || images?.webp?.image_url || images?.jpg?.image_url;
-  const medium = images?.webp?.image_url || images?.jpg?.image_url || large;
+  // MAL CDN'de eski webp varyantları sık 404 (jpg karşılığı yaşıyor) — jpg öncelikli.
+  const large = images?.jpg?.large_image_url || images?.webp?.large_image_url || images?.jpg?.image_url || images?.webp?.image_url;
+  const medium = images?.jpg?.image_url || images?.webp?.image_url || large;
   return {
     large: large ?? undefined,
     medium: medium ?? undefined,

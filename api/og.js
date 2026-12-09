@@ -540,8 +540,8 @@ function normalizeScore(score) {
   return Math.round(score * 10);
 }
 function mapImages(images) {
-  const large = images?.webp?.large_image_url || images?.jpg?.large_image_url || images?.webp?.image_url || images?.jpg?.image_url;
-  const medium = images?.webp?.image_url || images?.jpg?.image_url || large;
+  const large = images?.jpg?.large_image_url || images?.webp?.large_image_url || images?.jpg?.image_url || images?.webp?.image_url;
+  const medium = images?.jpg?.image_url || images?.webp?.image_url || large;
   return {
     large: large ?? void 0,
     medium: medium ?? void 0,

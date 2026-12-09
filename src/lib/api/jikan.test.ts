@@ -3,7 +3,7 @@ import { searchJikan } from './jikan';
 
 /**
  * Jikan arama eşlemesi ve 429 davranışı (mock fetch).
- * Sözleşme: Jikan skoru 0–10 → birleşik model 0–100; kapak webp öncelikli;
+ * Sözleşme: Jikan skoru 0–10 → birleşik model 0–100; kapak jpg öncelikli (MAL webp CDN 404'leri);
  * sayfalama `pagination` alanından; 429'da backoff'lu retry.
  * Not: modül durumları (limiter/önbellek) test dosyası boyunca yaşar —
  * her test benzersiz sorgu kullanır.
@@ -45,7 +45,7 @@ describe('searchJikan — eşleme', () => {
     vi.restoreAllMocks();
   });
 
-  it('skoru 0–100 ölçeğine çevirir, kapakta webp’i seçer, sayfalamayı taşır', async () => {
+  it('skoru 0–100 ölçeğine çevirir, kapakta jpg’i seçer, sayfalamayı taşır', async () => {
     const fetchMock = vi.fn(async (_url: string) =>
       stubResponse({
         body: {
@@ -74,8 +74,8 @@ describe('searchJikan — eşleme', () => {
     expect(item.displayTitle).toBe('Fullmetal Alchemist: Brotherhood');
     expect(item.title.romaji).toBe('Hagane no Renkinjutsushi: Brotherhood');
     expect(item.averageScore).toBe(91); // 9.1 × 10
-    expect(item.cover?.large).toBe('webp-l.jpg');
-    expect(item.cover?.medium).toBe('webp.jpg');
+    expect(item.cover?.large).toBe('jpg-l.jpg');
+    expect(item.cover?.medium).toBe('jpg.jpg');
     expect(item.genres).toEqual(['Action']);
     expect(item.episodes).toBe(64);
     expect(item.seasonYear).toBe(2009);

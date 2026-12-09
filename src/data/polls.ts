@@ -183,7 +183,7 @@ export const SEED_POLLS = [
     questionEnd: " sence hangisi?",
     options: [
       { id: "nen", label: "Nen (Hunter x Hunter)", image: "https://cdn.myanimelist.net/images/anime/1337/99013l.webp" },
-      { id: "haki", label: "Haki & Şeytan Meyveleri (One Piece)", image: "https://cdn.myanimelist.net/images/anime/6/73245l.webp" },
+      { id: "haki", label: "Haki & Şeytan Meyveleri (One Piece)", image: "https://cdn.myanimelist.net/images/anime/6/73245l.jpg" },
       { id: "chakra", label: "Çakra & El Mühürleri (Naruto)", image: "https://cdn.myanimelist.net/images/anime/13/17405l.webp" },
       { id: "cursed", label: "Lanetli Enerji (Jujutsu Kaisen)", image: "https://cdn.myanimelist.net/images/anime/1171/109222l.webp" }
     ]
@@ -218,7 +218,7 @@ export const SEED_POLLS = [
       { id: "naruto_sasuke", label: "Naruto vs Sasuke (Son Vadi)", image: "https://cdn.myanimelist.net/images/anime/1565/111305l.webp" },
       { id: "meruem_netero", label: "Meruem vs Netero (HxH)", image: "https://cdn.myanimelist.net/images/anime/1337/99013l.webp" },
       { id: "saitama_boros", label: "Saitama vs Lord Boros (OPM)", image: "https://cdn.myanimelist.net/images/anime/12/76049l.webp" },
-      { id: "luffy_lucci", label: "Luffy vs Rob Lucci (Enies Lobby)", image: "https://cdn.myanimelist.net/images/anime/6/73245l.webp" }
+      { id: "luffy_lucci", label: "Luffy vs Rob Lucci (Enies Lobby)", image: "https://cdn.myanimelist.net/images/anime/6/73245l.jpg" }
     ]
   },
   {
