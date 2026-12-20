@@ -12,15 +12,18 @@ import { useModalStore, type ModalId } from '../store/useModalStore';
 import { readGuestPollVote } from '../lib/gameDevC';
 
 /**
- * Günlük Modal Orkestratörü — günde 1 kez, sayfaya yerleştikten ~4 saniye sonra
- * sırayla açık olmayan günlük içeriği otomatik açar:
+ * Günlük Modal Orkestratörü — yalnız ana sayfada (`/`), günde 1 kez, sayfaya
+ * yerleştikten ~4 saniye sonra sırayla açık olmayan günlük içeriği otomatik açar:
  *   1) Günün Anketi (bugün oy verilmemişse)
  *   2) Günün Meydan Okuması (bugünkü gün tamamlanmadıysa)
  *   3) Otaku DNA anketi (hiç yapılmadıysa)
  * localStorage'da `anisync_daily_modal_shown_YYYY-MM-DD` anahtarı yazılır;
- * manuel butonlarla istendiğinde her zaman açılabilir. Admin sayfasında açmaz.
+ * manuel butonlarla istendiğinde her zaman açılabilir. Diğer sayfalarda açmaz.
  */
-const BLOCKED_PREFIXES = ['/admin', '/anime-life-sim', '/music-quiz', '/arcade', '/onboarding'];
+const HOME_PATH = '/';
+
+const modalIdFor = (w: 'poll' | 'challenge' | 'taste'): ModalId =>
+  w === 'poll' ? 'dailyPoll' : w === 'challenge' ? 'dailyChallenge' : 'taste';
 
 export const DailyModalManager = () => {
   const { activePoll, currentUser, authLoading, userProfile } = useAppStore();
@@ -32,9 +35,6 @@ export const DailyModalManager = () => {
   const [shownKey, setShownKey] = useState<string | null>(null);
   const modalStackLength = useModalStore((s) => s.stack.length);
   const pendingDaily = useModalStore((s) => s.pendingDaily);
-
-  const modalIdFor = (w: 'poll' | 'challenge' | 'taste'): ModalId =>
-    w === 'poll' ? 'dailyPoll' : w === 'challenge' ? 'dailyChallenge' : 'taste';
 
   const openDaily = (w: 'poll' | 'challenge' | 'taste', key: string) => {
     setShownKey(key);
@@ -52,32 +52,34 @@ export const DailyModalManager = () => {
   const isBlockedNow = (): boolean => {
     const how = useHowItWorksStore.getState();
     if (how.isOpen) return true;
+    // Kullanıcı bekleme süresinde ana sayfadan ayrıldıysa açma/kuyruğa alma.
+    if (window.location.pathname !== HOME_PATH) return true;
     if (useModalStore.getState().stack.length > 0) return true;
     if (document.querySelector('[role="dialog"]')) return true;
-    return BLOCKED_PREFIXES.some((prefix) => window.location.pathname.startsWith(prefix));
+    return false;
   };
 
   useEffect(() => {
     if (authLoading) return;
-    // İlk ziyaret rehberi yalnızca Home'da otomatik açılır; rehber hiç görülmedi
-    // diye /discover gibi doğrudan girişlerde günlük modallar süresiz bastırılmaz.
-    // Yalnızca rehber gerçekten açıkken bekle.
+    // Otomatik açılır modallar yalnız ana sayfadayken tetiklenir.
+    if (location.pathname !== HOME_PATH) return;
+    // İlk ziyaret rehberi ana sayfada açıksa günlük modalı onun kapanmasını bekler.
     if (howItWorksOpen) return;
     // Başka modal açıkken de sıraya al (pendingDaily kapanınca açılır)
     if (modalStackLength > 0) return;
-    // Yönetim ve tam-ekran oyun ekranlarını rahatsız etme
-    const path = location.pathname;
-    if (BLOCKED_PREFIXES.some((prefix) => path.startsWith(prefix))) {
-      return;
-    }
 
     const todayKey = getLocalDateKey();
     const dailyKey = `anisync_daily_modal_shown_${todayKey}`;
     if (localStorage.getItem(dailyKey)) return;
 
     const decide = async () => {
+      if (window.location.pathname !== HOME_PATH) return;
       // 1) Günün Anketi
-      if (activePoll && !(await hasVotedPoll(activePoll.id, currentUser?.uid))) {
+      const pollVoted = activePoll
+        ? await hasVotedPoll(activePoll.id, currentUser?.uid)
+        : true;
+      if (window.location.pathname !== HOME_PATH) return;
+      if (activePoll && !pollVoted) {
         if (isBlockedNow()) {
           useModalStore.getState().setPendingDaily('dailyPoll');
           return;
@@ -117,11 +119,19 @@ export const DailyModalManager = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activePoll, currentUser, authLoading, location.pathname, userProfile.favoriteGenres?.length, howItWorksOpen, modalStackLength]);
 
-  // Sıraya alınan günlük modal: başka modal kalmayınca aç.
+  // Ana sayfadan başka sayfaya geçildiyse açık günlük modalını kapat.
+  useEffect(() => {
+    if (location.pathname === HOME_PATH || which === 'none') return;
+    useModalStore.getState().close(modalIdFor(which));
+    setWhich('none');
+    setShownKey(null);
+  }, [location.pathname, which]);
+
+  // Sıraya alınan günlük modal: yalnız ana sayfada, başka modal kalmayınca aç.
   useEffect(() => {
     if (!pendingDaily || which !== 'none' || authLoading) return;
+    if (location.pathname !== HOME_PATH) return;
     if (howItWorksOpen) return;
-    if (BLOCKED_PREFIXES.some((prefix) => location.pathname.startsWith(prefix))) return;
 
     const tryOpen = (): boolean => {
       if (useModalStore.getState().stack.length > 0) return false;
