@@ -620,7 +620,7 @@ export const AdminPage: React.FC = () => {
       )}
 
       {pendingConfirm && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setPendingConfirm(null)}>
+        <div className="fixed inset-0 z-[80] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setPendingConfirm(null)}>
           <div
             ref={confirmPanelRef}
             tabIndex={-1}

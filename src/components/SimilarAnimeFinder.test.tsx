@@ -6,7 +6,7 @@ import type { UnifiedMedia } from '../types/unified';
 
 const mocks = vi.hoisted(() => ({
   fetchSimilarAnime: vi.fn(async (_malId: number) => [] as unknown[]),
-  searchAniList: vi.fn(async () => ({ items: [] as UnifiedMedia[] })),
+  searchAniList: vi.fn(async (_args?: { signal?: AbortSignal }) => ({ items: [] as UnifiedMedia[] })),
   searchJikan: vi.fn(async () => ({ items: [] as UnifiedMedia[], page: 1, hasNextPage: false, kind: 'anime' as const, source: 'jikan' as const })),
   navigate: vi.fn(),
 }));
@@ -224,10 +224,53 @@ describe('SimilarAnimeFinder', () => {
     submitSearch(container, 'fullmetal');
     expect(screen.getByRole('status').textContent).toBe('searching');
     expect(screen.getByRole('combobox').getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByRole('combobox').getAttribute('aria-controls')).toBeNull();
 
     resolveSearch([searchMedia(5114, 'Fullmetal Alchemist: Brotherhood')]);
     expect(await screen.findByRole('option')).toBeTruthy();
     expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.getByRole('combobox').getAttribute('aria-controls')).toBe('similar-anime-search-listbox');
+  });
+
+  it('yeni sorgu yazılınca uçuştaki arama iptal edilir ve geç gelen eski yanıt sonucu ezmez', async () => {
+    let resolveFirst: (items: UnifiedMedia[]) => void = () => {};
+    let firstSignal: AbortSignal | undefined;
+    mocks.searchAniList.mockImplementationOnce(
+      (args?: { signal?: AbortSignal }) => {
+        firstSignal = args?.signal;
+        return new Promise((resolve) => {
+          resolveFirst = (items) =>
+            resolve({ items, page: 1, hasNextPage: false, kind: 'anime', source: 'anilist' } as never);
+        });
+      },
+    );
+    const { container } = render(<SimilarAnimeFinder />);
+    await screen.findByText('similar_empty');
+    submitSearch(container, 'fullmetal');
+    expect(firstSignal?.aborted).toBe(false);
+
+    mockSearchItems([searchMedia(1535, 'Death Note')]);
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'death' } });
+    expect(firstSignal?.aborted).toBe(true);
+
+    // İptalden sonra çözülen eski isteğin yanıtı yok sayılır.
+    resolveFirst([searchMedia(5114, 'Fullmetal Alchemist: Brotherhood')]);
+
+    const option = await screen.findByRole('option', { name: /Death Note/ }, { timeout: 3000 });
+    expect(option.textContent).toContain('Death Note');
+    expect(screen.queryByRole('option', { name: /Fullmetal/ })).toBeNull();
+  });
+
+  it('iki karakterden kısa sorgu için form gönderimi arama başlatmaz', async () => {
+    const { container } = render(<SimilarAnimeFinder />);
+    await screen.findByText('similar_empty');
+
+    const input = screen.getByRole('combobox');
+    fireEvent.change(input, { target: { value: 'f' } });
+    fireEvent.submit(container.querySelector('form')!);
+
+    expect(mocks.searchAniList).not.toHaveBeenCalled();
+    expect(input.getAttribute('aria-expanded')).toBe('false');
   });
 
   it('iki karakterin altına inince eski sonuç paneli kapanır ve sonuçlar temizlenir', async () => {

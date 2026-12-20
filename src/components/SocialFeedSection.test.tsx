@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { Anime } from '../types';
 
 const mocks = vi.hoisted(() => ({
@@ -103,31 +103,57 @@ describe('SocialFeedSection anime seçici araması', () => {
   });
 
   it('hızlı yazımda yalnız son sorguyu arar; temizle butonu bekleyen aramayı iptal eder', async () => {
-    render(<SocialFeedSection />);
-    const input = getSearchInput();
+    vi.useFakeTimers();
+    try {
+      render(<SocialFeedSection />);
+      const input = getSearchInput();
 
-    fireEvent.change(input, { target: { value: 'n' } });
-    fireEvent.change(input, { target: { value: 'na' } });
-    fireEvent.change(input, { target: { value: 'nar' } });
+      fireEvent.change(input, { target: { value: 'n' } });
+      fireEvent.change(input, { target: { value: 'na' } });
+      fireEvent.change(input, { target: { value: 'nar' } });
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(350);
+      });
+      expect(mocks.searchAnimeForPicker).toHaveBeenCalledTimes(1);
+      expect(mocks.searchAnimeForPicker.mock.calls[0][0]).toBe('nar');
+
+      fireEvent.click(screen.getByRole('button', { name: 'close' }));
+      expect(getSearchInput().value).toBe('');
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(400);
+      });
+      expect(mocks.searchAnimeForPicker).toHaveBeenCalledTimes(1);
+      expect(screen.queryByRole('status')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('uçuştaki istek temizlenince iptal edilir ve geç yanıt sonuç basmaz', async () => {
+    render(<SocialFeedSection />);
+    fireEvent.change(getSearchInput(), { target: { value: 'naruto' } });
 
     await waitFor(() => expect(mocks.searchAnimeForPicker).toHaveBeenCalledTimes(1));
-    expect(mocks.searchAnimeForPicker.mock.calls[0][0]).toBe('nar');
+    const signal = mocks.searchAnimeForPicker.mock.calls[0][1] as AbortSignal;
+    expect(signal.aborted).toBe(false);
 
     fireEvent.click(screen.getByRole('button', { name: 'close' }));
-    expect(getSearchInput().value).toBe('');
-    await new Promise((resolve) => setTimeout(resolve, 400));
-    expect(mocks.searchAnimeForPicker).toHaveBeenCalledTimes(1);
+    expect(signal.aborted).toBe(true);
     expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Naruto/ })).toBeNull();
   });
 
   it('arama hatasını boş sonuçtan ayrı gösterir', async () => {
     mocks.searchAnimeForPicker.mockRejectedValueOnce(new Error('network'));
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    render(<SocialFeedSection />);
-
-    fireEvent.change(getSearchInput(), { target: { value: 'naruto' } });
-    expect(await screen.findByText('disc_social_search_failed')).toBeTruthy();
-    expect(screen.queryByText('no_results')).toBeNull();
-    warn.mockRestore();
+    try {
+      render(<SocialFeedSection />);
+      fireEvent.change(getSearchInput(), { target: { value: 'naruto' } });
+      expect(await screen.findByText('disc_social_search_failed')).toBeTruthy();
+      expect(screen.queryByText('no_results')).toBeNull();
+    } finally {
+      warn.mockRestore();
+    }
   });
 });

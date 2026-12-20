@@ -14,6 +14,7 @@ import { XP_RULES, DIFFICULTY_XP_MULTIPLIER, dayXp } from '../lib/xp';
 import { getDailyDateKey } from '../lib/dailyDate';
 import { getDailyCharacter } from '../data/charactersPool';
 import { useAppTranslation } from '../hooks/useAppTranslation';
+import { readGuestPollVote } from '../lib/gameDevC';
 
 /**
  * Günün Görevleri paneli (kalıcılık Faz 1, 03 §5.5).
@@ -157,16 +158,11 @@ export function parseDleDailyState(
 
 /**
  * Misafir anket oyu kaydı (`anisync_daily_poll_{id}`): yalnızca bugünün
- * kaydı oy sayılır (DailyModalManager.hasVotedPoll ile aynı kural).
+ * geçerli kaydı oy sayılır. Okuma/doğrulama kuralı tek kaynaktan gelir
+ * (`readGuestPollVote`); tarih ve `optionId` birlikte doğrulanır.
  */
 export function parseGuestPollVote(raw: string | null, todayLocalDate: string): boolean {
-  if (!raw) return false;
-  try {
-    const parsed = JSON.parse(raw) as { date?: unknown };
-    return parsed?.date === todayLocalDate;
-  } catch {
-    return false;
-  }
+  return readGuestPollVote(raw, todayLocalDate) !== null;
 }
 
 /** Pazartesi=0 … Pazar=6 (weekly store / DailyModalManager ile aynı). */

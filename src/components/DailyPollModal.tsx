@@ -57,6 +57,7 @@ export const DailyPollModal: React.FC<DailyPollModalProps> = ({ isOpen, onClose 
 
   useEffect(() => {
     if (!activePoll) return;
+    let cancelled = false;
 
     // Her anket değiştiğinde oylama durumunu kontrol et
     const checkVote = async () => {
@@ -65,6 +66,8 @@ export const DailyPollModal: React.FC<DailyPollModalProps> = ({ isOpen, onClose 
           // Check firestore for user vote
           const voteRef = doc(db, `polls/${activePoll.id}/votes/${currentUser.uid}`);
           const voteDoc = await getDoc(voteRef);
+          // Yanıt gelene kadar anket/kullanıcı değişmiş olabilir; eski yanıtı yazma.
+          if (cancelled) return;
           if (voteDoc.exists()) {
             setHasVoted(true);
             setSelectedOption(voteDoc.data().optionId);
@@ -78,6 +81,7 @@ export const DailyPollModal: React.FC<DailyPollModalProps> = ({ isOpen, onClose 
             localStorage.getItem(`anisync_daily_poll_${activePoll.id}`),
             new Date().toLocaleDateString()
           );
+          if (cancelled) return;
           if (vote) {
             setHasVoted(true);
             setSelectedOption(vote.optionId);
@@ -88,14 +92,18 @@ export const DailyPollModal: React.FC<DailyPollModalProps> = ({ isOpen, onClose 
         }
       } catch {
         // Bozuk yerel kayıt veya okuma hatası: oy verilmemiş say, modal kilitlenmesin.
+        if (cancelled) return;
         setHasVoted(false);
         setSelectedOption(null);
       }
     };
-    checkVote();
-    
+    void checkVote();
+
     // Yüklenen anketin güncel oylarını al
     setLocalVotes(activePoll.votes || {});
+    return () => {
+      cancelled = true;
+    };
   }, [activePoll, currentUser]);
 
   const handleSelect = (id: string) => {

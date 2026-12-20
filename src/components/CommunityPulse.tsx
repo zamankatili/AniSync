@@ -271,7 +271,7 @@ export const CommunityPulse: React.FC = () => {
       {/* Create Pulse Modal */}
       <AnimatePresence>
         {isCreateOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm" onClick={() => setIsCreateOpen(false)}>
+          <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm" onClick={() => setIsCreateOpen(false)}>
             <motion.div
               ref={createPanelRef}
               tabIndex={-1}

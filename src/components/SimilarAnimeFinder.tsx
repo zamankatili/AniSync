@@ -46,11 +46,15 @@ export const SimilarAnimeFinder: React.FC = () => {
   const [activeSearchIndex, setActiveSearchIndex] = useState(NO_COMBOBOX_ACTIVE);
   const searchFormRef = useRef<HTMLFormElement>(null);
   const searchSeqRef = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
+  const debounceRef = useRef<number | undefined>(undefined);
 
   const isSearchOpen = searchStatus !== 'idle';
   const safeActiveSearchIndex = clampComboboxActiveIndex(activeSearchIndex, searchResults.length);
 
   const closeSearchPanel = () => {
+    abortRef.current?.abort();
+    abortRef.current = null;
     searchSeqRef.current += 1;
     setIsSearching(false);
     setSearchStatus('idle');
@@ -102,50 +106,67 @@ export const SimilarAnimeFinder: React.FC = () => {
 
   // Canlı arama: yazarken debounce ile arar; gönder (Enter/buton) anında arar.
   // Varyant zinciri (aksansız/önek/Jikan yedeği) uzun Japonca başlıkları bulur.
-  const runSearch = useCallback(async (rawQuery: string) => {
+  const runSearch = useCallback(async (rawQuery: string, controller?: AbortController) => {
     const query = rawQuery.trim();
-    if (!query) return;
+    if (query.length < 2) return;
     const seq = ++searchSeqRef.current;
     setIsSearching(true);
     // Panel arama sırasında kapanmaz; yükleme durumu görünür kalır.
     setSearchStatus('loading');
     setSearchResults([]);
     setActiveSearchIndex(NO_COMBOBOX_ACTIVE);
+    const signal = controller?.signal;
     try {
-      const mapped = await searchAnimeForPicker(query);
-      if (seq !== searchSeqRef.current) return;
+      const mapped = await searchAnimeForPicker(query, signal);
+      if (seq !== searchSeqRef.current || signal?.aborted) return;
       setSearchResults(mapped);
       setSearchStatus(mapped.length > 0 ? 'results' : 'empty');
     } catch (err) {
-      if (seq !== searchSeqRef.current) return;
+      if (seq !== searchSeqRef.current || signal?.aborted) return;
       console.warn('Search error:', err);
       setSearchResults([]);
       setSearchStatus('error');
     } finally {
-      if (seq === searchSeqRef.current) setIsSearching(false);
+      if (seq === searchSeqRef.current && !signal?.aborted) setIsSearching(false);
     }
   }, []);
 
   useEffect(() => {
     const query = searchQuery.trim();
+    // Yeni sorgu: uçuştaki istek ve bekleyen debounce hemen geçersiz olur.
+    abortRef.current?.abort();
+    abortRef.current = null;
+    window.clearTimeout(debounceRef.current);
+    searchSeqRef.current += 1;
     if (query.length < 2) {
       // Tek karaktere düşünce eski sonuç paneli açık kalmasın.
-      searchSeqRef.current += 1;
       setIsSearching(false);
       setSearchStatus('idle');
       setSearchResults([]);
       setActiveSearchIndex(NO_COMBOBOX_ACTIVE);
       return;
     }
-    const timer = window.setTimeout(() => {
-      void runSearch(query);
+    debounceRef.current = window.setTimeout(() => {
+      const controller = new AbortController();
+      abortRef.current = controller;
+      void runSearch(query, controller);
     }, 300);
-    return () => window.clearTimeout(timer);
+    return () => window.clearTimeout(debounceRef.current);
   }, [searchQuery, runSearch]);
+
+  // Bileşen kalkarken uçuştaki isteği iptal et.
+  useEffect(() => () => abortRef.current?.abort(), []);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    void runSearch(searchQuery);
+    const query = searchQuery.trim();
+    if (query.length < 2) return;
+    // Bekleyen debounce ile aynı sorguyu iki kez aramayı önle.
+    window.clearTimeout(debounceRef.current);
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    void runSearch(query, controller);
   };
 
   const selectSearchResult = (item: Anime) => {
@@ -226,7 +247,7 @@ export const SimilarAnimeFinder: React.FC = () => {
               type="text"
               role="combobox"
               aria-expanded={isSearchOpen}
-              aria-controls={SIMILAR_SEARCH_LISTBOX_ID}
+              aria-controls={searchStatus === 'results' ? SIMILAR_SEARCH_LISTBOX_ID : undefined}
               aria-activedescendant={
                 isSearchOpen && searchStatus === 'results' && safeActiveSearchIndex >= 0
                   ? similarSearchOptionId(safeActiveSearchIndex)
@@ -296,7 +317,7 @@ export const SimilarAnimeFinder: React.FC = () => {
                         referrerPolicy="no-referrer" loading="lazy" decoding="async" />
                       <div className="flex-1 min-w-0">
                         <h5 className="font-black text-xs uppercase truncate">{item.title_english || item.title}</h5>
-                        <p className="neo-eyebrow">{item.year || 'Series'} • {t('score_label')} {item.score || 'N/A'}</p>
+                        <p className="neo-eyebrow">{item.year || t('airing_series_unit')} • {t('score_label')} {item.score || 'N/A'}</p>
                       </div>
                     </button>
                   ))}
@@ -338,7 +359,7 @@ export const SimilarAnimeFinder: React.FC = () => {
               >
                 <img
                   src={getSafeImageUrl(item.image_url)}
-                  alt="cover"
+                  alt=""
                   className="w-6 h-8 object-cover border border-black"
                   referrerPolicy="no-referrer" loading="lazy" decoding="async" />
                 <div className="text-left">
@@ -365,7 +386,7 @@ export const SimilarAnimeFinder: React.FC = () => {
               >
                 <img
                   src={getSafeImageUrl(preset.image_url)}
-                  alt="cover"
+                  alt=""
                   className="w-6 h-8 object-cover border border-black"
                   referrerPolicy="no-referrer" loading="lazy" decoding="async" />
                 <div className="text-left">

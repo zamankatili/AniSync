@@ -238,7 +238,7 @@ export const AnimeLifeSim: React.FC = () => {
   // event) intentionally pass no onClose: Esc is trapped, not dismissive.
   useDialogA11y(ageGatePanelRef, { active: phase === 'select' && !ageConfirmed });
   useDialogA11y(eventPanelRef, {
-    // Timeline drawer (z-50) sits above the event dialog (z-40) when both
+    // Timeline drawer (z-[81]) sits above the event dialog (z-[80]) when both
     // state flags are set, so the event stays inert until the drawer closes.
     active: phase === 'playing' && showEvent && !!currentEvent && !showTimeline,
   });
@@ -657,7 +657,7 @@ export const AnimeLifeSim: React.FC = () => {
         <div className="space-y-6">
           {!ageConfirmed && (
             <div
-              className="fixed inset-0 z-50 bg-black/90 backdrop-blur-sm flex items-center justify-center p-4"
+              className="fixed inset-0 z-[80] bg-black/90 backdrop-blur-sm flex items-center justify-center p-4"
               role="dialog"
               aria-modal="true"
               aria-labelledby="als-age-gate-title"
@@ -1246,7 +1246,7 @@ export const AnimeLifeSim: React.FC = () => {
           {/* Event Card */}
           {/* Event Modal — "zaman durur, soru sorulur" (referanstaki gibi) */}
           {showEvent ? (
-          <div className="fixed inset-0 z-40 bg-black/75 backdrop-blur-[3px] flex items-start justify-center overflow-y-auto p-3 md:p-8" role="dialog" aria-modal="true" aria-labelledby="als-event-dialog-title">
+          <div className="fixed inset-0 z-[80] bg-black/75 backdrop-blur-[3px] flex items-start justify-center overflow-y-auto p-3 md:p-8" role="dialog" aria-modal="true" aria-labelledby="als-event-dialog-title">
             <div
               ref={eventPanelRef}
               tabIndex={-1}
@@ -1725,7 +1725,7 @@ export const AnimeLifeSim: React.FC = () => {
       {/* ── Doğum Özeti Modalı ── */}
       {showBirthSummary && life && world && region && (
         <div
-          className="fixed inset-0 z-50 bg-black/90 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
+          className="fixed inset-0 z-[80] bg-black/90 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
           role="dialog"
           aria-modal="true"
           aria-labelledby="als-birth-dialog-title"
@@ -1791,7 +1791,7 @@ export const AnimeLifeSim: React.FC = () => {
         ];
         return (
           <div
-            className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4"
+            className="fixed inset-0 z-[80] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4"
             role="dialog"
             aria-modal="true"
             aria-labelledby="als-region-dialog-title"
@@ -1871,11 +1871,11 @@ export const AnimeLifeSim: React.FC = () => {
       {/* ── Zaman Çizelgesi ── */}
       {showTimeline && life && (
         <>
-          <div className="fixed inset-0 z-40 bg-black/70" onClick={() => setShowTimeline(false)} aria-hidden="true" />
+          <div className="fixed inset-0 z-[80] bg-black/70" onClick={() => setShowTimeline(false)} aria-hidden="true" />
           <aside
             ref={timelinePanelRef}
             tabIndex={-1}
-            className="fixed top-0 right-0 h-full w-full max-w-md z-50 bg-neutral-950 border-l-4 border-white flex flex-col outline-none"
+            className="fixed top-0 right-0 h-full w-full max-w-md z-[81] bg-neutral-950 border-l-4 border-white flex flex-col outline-none"
             role="dialog"
             aria-modal="true"
             aria-labelledby="als-timeline-dialog-title"

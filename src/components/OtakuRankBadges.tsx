@@ -396,7 +396,7 @@ export const OtakuRankBadges: React.FC<OtakuRankBadgesProps> = ({
 
       {/* Badge Modal */}
       {selectedBadgeModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in" onClick={() => setSelectedBadgeModal(null)}>
+        <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in" onClick={() => setSelectedBadgeModal(null)}>
           <div
             ref={badgePanelRef}
             tabIndex={-1}

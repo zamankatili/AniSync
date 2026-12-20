@@ -234,7 +234,7 @@ export const CreateWatchPartyModal: React.FC<CreateWatchPartyModalProps> = ({
   ].filter(Boolean).join(' ');
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in">
+    <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in">
       <div ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="create-watch-party-title" className="w-full max-w-xl neo-surface-light flex flex-col max-h-[90vh] outline-none">
         {/* Modal Header */}
         <div className="p-3 bg-neutral-900 text-white border-b-4 border-black flex items-center justify-between">

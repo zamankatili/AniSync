@@ -93,5 +93,103 @@ describe('useDialogA11y scroll kilidi ve stack sözleşmesi', () => {
     expect(innerClose).toHaveBeenCalledTimes(1);
     expect(outerClose).not.toHaveBeenCalled();
     expect(screen.getAllByRole('dialog')).toHaveLength(2);
+
+    // Dış dialog önce kapanırsa içteki hâlâ Esc'in sahibi olmalı.
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(innerClose).toHaveBeenCalledTimes(2);
+  });
+
+  it('kapanınca önceki dolu overflow değerlerini geri yükler', () => {
+    document.body.style.overflow = 'scroll';
+    main.style.overflow = 'scroll';
+    const { rerender } = render(<TestDialog active onClose={vi.fn()} />);
+    expect(document.body.style.overflow).toBe('hidden');
+    expect(main.style.overflow).toBe('hidden');
+
+    rerender(<TestDialog active={false} onClose={vi.fn()} />);
+    expect(document.body.style.overflow).toBe('scroll');
+    expect(main.style.overflow).toBe('scroll');
+  });
+
+  it('dış dialog önce kapanınca iç dialog Esc ve kilit için tek sahip kalır', () => {
+    const outerClose = vi.fn();
+    const innerClose = vi.fn();
+    const { rerender } = render(
+      <>
+        <TestDialog active onClose={outerClose} label="outer" />
+        <TestDialog active onClose={innerClose} label="inner" />
+      </>,
+    );
+    rerender(
+      <>
+        <TestDialog active={false} onClose={outerClose} label="outer" />
+        <TestDialog active onClose={innerClose} label="inner" />
+      </>,
+    );
+    expect(document.body.style.overflow).toBe('hidden');
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(innerClose).toHaveBeenCalledTimes(1);
+    expect(outerClose).not.toHaveBeenCalled();
+    expect(document.body.style.overflow).toBe('hidden');
+  });
+});
+
+describe('useDialogA11y odak sözleşmesi', () => {
+  beforeEach(() => {
+    document.body.innerHTML = '';
+    document.body.style.overflow = '';
+    // jsdom'da düzen yok: görünür kabul edilmeleri için stub'la.
+    vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue([{}] as unknown as DOMRectList);
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb: FrameRequestCallback) => {
+      cb(0);
+      return 1;
+    });
+    vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+    document.body.style.overflow = '';
+    document.body.innerHTML = '';
+  });
+
+  it('açılışta ilk odaklanabilir öğeye odaklanır, kapanışta açan öğeye döner', () => {
+    const trigger = document.createElement('button');
+    trigger.textContent = 'open';
+    document.body.appendChild(trigger);
+    trigger.focus();
+
+    const { rerender } = render(<TestDialog active onClose={vi.fn()} />);
+    expect(document.activeElement).toBe(screen.getByText('first'));
+
+    rerender(<TestDialog active={false} onClose={vi.fn()} />);
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it('Tab ve Shift+Tab odağı dialog içinde döndürür', () => {
+    render(<TestDialog active onClose={vi.fn()} />);
+    const first = screen.getByText('first');
+    const last = screen.getByText('last');
+    first.focus();
+
+    // Shift+Tab ilk öğeden sona sarar.
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
+    expect(document.activeElement).toBe(last);
+
+    // Tab son öğeden ilke sarar.
+    fireEvent.keyDown(document, { key: 'Tab' });
+    expect(document.activeElement).toBe(first);
+  });
+
+  it('odak dialog dışındayken Tab içeri çeker', () => {
+    const outside = document.createElement('button');
+    document.body.appendChild(outside);
+    render(<TestDialog active onClose={vi.fn()} />);
+    outside.focus();
+
+    fireEvent.keyDown(document, { key: 'Tab' });
+    expect(document.activeElement).toBe(screen.getByText('first'));
   });
 });
