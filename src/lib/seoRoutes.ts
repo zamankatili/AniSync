@@ -18,6 +18,7 @@ export const SELF_MANAGED_EXACT = [
   '/text-adventure',
   '/challenge',
   '/scenes',
+  '/confessions',
 ] as const;
 
 export const SITE_BASE_URL = 'https://anisync-tau.vercel.app';

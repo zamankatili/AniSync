@@ -34,6 +34,7 @@ const AniSyncDle = lazy(() => import('./pages/AniSyncDle').then(m => ({ default:
 const Arcade = lazy(() => import('./pages/Arcade').then(m => ({ default: m.Arcade })));
 const AnimeLifeSim = lazy(() => import('./pages/AnimeLifeSim').then(m => ({ default: m.AnimeLifeSim })));
 const FanLore = lazy(() => import('./pages/FanLore').then(m => ({ default: m.FanLore })));
+const Confessions = lazy(() => import('./pages/Confessions').then(m => ({ default: m.Confessions })));
 const IconicScenes = lazy(() => import('./pages/IconicScenes').then(m => ({ default: m.IconicScenes })));
 const AdminPage = lazy(() => import('./pages/admin/AdminPage').then(m => ({ default: m.AdminPage })));
 const Onboarding = lazy(() => import('./pages/Onboarding'));
@@ -83,6 +84,7 @@ export default function App() {
               <Route path="scenes" element={<IconicScenes />} />
               <Route path="lists" element={<ListsPage />} />
               <Route path="online" element={<OnlinePage />} />
+              <Route path="confessions" element={<Confessions />} />
               <Route path="anime/:id" element={<AnimeDetail />} />
               <Route path="media/:id" element={<MediaDetail />} />
               <Route path="privacy" element={<LegalPage kind="privacy" />} />

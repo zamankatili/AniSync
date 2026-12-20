@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, Suspense } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Home, List, User, Users, Search, Loader2, LogIn, Compass, LayoutList, Calendar, Grid3X3, Music2, Tv2, Flame, Sparkles, MoreHorizontal, X as CloseIcon, Gamepad2, Dices, ChevronRight, Mic2, BookOpen, Terminal, ShieldAlert, Clapperboard, Lock } from 'lucide-react';
+import { Home, List, User, Users, Search, Loader2, LogIn, Compass, LayoutList, Calendar, Grid3X3, Music2, Tv2, Flame, Sparkles, MoreHorizontal, X as CloseIcon, Gamepad2, Dices, ChevronRight, Mic2, BookOpen, Terminal, ShieldAlert, Clapperboard, Lock, StickyNote } from 'lucide-react';
 import { cn, getSafeImageUrl, handleImageError, getReadableTextColor } from '../lib/utils';
 import { animeDetailPath } from '../lib/mediaLinks';
 import { motion, AnimatePresence } from 'motion/react';
@@ -72,6 +72,7 @@ const NAV_GROUPS: { sectionKey: string; items: { path: string; labelKey: string;
     items: [
       { path: '/watch-party', labelKey: 'watch_party', icon: Tv2, requiresAuth: true },
       { path: '/online', labelKey: 'online_nav', icon: Users },
+      { path: '/confessions', labelKey: 'confession_nav', icon: StickyNote },
       { path: '/music-quiz', labelKey: 'music_quiz', icon: Music2 },
       { path: '/voice-duel', labelKey: 'voice_duel', icon: Mic2 },
       { path: '/arcade', labelKey: 'arcade', icon: Gamepad2 },

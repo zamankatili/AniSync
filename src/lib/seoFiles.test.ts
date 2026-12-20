@@ -61,6 +61,7 @@ describe('SEO route map', () => {
       '/text-adventure': 'src/pages/TextAdventure.tsx',
       '/challenge': 'src/pages/WeeklyChallengePage.tsx',
       '/scenes': 'src/pages/IconicScenes.tsx',
+      '/confessions': 'src/pages/Confessions.tsx',
       '/anime/': 'src/pages/AnimeDetail.tsx',
       '/media/': 'src/pages/MediaDetail.tsx',
     };
