@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Search,
@@ -67,8 +67,6 @@ const matchesAnimeFormat = (media: UnifiedMedia, filter: string): boolean => {
 export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, onClose }) => {
   const { t, i18n } = useAppTranslation();
   const navigate = useNavigate();
-  const location = useLocation();
-  const [searchParams, setSearchParams] = useSearchParams();
 
   const [query, setQuery] = useState('');
   const [formatFilter, setFormatFilter] = useState<string>('all'); // all, tv, movie, ova
@@ -94,11 +92,9 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, on
     }
   }, []);
 
-  // Sync with URL search params when modal opens
+  // Açılışta arama girdisine odaklan.
   useEffect(() => {
     if (isOpen) {
-      const urlQuery = searchParams.get('q');
-      if (urlQuery && !query) setQuery(urlQuery);
       const timer = setTimeout(() => inputRef.current?.focus(), 50);
       return () => clearTimeout(timer);
     }
@@ -133,9 +129,6 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, on
         });
         if (controller.signal.aborted) return;
         setResults(groups.flatMap((group) => group.items));
-        if (location.pathname === '/discover') {
-          setSearchParams({ q: trimmed }, { replace: true });
-        }
       } catch {
         if (!controller.signal.aborted) {
           setResults([]);
@@ -150,7 +143,7 @@ export const GlobalSearchModal: React.FC<GlobalSearchModalProps> = ({ isOpen, on
       clearTimeout(timer);
       controller.abort();
     };
-  }, [query, isOpen, location.pathname, setSearchParams]);
+  }, [query, isOpen]);
 
   // Modal kapanınca bekleyen isteği iptal et
   useEffect(() => {

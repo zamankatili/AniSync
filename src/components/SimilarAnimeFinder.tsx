@@ -22,8 +22,8 @@ import { useAppTranslation } from '../hooks/useAppTranslation';
 const SIMILAR_SEARCH_LISTBOX_ID = 'similar-anime-search-listbox';
 const similarSearchOptionId = (index: number) => `similar-anime-search-option-${index}`;
 
-/** Arama panelinin durumu: kapalı / sonuçlar / boş sonuç / arama hatası. */
-type SimilarSearchStatus = 'idle' | 'results' | 'empty' | 'error';
+/** Arama panelinin durumu: kapalı / aranıyor / sonuçlar / boş sonuç / arama hatası. */
+type SimilarSearchStatus = 'idle' | 'loading' | 'results' | 'empty' | 'error';
 
 export const SimilarAnimeFinder: React.FC = () => {
   const watchlist = useWatchlist();
@@ -52,6 +52,7 @@ export const SimilarAnimeFinder: React.FC = () => {
 
   const closeSearchPanel = () => {
     searchSeqRef.current += 1;
+    setIsSearching(false);
     setSearchStatus('idle');
     setSearchResults([]);
     setActiveSearchIndex(NO_COMBOBOX_ACTIVE);
@@ -106,7 +107,9 @@ export const SimilarAnimeFinder: React.FC = () => {
     if (!query) return;
     const seq = ++searchSeqRef.current;
     setIsSearching(true);
-    setSearchStatus('idle');
+    // Panel arama sırasında kapanmaz; yükleme durumu görünür kalır.
+    setSearchStatus('loading');
+    setSearchResults([]);
     setActiveSearchIndex(NO_COMBOBOX_ACTIVE);
     try {
       const mapped = await searchAnimeForPicker(query);
@@ -125,7 +128,15 @@ export const SimilarAnimeFinder: React.FC = () => {
 
   useEffect(() => {
     const query = searchQuery.trim();
-    if (query.length < 2) return;
+    if (query.length < 2) {
+      // Tek karaktere düşünce eski sonuç paneli açık kalmasın.
+      searchSeqRef.current += 1;
+      setIsSearching(false);
+      setSearchStatus('idle');
+      setSearchResults([]);
+      setActiveSearchIndex(NO_COMBOBOX_ACTIVE);
+      return;
+    }
     const timer = window.setTimeout(() => {
       void runSearch(query);
     }, 300);
@@ -245,12 +256,16 @@ export const SimilarAnimeFinder: React.FC = () => {
               Kapat butonu form içinde olduğu için type="button" ZORUNLU:
               eksikse submit üretir, arama yeniden koşar ve panel kapanmaz. */}
           {isSearchOpen && (
-            <div className="absolute top-full left-0 right-0 mt-2 bg-black border-4 border-white z-50 neo-shadow max-h-80 overflow-y-auto space-y-1 p-2">
+            <div className="absolute top-full left-0 right-0 mt-2 bg-black border-4 border-white z-[60] neo-shadow max-h-80 overflow-y-auto space-y-1 p-2">
               <div className="flex justify-between items-center px-2 py-1 border-b border-white/20 text-[10px] text-neutral-400 uppercase font-black">
                 <span>{t('similar_results_count', { count: searchResults.length })}</span>
                 <button type="button" onClick={closeSearchPanel} className="text-white hover:text-rose-500">{t('close')}</button>
               </div>
-              {searchStatus === 'error' ? (
+              {searchStatus === 'loading' ? (
+                <p role="status" className="p-2 text-[11px] font-black uppercase tracking-wider text-amber-300">
+                  {t('searching')}
+                </p>
+              ) : searchStatus === 'error' ? (
                 <p role="alert" className="p-2 text-[11px] font-black uppercase tracking-wider text-rose-300">
                   {t('disc_similar_search_error')}
                 </p>

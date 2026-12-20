@@ -9,6 +9,7 @@ import { TasteProfileSurveyModal } from './TasteProfileSurveyModal';
 import { useLocation } from 'react-router-dom';
 import { useHowItWorksStore } from '../store/useHowItWorksStore';
 import { useModalStore, type ModalId } from '../store/useModalStore';
+import { readGuestPollVote } from '../lib/gameDevC';
 
 /**
  * Günlük Modal Orkestratörü — günde 1 kez, sayfaya yerleştikten ~4 saniye sonra
@@ -26,7 +27,6 @@ export const DailyModalManager = () => {
   const { getDayProgress, selectDay } = useWeeklyChallengeStore();
   const location = useLocation();
   const howItWorksOpen = useHowItWorksStore((s) => s.isOpen);
-  const howItWorksSeen = useHowItWorksStore((s) => s.hasSeen);
 
   const [which, setWhich] = useState<'none' | 'poll' | 'challenge' | 'taste'>('none');
   const [shownKey, setShownKey] = useState<string | null>(null);
@@ -51,7 +51,7 @@ export const DailyModalManager = () => {
 
   const isBlockedNow = (): boolean => {
     const how = useHowItWorksStore.getState();
-    if (how.isOpen || !how.hasSeen) return true;
+    if (how.isOpen) return true;
     if (useModalStore.getState().stack.length > 0) return true;
     if (document.querySelector('[role="dialog"]')) return true;
     return BLOCKED_PREFIXES.some((prefix) => window.location.pathname.startsWith(prefix));
@@ -59,8 +59,10 @@ export const DailyModalManager = () => {
 
   useEffect(() => {
     if (authLoading) return;
-    // İlk ziyaret rehberi açıkken veya henüz görülmediyse günlük modalları sıraya alma
-    if (howItWorksOpen || !howItWorksSeen) return;
+    // İlk ziyaret rehberi yalnızca Home'da otomatik açılır; rehber hiç görülmedi
+    // diye /discover gibi doğrudan girişlerde günlük modallar süresiz bastırılmaz.
+    // Yalnızca rehber gerçekten açıkken bekle.
+    if (howItWorksOpen) return;
     // Başka modal açıkken de sıraya al (pendingDaily kapanınca açılır)
     if (modalStackLength > 0) return;
     // Yönetim ve tam-ekran oyun ekranlarını rahatsız etme
@@ -113,12 +115,12 @@ export const DailyModalManager = () => {
     const timer = window.setTimeout(() => void decide(), 4500);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activePoll, currentUser, authLoading, location.pathname, userProfile.favoriteGenres?.length, howItWorksOpen, howItWorksSeen, modalStackLength]);
+  }, [activePoll, currentUser, authLoading, location.pathname, userProfile.favoriteGenres?.length, howItWorksOpen, modalStackLength]);
 
   // Sıraya alınan günlük modal: başka modal kalmayınca aç.
   useEffect(() => {
     if (!pendingDaily || which !== 'none' || authLoading) return;
-    if (howItWorksOpen || !howItWorksSeen) return;
+    if (howItWorksOpen) return;
     if (BLOCKED_PREFIXES.some((prefix) => location.pathname.startsWith(prefix))) return;
 
     const tryOpen = (): boolean => {
@@ -143,7 +145,7 @@ export const DailyModalManager = () => {
     return () => window.clearInterval(interval);
     // openDaily bileşen gövdesinde tanımlı; davranış state'e bağlı.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pendingDaily, which, authLoading, howItWorksOpen, howItWorksSeen, location.pathname]);
+  }, [pendingDaily, which, authLoading, howItWorksOpen, location.pathname]);
 
   if (which === 'poll') {
     return <DailyPollModal isOpen={true} onClose={handleCloseCurrent} />;
@@ -187,9 +189,7 @@ async function hasVotedPoll(pollId: string, uid?: string | null): Promise<boolea
       return snap.exists();
     }
     const raw = localStorage.getItem(`anisync_daily_poll_${pollId}`);
-    if (!raw) return false;
-    const parsed = JSON.parse(raw);
-    return parsed?.date === new Date().toLocaleDateString();
+    return readGuestPollVote(raw, new Date().toLocaleDateString()) !== null;
   } catch {
     return false;
   }

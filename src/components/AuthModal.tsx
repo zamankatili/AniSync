@@ -159,7 +159,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-start sm:items-center justify-center p-4 overflow-y-auto"
+            className="fixed inset-0 bg-black/70 backdrop-blur-sm z-[80] flex items-start sm:items-center justify-center p-4 overflow-y-auto"
           >
             <motion.div
               ref={panelRef}
@@ -171,7 +171,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose }) => {
               role="dialog"
               aria-modal="true"
               aria-labelledby="auth-modal-title"
-              className="neo-surface-light w-full max-w-md relative my-4 sm:my-8 max-h-[calc(100vh-2rem)] overflow-y-auto outline-none"
+              className="neo-surface-light w-full max-w-md relative my-4 sm:my-8 max-h-[calc(100dvh-2rem)] overflow-y-auto outline-none"
             >
               <button
                 type="button"

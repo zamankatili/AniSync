@@ -9,7 +9,7 @@ import { db } from '../firebase';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 import { useDialogA11y } from '../hooks/useDialogA11y';
 import { useModalStore } from '../store/useModalStore';
-import { pollResultLeader } from '../lib/gameDevC';
+import { pollResultLeader, readGuestPollVote } from '../lib/gameDevC';
 
 interface DailyPollModalProps {
   isOpen: boolean;
@@ -73,12 +73,14 @@ export const DailyPollModal: React.FC<DailyPollModalProps> = ({ isOpen, onClose 
             setSelectedOption(null);
           }
         } else {
-          // Fallback local storage
-          const votedStr = localStorage.getItem(`anisync_daily_poll_${activePoll.id}`);
-          if (votedStr) {
-            const { optionId } = JSON.parse(votedStr);
+          // Fallback local storage: yalnızca bugün verilen oy geçerlidir.
+          const vote = readGuestPollVote(
+            localStorage.getItem(`anisync_daily_poll_${activePoll.id}`),
+            new Date().toLocaleDateString()
+          );
+          if (vote) {
             setHasVoted(true);
-            setSelectedOption(optionId);
+            setSelectedOption(vote.optionId);
           } else {
             setHasVoted(false);
             setSelectedOption(null);
@@ -232,7 +234,7 @@ export const DailyPollModal: React.FC<DailyPollModalProps> = ({ isOpen, onClose 
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
           <motion.div 
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}

@@ -6,24 +6,35 @@ import { useEffect, useRef, type RefObject } from 'react';
  * - Tab odağını dialog içinde tutma (focus trap; odak dışarıdaysa içeri çeker)
  * - Açılışta ilk odaklanabilir öğeye odaklanma
  * - Kapanışta odağı açan öğeye geri verme
- * - Body scroll kilidi (ref-count'lu; üst üste modallarda kilit erken açılmaz)
+ * - Gövde ve ana kaydırma kapsayıcısı (`main`) scroll kilidi (ref-count'lu;
+ *   üst üste modallarda kilit erken açılmaz)
  *
  * Kullanım: panel öğesine `ref` + `role="dialog" aria-modal="true"` verin,
  * `active` olarak dialogun açık olma durumunu geçirin. Hook bileşen içinde
  * (erken return'lerden önce) çağrılmalı; `active` false iken etkisizdir.
  *
- * Z-index sözleşmesi: sayfa modalları z-50, tam ekran sayfalar (KÖŞE)
- * z-[70], kritik/üst katmanlar (arama, toast) z-[100]+ kullanır.
+ * Z-index sözleşmesi: sayfa modalları z-[80] (mobil alt gezinme z-50 ve
+ * "Daha fazla" çekmecesi z-[60]/[61] dahil tüm gezinme katmanlarının üstünde),
+ * ilk ziyaret rehberi z-[90], arama/hata/toast z-[100]+ kullanır.
  */
 
 const dialogStack: object[] = [];
 let scrollLockCount = 0;
 let previousBodyOverflow = '';
+let lockedMainElements: Map<HTMLElement, string> | null = null;
 
 function acquireScrollLock(): void {
   if (scrollLockCount === 0) {
     previousBodyOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    // Layout kaydırması body yerine `main` üzerindedir; yalnız body kilidi
+    // arkadaki içeriğin kaymasına izin verir. Açılış anındaki tüm main
+    // kapsayıcılarını kilitleyip önceki değerlerini kapanışta geri yükle.
+    lockedMainElements = new Map();
+    document.querySelectorAll<HTMLElement>('main').forEach((el) => {
+      lockedMainElements!.set(el, el.style.overflow);
+      el.style.overflow = 'hidden';
+    });
   }
   scrollLockCount += 1;
 }
@@ -32,6 +43,10 @@ function releaseScrollLock(): void {
   scrollLockCount = Math.max(0, scrollLockCount - 1);
   if (scrollLockCount === 0) {
     document.body.style.overflow = previousBodyOverflow;
+    lockedMainElements?.forEach((previous, el) => {
+      el.style.overflow = previous;
+    });
+    lockedMainElements = null;
   }
 }
 

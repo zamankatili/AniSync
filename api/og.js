@@ -559,6 +559,7 @@ function mapJikanMedia(item, kind) {
     source: "jikan",
     sourceId: String(item.mal_id),
     kind,
+    externalIds: { mal: item.mal_id },
     title,
     displayTitle: title.english || title.romaji || title.native || "\u2014",
     synopsis: item.synopsis ?? void 0,

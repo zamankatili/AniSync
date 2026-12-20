@@ -79,6 +79,7 @@ function mapJikanMedia(item: JikanMedia, kind: MediaKind): UnifiedMedia {
     source: 'jikan',
     sourceId: String(item.mal_id),
     kind,
+    externalIds: { mal: item.mal_id },
     title,
     displayTitle: title.english || title.romaji || title.native || '—',
     synopsis: item.synopsis ?? undefined,

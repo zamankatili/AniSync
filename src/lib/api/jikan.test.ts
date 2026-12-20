@@ -79,6 +79,8 @@ describe('searchJikan — eşleme', () => {
     expect(item.genres).toEqual(['Action']);
     expect(item.episodes).toBe(64);
     expect(item.seasonYear).toBe(2009);
+    // MAL kimliği birleşik modelde de taşınır: seçici eşleştirmesi buna dayanır.
+    expect(item.externalIds).toEqual({ mal: 5114 });
   });
 
   it('boş sorguda ağa çıkmadan boş sonuç döner', async () => {

@@ -3,6 +3,7 @@ import {
   buildAdventureShareText,
   countLifeDecisions,
   pollResultLeader,
+  readGuestPollVote,
   streakMilestone,
   toggleGenreSelection,
 } from './gameDevC';
@@ -112,5 +113,26 @@ describe('streakMilestone (seri kilometre taşı)', () => {
     expect(streakMilestone(14).milestoneReached).toBe(true);
     expect(streakMilestone(-5).milestoneReached).toBe(false);
     expect(streakMilestone(Number.NaN).remaining).toBe(0);
+  });
+});
+
+describe('readGuestPollVote (misafir anket oyu tarih tutarlılığı)', () => {
+  const today = '20.12.2026';
+
+  it('bugün verilen geçerli oyu döner (metin veya sayısal seçenek kimliği)', () => {
+    expect(readGuestPollVote(JSON.stringify({ optionId: 'a', date: today }), today)).toEqual({ optionId: 'a' });
+    expect(readGuestPollVote(JSON.stringify({ optionId: 2, date: today }), today)).toEqual({ optionId: '2' });
+  });
+
+  it('dünkü veya tarihsiz kaydı yok sayar (aynı anket gün aşırı yeniden oylanabilir)', () => {
+    expect(readGuestPollVote(JSON.stringify({ optionId: 'a', date: '19.12.2026' }), today)).toBeNull();
+    expect(readGuestPollVote(JSON.stringify({ optionId: 'a' }), today)).toBeNull();
+    expect(readGuestPollVote(null, today)).toBeNull();
+  });
+
+  it('bozuk JSON ve eksik seçeneği çökmeden yok sayar', () => {
+    expect(readGuestPollVote('{bozuk', today)).toBeNull();
+    expect(readGuestPollVote(JSON.stringify({ date: today }), today)).toBeNull();
+    expect(readGuestPollVote(JSON.stringify({ optionId: '', date: today }), today)).toBeNull();
   });
 });

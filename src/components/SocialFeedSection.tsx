@@ -15,12 +15,13 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import { useAppStore } from '../context/AppStore';
-import { SocialFeedPost } from '../types';
+import { SocialFeedPost, Anime } from '../types';
 import { useToastStore } from '../store/useToastStore';
 import { getSafeImageUrl, formatRelativeTime } from '../lib/utils';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 import { getDefaultAvatar } from '../lib/avatar';
 import { ReportButton } from './ReportButton';
+import { searchAnimeForPicker } from '../lib/similarSearch';
 import {
   MessageSquare,
   Heart,
@@ -53,11 +54,11 @@ export const SocialFeedSection: React.FC = () => {
   
   // Quick anime search for posting
   const [searchQuery, setSearchQuery] = useState('');
-  const [searchResults, setSearchResults] = useState<any[]>([]);
+  const [searchResults, setSearchResults] = useState<Anime[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [searchError, setSearchError] = useState(false);
   const [showSearchDropdown, setShowSearchDropdown] = useState(false);
-  const searchRequestRef = useRef(0);
+  const searchAbortRef = useRef<AbortController | null>(null);
 
   // Real-time Firestore sync (ilk yükleme durumu useState(true); retry butonu loading'i açar)
   useEffect(() => {
@@ -90,12 +91,15 @@ export const SocialFeedSection: React.FC = () => {
     return () => unsubscribe();
   }, [retryNonce]);
 
-  // Search anime for posting
-  const handleAnimeSearch = async (queryText: string) => {
-    setSearchQuery(queryText);
-    const requestId = searchRequestRef.current + 1;
-    searchRequestRef.current = requestId;
-    if (!queryText.trim()) {
+  // Anime seçici araması: ortak AniList → Jikan zinciri (timeout + retry + iptal)
+  // üzerinden çalışır. Doğrudan Jikan fetch'i yanıt gelmezse sonsuza kadar
+  // "ARANIYOR..." gösterebiliyordu; debounce + AbortController eski yanıtların
+  // yenisini ezmesini de engeller.
+  useEffect(() => {
+    const query = searchQuery.trim();
+    searchAbortRef.current?.abort();
+    if (!query) {
+      searchAbortRef.current = null;
       setSearchResults([]);
       setSearchError(false);
       setIsSearching(false);
@@ -106,22 +110,31 @@ export const SocialFeedSection: React.FC = () => {
     setIsSearching(true);
     setShowSearchDropdown(true);
     setSearchError(false);
-    try {
-      const res = await fetch(`https://api.jikan.moe/v4/anime?q=${encodeURIComponent(queryText)}&limit=5&sfw=true`);
-      if (!res.ok) throw new Error(`Anime search HTTP ${res.status}`);
-      const json = await res.json();
-      // Hızlı yazımda eski sorgunun geç yanıtı yeniyi ezmesin.
-      if (requestId !== searchRequestRef.current) return;
-      setSearchResults(Array.isArray(json?.data) ? json.data : []);
-      if (!Array.isArray(json?.data)) setSearchError(true);
-    } catch (e) {
-      if (requestId !== searchRequestRef.current) return;
-      console.warn('Anime search failed:', e);
-      setSearchResults([]);
-      setSearchError(true);
-    } finally {
-      if (requestId === searchRequestRef.current) setIsSearching(false);
-    }
+    const controller = new AbortController();
+    searchAbortRef.current = controller;
+    const timer = window.setTimeout(async () => {
+      try {
+        const mapped = await searchAnimeForPicker(query, controller.signal);
+        if (controller.signal.aborted) return;
+        setSearchResults(mapped.slice(0, 6));
+      } catch (e) {
+        if (controller.signal.aborted) return;
+        console.warn('Anime search failed:', e);
+        setSearchResults([]);
+        setSearchError(true);
+      } finally {
+        if (!controller.signal.aborted) setIsSearching(false);
+      }
+    }, 300);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [searchQuery]);
+
+  const handleAnimeSearch = (queryText: string) => {
+    setSearchQuery(queryText);
   };
 
   const handleSelectAnime = (anime: any) => {
@@ -324,7 +337,7 @@ export const SocialFeedSection: React.FC = () => {
                   {searchQuery && (
                     <button
                       type="button"
-                      onClick={() => { setSearchQuery(''); setSearchResults([]); setSearchError(false); setShowSearchDropdown(false); }}
+                      onClick={() => setSearchQuery('')}
                       aria-label={t('close')}
                       className="absolute right-1 top-1/2 -translate-y-1/2 min-w-11 min-h-11 flex items-center justify-center text-neutral-400 hover:text-black"
                     >
@@ -334,7 +347,7 @@ export const SocialFeedSection: React.FC = () => {
 
                   {/* Search Dropdown */}
                   {showSearchDropdown && (isSearching || searchError || searchResults.length > 0 || searchQuery.trim().length > 0) && (
-                    <div className="absolute top-full left-0 right-0 mt-1 bg-white border-2 border-black z-50 neo-shadow max-h-56 overflow-y-auto p-1 space-y-1">
+                    <div className="absolute top-full left-0 right-0 mt-1 bg-white border-2 border-black z-[60] neo-shadow max-h-56 overflow-y-auto p-1 space-y-1">
                       {isSearching ? (
                         <p className="px-2 py-1.5 text-xs font-black uppercase text-black" role="status">{t('searching')}</p>
                       ) : searchError ? (

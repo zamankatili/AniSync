@@ -248,18 +248,8 @@ export const Layout = () => {
     }
   }, [authLoading, currentUser, location.pathname, navigate]);
 
-  // Mobil "daha fazla" menüsü açıkken asıl kayan alanı (main) kilitle.
-  // Body scroll kilidi useDialogA11y'de (ref-count'lu); burada yalnız main —
-  // ikisi de body'yi yazarsa kapanışta kilit takılı kalabilir.
-  useEffect(() => {
-    if (!isMoreNavOpen) return;
-    const mainEl = mainRef.current;
-    const previousMain = mainEl ? mainEl.style.overflow : '';
-    if (mainEl) mainEl.style.overflow = 'hidden';
-    return () => {
-      if (mainEl) mainEl.style.overflow = previousMain;
-    };
-  }, [isMoreNavOpen]);
+  // Açık modal/dialog varken body ve main scroll kilidi useDialogA11y'de
+  // (ref-count'lu) yönetilir; burada ayrıca main'e dokunulmaz.
 
   // Çekmece açıkken merkezi modal kaydına yaz (DailyPollModal self-registration deseni):
   // Ctrl+K guard'ı çekmeceyi görünür sayar.

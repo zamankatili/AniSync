@@ -28,6 +28,32 @@ export const toggleGenreSelection = (
   return { next: [...selected, genreId], blocked: null };
 };
 
+export interface GuestPollVote {
+  optionId: string;
+}
+
+/**
+ * Misafir oy kaydını okur: yalnızca bugünün tarihiyle eşleşen kayıt geçerli
+ * sayılır. Aynı anket kimliği gün değişince yeniden açıldığında dünkü oy
+ * bugün verilmiş gibi görünmesin (DailyPollModal + DailyModalManager ortak kural).
+ */
+export const readGuestPollVote = (raw: string | null, today: string): GuestPollVote | null => {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as { optionId?: unknown; date?: unknown };
+    if (parsed.date !== today) return null;
+    if (typeof parsed.optionId === 'string' && parsed.optionId) {
+      return { optionId: parsed.optionId };
+    }
+    if (typeof parsed.optionId === 'number' && Number.isFinite(parsed.optionId)) {
+      return { optionId: String(parsed.optionId) };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+};
+
 export interface PollLeaderResult {
   total: number;
   leaderId: string;

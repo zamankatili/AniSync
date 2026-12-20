@@ -209,6 +209,63 @@ describe('SimilarAnimeFinder', () => {
     expect(screen.queryByRole('option')).toBeNull();
   });
 
+  it('arama sırasında panel açık kalır ve yükleme durumu görünür', async () => {
+    let resolveSearch: (items: UnifiedMedia[]) => void = () => {};
+    mocks.searchAniList.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveSearch = (items) =>
+            resolve({ items, page: 1, hasNextPage: false, kind: 'anime', source: 'anilist' } as never);
+        }),
+    );
+    const { container } = render(<SimilarAnimeFinder />);
+    await screen.findByText('similar_empty');
+
+    submitSearch(container, 'fullmetal');
+    expect(screen.getByRole('status').textContent).toBe('searching');
+    expect(screen.getByRole('combobox').getAttribute('aria-expanded')).toBe('true');
+
+    resolveSearch([searchMedia(5114, 'Fullmetal Alchemist: Brotherhood')]);
+    expect(await screen.findByRole('option')).toBeTruthy();
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
+  it('iki karakterin altına inince eski sonuç paneli kapanır ve sonuçlar temizlenir', async () => {
+    mockSearchItems([searchMedia(5114, 'Fullmetal Alchemist: Brotherhood')]);
+    const { container } = render(<SimilarAnimeFinder />);
+    await screen.findByText('similar_empty');
+    submitSearch(container, 'fullmetal');
+    await screen.findByRole('option');
+
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'f' } });
+    expect(screen.queryByRole('option')).toBeNull();
+    expect(screen.getByRole('combobox').getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('arama sürerken panel kapatılınca gönder butonu kilitli kalmaz ve geç yanıt yok sayılır', async () => {
+    let resolveSearch: (items: UnifiedMedia[]) => void = () => {};
+    mocks.searchAniList.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveSearch = (items) =>
+            resolve({ items, page: 1, hasNextPage: false, kind: 'anime', source: 'anilist' } as never);
+        }),
+    );
+    const { container } = render(<SimilarAnimeFinder />);
+    await screen.findByText('similar_empty');
+    submitSearch(container, 'fullmetal');
+
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Escape' });
+    expect(screen.getByRole('combobox').getAttribute('aria-expanded')).toBe('false');
+    const submit = container.querySelector('button[type="submit"]') as HTMLButtonElement;
+    expect(submit.disabled).toBe(false);
+
+    resolveSearch([searchMedia(5114, 'Fullmetal Alchemist: Brotherhood')]);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(screen.queryByRole('option')).toBeNull();
+    expect(screen.getByRole('combobox').getAttribute('aria-expanded')).toBe('false');
+  });
+
   it('arama boş sonuç ve hata durumlarını ayrı gösterir', async () => {
     const { container } = render(<SimilarAnimeFinder />);
     await screen.findByText('similar_empty');
