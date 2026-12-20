@@ -145,7 +145,7 @@ export function ConfessionComposer({ onClose, onSubmit }: Props) {
                       setTopic(item);
                     }}
                     className={cn(
-                      'min-h-[44px] border-2 border-black px-2.5 text-[9px] font-black uppercase tracking-widest transition-colors',
+                      'min-h-[44px] min-w-[44px] border-2 border-black px-2.5 text-[9px] font-black uppercase tracking-widest transition-colors',
                       active ? 'bg-black text-white' : 'bg-white/40 hover:bg-white/80',
                     )}
                   >

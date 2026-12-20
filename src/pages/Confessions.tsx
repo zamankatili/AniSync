@@ -445,7 +445,7 @@ export const Confessions = () => {
                       setTopicFilter(filter);
                     }}
                     className={cn(
-                      'min-h-[44px] shrink-0 border-2 px-3 text-[9px] font-black uppercase tracking-widest transition-colors',
+                      'min-h-[44px] min-w-[44px] shrink-0 border-2 px-3 text-[9px] font-black uppercase tracking-widest transition-colors',
                       active
                         ? 'border-rose-500 bg-rose-600 text-white'
                         : 'border-white/20 text-neutral-400 hover:border-white hover:text-white',

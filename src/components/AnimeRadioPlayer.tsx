@@ -264,12 +264,13 @@ export const AnimeRadioPlayer: React.FC = () => {
             <button
               onClick={togglePlay}
               className={cn(
-                "w-8 h-8 flex items-center justify-center border font-black transition-colors shrink-0",
+                "w-11 h-11 flex items-center justify-center border font-black transition-colors shrink-0",
                 isPlaying
                   ? "bg-rose-600 text-white border-rose-500"
                   : "bg-white text-black border-white hover:bg-amber-400"
               )}
               title={isPlaying ? t('anime_radio_title_pause_pill') : t('anime_radio_title_play_pill')}
+              aria-label={isPlaying ? t('anime_radio_title_pause_pill') : t('anime_radio_title_play_pill')}
             >
               {isBuffering ? (
                 <Loader2 size={14} className="animate-spin" />
