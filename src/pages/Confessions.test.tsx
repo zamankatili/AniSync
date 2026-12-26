@@ -1,12 +1,35 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { SEED_CONFESSIONS } from '../data/confessions';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  SEED_CONFESSIONS,
+  type ConfessionComment,
+  type ConfessionNote,
+} from '../data/confessions';
+
+type NotesListener = (notes: ConfessionNote[]) => void;
+type NotesErrorListener = (error: unknown) => void;
 
 const mocks = vi.hoisted(() => ({
   addToast: vi.fn(),
   feedback: vi.fn(),
+  openModal: vi.fn(),
+  currentUser: { uid: 'alice' } as { uid: string } | null,
+  notesListener: null as NotesListener | null,
+  notesErrorListener: null as NotesErrorListener | null,
+  commentsListener: null as ((comments: ConfessionComment[]) => void) | null,
+  commentsErrorListener: null as ((error: unknown) => void) | null,
+  subscribeNotes: vi.fn(),
+  subscribeComments: vi.fn(),
+  createNote: vi.fn(),
+  getReactions: vi.fn(),
+  toggleReaction: vi.fn(),
+  addComment: vi.fn(),
+  likeComment: vi.fn(),
+  fetchLikes: vi.fn(),
+  reportNote: vi.fn(),
+  classifyError: vi.fn(() => 'unknown'),
 }));
 
 vi.mock('motion/react', async () => {
@@ -57,6 +80,11 @@ vi.mock('../hooks/useAppTranslation', () => ({
   }),
 }));
 
+vi.mock('../hooks/useAppStoreSelectors', () => ({
+  useCurrentUser: () => mocks.currentUser,
+  useAuthLoading: () => false,
+}));
+
 vi.mock('../hooks/useDialogA11y', () => ({
   useDialogA11y: vi.fn(),
 }));
@@ -69,6 +97,12 @@ vi.mock('../store/useToastStore', () => ({
   useToastStore: () => ({ addToast: mocks.addToast }),
 }));
 
+vi.mock('../store/useModalStore', () => ({
+  useModalStore: {
+    getState: () => ({ open: mocks.openModal }),
+  },
+}));
+
 vi.mock('../lib/feedback', () => ({
   feedback: mocks.feedback,
 }));
@@ -77,22 +111,94 @@ vi.mock('../lib/relativeTime', () => ({
   formatRelativeTime: () => 'now',
 }));
 
+vi.mock('../lib/confessionsApi', () => ({
+  subscribeConfessionNotes: (onNotes: NotesListener, onError: NotesErrorListener) => {
+    mocks.notesListener = onNotes;
+    mocks.notesErrorListener = onError;
+    mocks.subscribeNotes(onNotes, onError);
+    return vi.fn();
+  },
+  subscribeConfessionComments: (
+    noteId: string,
+    onComments: (comments: ConfessionComment[]) => void,
+    onError: (error: unknown) => void,
+  ) => {
+    mocks.commentsListener = onComments;
+    mocks.commentsErrorListener = onError;
+    mocks.subscribeComments(noteId, onComments, onError);
+    return vi.fn();
+  },
+  createConfessionNote: mocks.createNote,
+  getMyConfessionReactions: mocks.getReactions,
+  toggleConfessionReaction: mocks.toggleReaction,
+  addConfessionComment: mocks.addComment,
+  toggleConfessionCommentLike: mocks.likeComment,
+  fetchMyCommentLikes: mocks.fetchLikes,
+  reportConfession: mocks.reportNote,
+  classifyConfessionError: mocks.classifyError,
+  confessionErrorKey: () => 'confession_error_unknown',
+}));
+
 import { Confessions } from './Confessions';
+
+const sharedNote = (overrides: Partial<ConfessionNote> = {}): ConfessionNote => ({
+  id: 'shared-1',
+  text: 'paylasimli panodaki gercek not',
+  topic: 'secret',
+  color: 'yellow',
+  author: 'gece_yolcu_42',
+  createdAt: '2026-01-01T00:00:00.000Z',
+  hearts: 2,
+  gasps: 0,
+  same: 0,
+  comments: [],
+  commentCount: 0,
+  ...overrides,
+});
+
+const emitNotes = async (notes: ConfessionNote[]) => {
+  await act(async () => {
+    mocks.notesListener?.(notes);
+  });
+};
+
+const emitComments = async (comments: ConfessionComment[]) => {
+  await act(async () => {
+    mocks.commentsListener?.(comments);
+  });
+};
 
 describe('Confessions sayfası', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
+    mocks.currentUser = { uid: 'alice' };
+    mocks.notesListener = null;
+    mocks.notesErrorListener = null;
+    mocks.commentsListener = null;
+    mocks.commentsErrorListener = null;
+    mocks.createNote.mockResolvedValue({ noteId: 'new-1', authorAlias: 'gece_yolcu_42' });
+    mocks.getReactions.mockResolvedValue({ hearts: false, gasps: false, same: false });
+    mocks.toggleReaction.mockResolvedValue({ active: true });
+    mocks.addComment.mockResolvedValue({ commentId: 'c1', authorAlias: 'gece_yolcu_42' });
+    mocks.likeComment.mockResolvedValue({ liked: true });
+    mocks.fetchLikes.mockResolvedValue(new Set<string>());
+    mocks.reportNote.mockResolvedValue(undefined);
+    mocks.classifyError.mockReturnValue('unknown');
   });
 
   afterEach(() => {
     cleanup();
   });
 
-  it('sahte çevrimiçi sayaç göstermez; örnek notları etiketler ve noindex meta basar', () => {
+  it('yüklenirken loading gösterir; paylaşımlı koleksiyon boşsa örnek notları etiketler', async () => {
     render(<Confessions />);
 
-    expect(screen.queryByText(/confession_online_label/)).toBeNull();
+    expect(screen.getByText('confession_loading')).toBeTruthy();
+    expect(screen.queryByText('confession_demo_label')).toBeNull();
+
+    await emitNotes([]);
+
     expect(screen.getAllByText('confession_demo_label')).toHaveLength(SEED_CONFESSIONS.length);
     expect(screen.getByLabelText(`12 confession_notes_label`)).toBeTruthy();
 
@@ -101,59 +207,126 @@ describe('Confessions sayfası', () => {
     expect(meta.getAttribute('data-title')).toBe('confession_title | AniSync');
   });
 
-  it('kayıtlı localStorage notlarını şemaya göre süzer', () => {
-    const base = {
-      text: 'depodaki gecerli not',
-      topic: 'secret',
-      color: 'yellow',
-      author: 'anon',
-      createdAt: '2026-01-01T00:00:00.000Z',
-      hearts: 1,
-      gasps: 0,
-      same: 0,
-      comments: [],
-    };
-    localStorage.setItem(
-      'anisync_confession_board_v1',
-      JSON.stringify([
-        { ...base, id: 'valid' },
-        { ...base, id: 'bad-color', text: 'gecersiz renk notu', color: 'neon' },
-        { ...base, id: 'bad-topic', text: 'gecersiz tur notu', topic: 'politics' },
-        { ...base, id: 'bad-date', text: 'gecersiz tarih notu', createdAt: 'nope' },
-        null,
-      ]),
-    );
-
+  it('yükleme hatasında dürüst hata durumu ve yeniden dene gösterir', async () => {
     render(<Confessions />);
+    await act(async () => {
+      mocks.notesErrorListener?.(new Error('offline'));
+    });
 
-    expect(screen.getByText('depodaki gecerli not')).toBeTruthy();
-    expect(screen.queryByText('gecersiz renk notu')).toBeNull();
-    expect(screen.queryByText('gecersiz tur notu')).toBeNull();
-    expect(screen.queryByText('gecersiz tarih notu')).toBeNull();
-    // Kullanıcının kendi notu örnek değildir; örnek etiketi basılmaz.
+    expect(screen.getByText('confession_load_error_title')).toBeTruthy();
     expect(screen.queryByText('confession_demo_label')).toBeNull();
+
+    const before = mocks.subscribeNotes.mock.calls.length;
+    fireEvent.click(screen.getByRole('button', { name: 'confession_retry' }));
+    expect(mocks.subscribeNotes.mock.calls.length).toBeGreaterThan(before);
   });
 
-  it('Bildir ve gizle notu bu cihazda kaldırır, dürüst toast gösterir ve kalıcı yazar', async () => {
+  it('paylaşımlı notlar geldiğinde örnekler gizlenir ve gerçek not listelenir', async () => {
     render(<Confessions />);
-    const openButton = screen.getAllByRole('button', { name: /confession_open/ })[0];
-    fireEvent.click(openButton);
+    await emitNotes([sharedNote()]);
 
+    expect(screen.getByText('paylasimli panodaki gercek not')).toBeTruthy();
+    expect(screen.queryByText('confession_demo_label')).toBeNull();
+    expect(screen.getByLabelText('1 confession_notes_label')).toBeTruthy();
+  });
+
+  it('örnek not salt okunurdur; bildir-gizle yalnız cihazda gizler ve kalıcı olur', async () => {
+    render(<Confessions />);
+    await emitNotes([]);
+
+    fireEvent.click(screen.getAllByRole('button', { name: /confession_open/ })[0]);
     expect(mocks.feedback).toHaveBeenCalledWith('open');
-    const reportButton = screen.getByRole('button', { name: 'confession_report' });
-    fireEvent.click(reportButton);
+    expect(screen.getByText('confession_demo_readonly')).toBeTruthy();
+    for (const button of screen.getAllByRole('button', { name: /\(/ })) {
+      if (/confession_(heart|gasp|same)/.test(button.getAttribute('aria-label') ?? '')) {
+        expect((button as HTMLButtonElement).disabled).toBe(true);
+      }
+    }
 
-    expect(mocks.feedback).toHaveBeenCalledWith('tap');
-    expect(mocks.addToast).toHaveBeenCalledWith('confession_reported', 'info');
+    fireEvent.click(screen.getByRole('button', { name: 'confession_report' }));
+    await waitFor(() => {
+      expect(mocks.addToast).toHaveBeenCalledWith('confession_reported_sample', 'info');
+    });
+    expect(mocks.reportNote).not.toHaveBeenCalled();
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getAllByText('confession_demo_label')).toHaveLength(SEED_CONFESSIONS.length - 1);
 
     await waitFor(() => {
-      const persisted = JSON.parse(
-        localStorage.getItem('anisync_confession_board_v1') || '[]',
-      ) as Array<{ id: string }>;
-      expect(persisted).toHaveLength(SEED_CONFESSIONS.length - 1);
-      expect(persisted.some((note) => note.id === SEED_CONFESSIONS[0].id)).toBe(false);
+      const stored = JSON.parse(localStorage.getItem('anisync_confession_hidden_v1') || '[]') as string[];
+      expect(stored).toContain(SEED_CONFESSIONS[0].id);
     });
+  });
+
+  it('giriş yoksa beğeni yerine giriş modalı açar ve yazma çağırmaz', async () => {
+    mocks.currentUser = null;
+    render(<Confessions />);
+    await emitNotes([sharedNote()]);
+
+    expect(screen.getByText('confession_readonly_notice')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'confession_heart (2)' }));
+
+    expect(mocks.openModal).toHaveBeenCalledWith('auth');
+    expect(mocks.addToast).toHaveBeenCalledWith('confession_auth_required', 'info');
+    expect(mocks.toggleReaction).not.toHaveBeenCalled();
+  });
+
+  it('paylaşımlı notta gerçek bildirim çağrılır, not cihazda gizlenir ve toast dürüsttür', async () => {
+    render(<Confessions />);
+    await emitNotes([sharedNote()]);
+
+    fireEvent.click(screen.getByRole('button', { name: /confession_open/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'confession_report' }));
+
+    await waitFor(() => {
+      expect(mocks.reportNote).toHaveBeenCalledWith('shared-1', 'other');
+      expect(mocks.addToast).toHaveBeenCalledWith('confession_reported', 'info');
+    });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByText('paylasimli panodaki gercek not')).toBeNull();
+    await waitFor(() => {
+      const stored = JSON.parse(localStorage.getItem('anisync_confession_hidden_v1') || '[]') as string[];
+      expect(stored).toContain('shared-1');
+    });
+  });
+
+  it('paylaşımlı notta yorumlar alt koleksiyondan yüklenir ve yorum ekleme API’ye gider', async () => {
+    mocks.addComment.mockResolvedValue({ commentId: 'c1', authorAlias: 'gece_yolcu_42' });
+    render(<Confessions />);
+    await emitNotes([sharedNote()]);
+
+    fireEvent.click(screen.getByRole('button', { name: /confession_open/ }));
+    expect(mocks.subscribeComments).toHaveBeenCalledWith('shared-1', expect.any(Function), expect.any(Function));
+    expect(screen.getByText('confession_comments_loading')).toBeTruthy();
+
+    await emitComments([]);
+    expect(screen.getByText('confession_comment_empty')).toBeTruthy();
+
+    const textarea = screen.getByLabelText('confession_comment_placeholder');
+    fireEvent.change(textarea, { target: { value: 'ilk yorum' } });
+    fireEvent.click(screen.getByRole('button', { name: /confession_comment_send/ }));
+
+    await waitFor(() => {
+      expect(mocks.addComment).toHaveBeenCalledWith('shared-1', 'ilk yorum');
+    });
+  });
+
+  it('composer girişli kullanıcıda itirafı paylaşımlı panoya yazar', async () => {
+    render(<Confessions />);
+    await emitNotes([]);
+
+    fireEvent.click(screen.getByRole('button', { name: /confession_new/ }));
+    fireEvent.change(screen.getByLabelText('confession_placeholder'), {
+      target: { value: 'yeni bir itiraf metni' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /confession_send/ }));
+
+    await waitFor(() => {
+      expect(mocks.createNote).toHaveBeenCalledWith({
+        text: 'yeni bir itiraf metni',
+        topic: 'secret',
+        color: 'yellow',
+      });
+    });
+    expect(mocks.addToast).toHaveBeenCalledWith('confession_posted', 'success');
   });
 });

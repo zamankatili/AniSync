@@ -23,6 +23,7 @@ import {
   where,
   orderBy,
   serverTimestamp,
+  writeBatch,
 } from 'firebase/firestore';
 
 /**
@@ -1074,5 +1075,275 @@ describe('users/{uid}/customData/retention — kalıcılık senkron dokümanı',
     await assertFails(getDoc(doc(anonDb, 'users', 'alice', 'customData', 'retention')));
     await assertFails(setDoc(doc(anonDb, 'users', 'alice', 'customData', 'retention'), retentionDoc));
     await assertFails(deleteDoc(doc(anonDb, 'users', 'alice', 'customData', 'retention')));
+  });
+});
+
+describe('confessions — paylaşımlı itiraf panosu', () => {
+  const validNote = (overrides: Record<string, unknown> = {}) => ({
+    text: 'Bu paylasimli panoda bir itiraf denemesidir.',
+    topic: 'secret',
+    color: 'yellow',
+    authorAlias: 'gece_yolcu_42',
+    createdAt: serverTimestamp(),
+    hearts: 0,
+    gasps: 0,
+    same: 0,
+    commentCount: 0,
+    reportCount: 0,
+    status: 'visible',
+    ...overrides,
+  });
+
+  const noteData = (overrides: Record<string, unknown> = {}) => ({
+    ...validNote(),
+    createdAt: new Date(),
+    ...overrides,
+  });
+
+  const createNote = async (
+    db: Parameters<typeof writeBatch>[0],
+    uid: string,
+    id = 'n1',
+    overrides: Record<string, unknown> = {},
+    withPrivate = true,
+  ) => {
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'confessions', id), validNote(overrides));
+    if (withPrivate) batch.set(doc(db, 'confessions', id, 'private', 'author'), { authorUid: uid });
+    return batch.commit();
+  };
+
+  it('geçerli not + private/author batch’i kabul edilir; private belge olmadan reddedilir', async () => {
+    const aliceDb = aliceCtx().firestore();
+    await assertSucceeds(createNote(aliceDb, 'alice', 'n1'));
+    await assertFails(createNote(aliceDb, 'alice', 'n2', {}, false));
+    // Private author başkasının uid'ini taşıyamaz.
+    const bobDb = bobCtx().firestore();
+    const batch = writeBatch(bobDb);
+    batch.set(doc(bobDb, 'confessions', 'n3'), validNote());
+    batch.set(doc(bobDb, 'confessions', 'n3', 'private', 'author'), { authorUid: 'alice' });
+    await assertFails(batch.commit());
+  });
+
+  it('anonim, banlı ve bozuk alanlı not oluşturma reddedilir', async () => {
+    const anonDb = anonCtx().firestore();
+    const batch = writeBatch(anonDb);
+    batch.set(doc(anonDb, 'confessions', 'n1'), validNote());
+    batch.set(doc(anonDb, 'confessions', 'n1', 'private', 'author'), { authorUid: 'anon' });
+    await assertFails(batch.commit());
+
+    const aliceDb = aliceCtx().firestore();
+    const invalidVariants: Array<Record<string, unknown>> = [
+      { text: 'kisa' },
+      { text: 'x'.repeat(281) },
+      { topic: 'politics' },
+      { color: 'neon' },
+      { authorAlias: 'Buyuk Harf' },
+      { authorAlias: 'x' },
+      { hearts: 1 },
+      { gasps: 2 },
+      { same: 3 },
+      { commentCount: 1 },
+      { reportCount: 1 },
+      { status: 'hidden' },
+      { createdAt: new Date() },
+      { extra: true },
+    ];
+    for (let i = 0; i < invalidVariants.length; i += 1) {
+      await assertFails(
+        createNote(aliceDb, 'alice', `bad-${i}`, invalidVariants[i]),
+      );
+    }
+  });
+
+  it('okuma: görünür not herkese açık; gizli not yalnız admin; filtreli sorgu çalışır', async () => {
+    await seed('confessions/visible1', noteData({ createdAt: new Date(1000) }));
+    await seed('confessions/hidden1', noteData({ status: 'hidden', createdAt: new Date(2000) }));
+    const anonDb = anonCtx().firestore();
+    await assertSucceeds(getDoc(doc(anonDb, 'confessions', 'visible1')));
+    await assertFails(getDoc(doc(anonDb, 'confessions', 'hidden1')));
+    await assertSucceeds(
+      getDocs(
+        query(
+          collection(anonDb, 'confessions'),
+          where('status', '==', 'visible'),
+          orderBy('createdAt', 'desc'),
+          limit(10),
+        ),
+      ),
+    );
+    // Filtresiz liste kuralı kanıtlayamaz; admin tüm notları listeleyebilir.
+    await assertFails(getDocs(query(collection(anonDb, 'confessions'), limit(10))));
+    await assertSucceeds(getDocs(query(collection(bootstrapAdminCtx().firestore(), 'confessions'), limit(10))));
+    await assertSucceeds(getDoc(doc(bootstrapAdminCtx().firestore(), 'confessions', 'hidden1')));
+
+    await seed('confessions/visible1/private/author', { authorUid: 'alice' });
+    await assertFails(getDoc(doc(bobCtx().firestore(), 'confessions', 'visible1', 'private', 'author')));
+    await assertSucceeds(getDoc(doc(bootstrapAdminCtx().firestore(), 'confessions', 'visible1', 'private', 'author')));
+  });
+
+  it('tepkiler: yalnız aynı işlemdeki reaction belgesiyle ±1; forged artış reddedilir', async () => {
+    await seed('confessions/n1', noteData());
+    const bobDb = bobCtx().firestore();
+    const reactionRef = doc(bobDb, 'confessions', 'n1', 'reactions', 'bob');
+    const noteRef = doc(bobDb, 'confessions', 'n1');
+
+    // Belgesiz doğrudan artış reddedilir.
+    await assertFails(updateDoc(noteRef, { hearts: 1 }));
+    await assertFails(updateDoc(noteRef, { hearts: 5 }));
+    await assertFails(updateDoc(noteRef, { text: 'kurcalandi' }));
+
+    const addHeart = writeBatch(bobDb);
+    addHeart.set(reactionRef, { hearts: true, gasps: false, same: false });
+    addHeart.update(noteRef, { hearts: increment(1) });
+    await assertSucceeds(addHeart.commit());
+
+    // Aynı bayrak tekrar +1 yapılamaz; başka kullanıcının reaction belgesi yazılamaz.
+    const addAgain = writeBatch(bobDb);
+    addAgain.set(reactionRef, { hearts: true, gasps: true, same: false });
+    addAgain.update(noteRef, { hearts: increment(1) });
+    await assertFails(addAgain.commit());
+    await assertFails(
+      setDoc(doc(bobDb, 'confessions', 'n1', 'reactions', 'alice'), { hearts: true, gasps: false, same: false }),
+    );
+    await assertFails(getDoc(doc(bobCtx().firestore(), 'confessions', 'n1', 'reactions', 'alice')));
+    await assertSucceeds(getDoc(reactionRef));
+
+    // Toggle-off: bayrak true→false ve sayaç -1.
+    const removeHeart = writeBatch(bobDb);
+    removeHeart.update(reactionRef, { hearts: false });
+    removeHeart.update(noteRef, { hearts: increment(-1) });
+    await assertSucceeds(removeHeart.commit());
+
+    // İkinci kez -1 denemesi reddedilir.
+    const removeAgain = writeBatch(bobDb);
+    removeAgain.update(reactionRef, { hearts: false });
+    removeAgain.update(noteRef, { hearts: increment(-1) });
+    await assertFails(removeAgain.commit());
+
+    // Admin gizleyince sıradan kullanıcı sayaç/tepki yazamaz.
+    await assertSucceeds(updateDoc(doc(bootstrapAdminCtx().firestore(), 'confessions', 'n1'), { status: 'hidden' }));
+    const hiddenReact = writeBatch(bobDb);
+    hiddenReact.set(doc(bobDb, 'confessions', 'n1', 'reactions', 'bob'), { hearts: true, gasps: false, same: false });
+    hiddenReact.update(noteRef, { hearts: increment(1) });
+    await assertFails(hiddenReact.commit());
+  });
+
+  it('yorumlar: yeni yorumla commentCount +1; forged sayaç ve gizli yorum okuma reddedilir', async () => {
+    await seed('confessions/n1', noteData());
+    const bobDb = bobCtx().firestore();
+    const noteRef = doc(bobDb, 'confessions', 'n1');
+    const commentRef = doc(bobDb, 'confessions', 'n1', 'comments', 'c1');
+
+    await assertFails(updateDoc(noteRef, { commentCount: 1, lastCommentId: 'c1' }));
+    await assertFails(updateDoc(noteRef, { commentCount: 5, lastCommentId: 'c1' }));
+
+    const addComment = writeBatch(bobDb);
+    addComment.set(commentRef, {
+      text: 'Bu gercek bir yorum.',
+      authorAlias: 'gece_yolcu_42',
+      createdAt: serverTimestamp(),
+      likes: 0,
+      status: 'visible',
+    });
+    addComment.update(noteRef, { commentCount: increment(1), lastCommentId: 'c1' });
+    await assertSucceeds(addComment.commit());
+
+    // Anonim yorum yazamaz; bozuk alanlı yorum reddedilir.
+    const anonDb = anonCtx().firestore();
+    const anonComment = writeBatch(anonDb);
+    anonComment.set(doc(anonDb, 'confessions', 'n1', 'comments', 'c2'), {
+      text: 'anonim yorum', authorAlias: 'gece_yolcu_42', createdAt: serverTimestamp(), likes: 0, status: 'visible',
+    });
+    anonComment.update(doc(anonDb, 'confessions', 'n1'), { commentCount: increment(1), lastCommentId: 'c2' });
+    await assertFails(anonComment.commit());
+
+    const badComment = writeBatch(bobDb);
+    badComment.set(doc(bobDb, 'confessions', 'n1', 'comments', 'c3'), {
+      text: 'x'.repeat(241), authorAlias: 'gece_yolcu_42', createdAt: serverTimestamp(), likes: 0, status: 'visible',
+    });
+    badComment.update(noteRef, { commentCount: increment(1), lastCommentId: 'c3' });
+    await assertFails(badComment.commit());
+
+    // Görünür yorumu anonim okur; gizli yorum tek başına okunamaz, filtreli sorgu dışında kalır.
+    await seed('confessions/n1/comments/c2', {
+      text: 'gizli yorum', authorAlias: 'gece_yolcu_42', createdAt: new Date(), likes: 0, status: 'hidden',
+    });
+    await assertSucceeds(getDoc(doc(anonDb, 'confessions', 'n1', 'comments', 'c1')));
+    await assertFails(getDoc(doc(anonDb, 'confessions', 'n1', 'comments', 'c2')));
+    await assertSucceeds(
+      getDocs(query(collection(anonDb, 'confessions', 'n1', 'comments'), where('status', '==', 'visible'), orderBy('createdAt', 'asc'), limit(50))),
+    );
+
+    // Yorum metni/sayacı doğrudan değiştirilemez; admin gizleyebilir.
+    await assertFails(updateDoc(commentRef, { text: 'degisti' }));
+    await assertFails(updateDoc(commentRef, { likes: 5 }));
+    await assertSucceeds(deleteDoc(doc(bootstrapAdminCtx().firestore(), 'confessions', 'n1', 'comments', 'c2')));
+  });
+
+  it('yorum beğenisi: like belgesiyle ±1; forged beğeni ve başkasının belgesi reddedilir', async () => {
+    await seed('confessions/n1', noteData());
+    await seed('confessions/n1/comments/c1', {
+      text: 'begenilecek yorum', authorAlias: 'gece_yolcu_42', createdAt: new Date(), likes: 0, status: 'visible',
+    });
+    const bobDb = bobCtx().firestore();
+    const likeRef = doc(bobDb, 'confessions', 'n1', 'comments', 'c1', 'likes', 'bob');
+    const commentRef = doc(bobDb, 'confessions', 'n1', 'comments', 'c1');
+
+    await assertFails(updateDoc(commentRef, { likes: 1 }));
+    const like = writeBatch(bobDb);
+    like.set(likeRef, { likerUid: 'bob', createdAt: serverTimestamp() });
+    like.update(commentRef, { likes: increment(1) });
+    await assertSucceeds(like.commit());
+    await assertFails(setDoc(doc(bobDb, 'confessions', 'n1', 'comments', 'c1', 'likes', 'alice'), { likerUid: 'bob', createdAt: serverTimestamp() }));
+    await assertFails(getDoc(doc(bobCtx().firestore(), 'confessions', 'n1', 'comments', 'c1', 'likes', 'alice')));
+    await assertSucceeds(getDoc(likeRef));
+
+    const unlike = writeBatch(bobDb);
+    unlike.delete(likeRef);
+    unlike.update(commentRef, { likes: increment(-1) });
+    await assertSucceeds(unlike.commit());
+  });
+
+  it('bildirim: rapor belgesi + reportCount +1; tekrar/forged artış reddedilir; admin yönetir', async () => {
+    await seed('confessions/n1', noteData());
+    const bobDb = bobCtx().firestore();
+    const noteRef = doc(bobDb, 'confessions', 'n1');
+    const reportRef = doc(bobDb, 'confessions', 'n1', 'reports', 'bob');
+    const report = { noteId: 'n1', reporterUid: 'bob', reason: 'spam', status: 'open', createdAt: serverTimestamp() };
+
+    await assertFails(updateDoc(noteRef, { reportCount: 1 }));
+    const send = writeBatch(bobDb);
+    send.set(reportRef, report);
+    send.update(noteRef, { reportCount: increment(1) });
+    await assertSucceeds(send.commit());
+
+    // Aynı kullanıcı ikinci kez raporlayamaz; başkası bob'ın raporunu okuyamaz.
+    const duplicate = writeBatch(bobDb);
+    duplicate.set(reportRef, { ...report, createdAt: serverTimestamp() });
+    duplicate.update(noteRef, { reportCount: increment(1) });
+    await assertFails(duplicate.commit());
+    await assertFails(getDoc(doc(aliceCtx().firestore(), 'confessions', 'n1', 'reports', 'bob')));
+    await assertSucceeds(getDoc(reportRef));
+
+    // İkinci kullanıcı kendi raporuyla +1 daha ekleyebilir.
+    const aliceDb = aliceCtx().firestore();
+    const second = writeBatch(aliceDb);
+    second.set(doc(aliceDb, 'confessions', 'n1', 'reports', 'alice'), {
+      noteId: 'n1', reporterUid: 'alice', reason: 'harassment', status: 'open', createdAt: serverTimestamp(),
+    });
+    second.update(doc(aliceDb, 'confessions', 'n1'), { reportCount: increment(1) });
+    await assertSucceeds(second.commit());
+
+    // Admin: yoksay (reportCount=0), gizle, kaldır, geri al.
+    const adminDb = bootstrapAdminCtx().firestore();
+    await assertSucceeds(updateDoc(doc(adminDb, 'confessions', 'n1'), { reportCount: 0 }));
+    await assertSucceeds(updateDoc(doc(adminDb, 'confessions', 'n1'), { status: 'hidden' }));
+    await assertFails(getDoc(doc(anonCtx().firestore(), 'confessions', 'n1')));
+    await assertSucceeds(updateDoc(doc(adminDb, 'confessions', 'n1'), { status: 'removed' }));
+    await assertSucceeds(updateDoc(doc(adminDb, 'confessions', 'n1'), { status: 'visible' }));
+    await assertSucceeds(getDoc(doc(anonCtx().firestore(), 'confessions', 'n1')));
+    await assertFails(deleteDoc(doc(bobCtx().firestore(), 'confessions', 'n1')));
+    await assertSucceeds(deleteDoc(doc(adminDb, 'confessions', 'n1')));
   });
 });

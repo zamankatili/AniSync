@@ -9,11 +9,17 @@ import { db } from '../../firebase';
 import { SEED_POLLS, generateMorePolls, dedupePollsByQuestion } from '../../data/polls';
 import { cn } from '../../lib/utils';
 import { isBootstrapAdminEmail } from '../../lib/adminConfig';
-import { Shield, Users, Flag, Settings, RefreshCw, Check, Inbox } from 'lucide-react';
+import { Shield, Users, Flag, Settings, RefreshCw, Check, Inbox, Ghost } from 'lucide-react';
 import { useDialogA11y } from '../../hooks/useDialogA11y';
 import { useModalStore } from '../../store/useModalStore';
+import {
+  fetchConfessionModerationQueue,
+  moderateConfessionNote,
+  type ConfessionModerationAction,
+} from '../../lib/confessionsApi';
+import type { ConfessionModerationRow, ConfessionStatus } from '../../data/confessions';
 
-type Tab = 'flags' | 'users' | 'reports' | 'data';
+type Tab = 'flags' | 'users' | 'reports' | 'confessions' | 'data';
 
 interface FirestoreUserDoc extends Record<string, unknown> {
   id: string;
@@ -53,6 +59,7 @@ export const AdminPage: React.FC = () => {
   const [busy, setBusy] = useState(false);
   const [users, setUsers] = useState<FirestoreUserDoc[]>([]);
   const [reports, setReports] = useState<ReportRow[]>([]);
+  const [confessionQueue, setConfessionQueue] = useState<ConfessionModerationRow[]>([]);
   const [dataRequests, setDataRequests] = useState<DataRequestRow[]>([]);
   const [seedingPolls, setSeedingPolls] = useState(false);
   const [pendingConfirm, setPendingConfirm] = useState<{ run: () => Promise<void> } | null>(null);
@@ -198,6 +205,48 @@ export const AdminPage: React.FC = () => {
     }
   };
 
+  const loadConfessionQueue = async () => {
+    setLoading(true);
+    try {
+      setConfessionQueue(await fetchConfessionModerationQueue());
+    } catch (err) {
+      console.warn('Confession queue load failed:', err);
+      addToast(t('admin_confessions_load_failed'), 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const runConfessionModeration = async (
+    row: ConfessionModerationRow,
+    action: ConfessionModerationAction,
+  ) => {
+    setBusy(true);
+    try {
+      await moderateConfessionNote(row.id, action);
+      await auditOrWarn(`confession_${action}`, `confessions/${row.id}`, {
+        reportCount: row.reportCount,
+        topic: row.topic,
+      });
+      const nextStatus: ConfessionStatus | null =
+        action === 'hide' ? 'hidden' : action === 'remove' ? 'removed' : action === 'restore' ? 'visible' : null;
+      setConfessionQueue((prev) => {
+        if (action === 'dismiss') return prev.filter((item) => item.id !== row.id);
+        return prev.map((item) =>
+          item.id === row.id
+            ? { ...item, status: nextStatus ?? item.status }
+            : item,
+        );
+      });
+      addToast(t('admin_confession_action_done'), 'success');
+    } catch (err) {
+      console.warn('Confession moderation failed:', err);
+      addToast(t('admin_action_failed'), 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const markDataRequestDone = async (row: DataRequestRow) => {
     try {
       await updateDoc(doc(db, 'dataRequests', row.id), { status: 'done' });
@@ -258,6 +307,7 @@ export const AdminPage: React.FC = () => {
   useEffect(() => {
     if (tab === 'users') loadUsers();
     if (tab === 'reports') loadReports();
+    if (tab === 'confessions') loadConfessionQueue();
     if (tab === 'data') loadDataRequests();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab]);
@@ -332,7 +382,7 @@ export const AdminPage: React.FC = () => {
   const ALLOWED_REPORT_TARGETS = new Set([
     'socialFeed', 'globalChat', 'animeComments', 'forumPosts', 'recentActivities',
     'sharedLives', 'customLists', 'animeReviews', 'chatRooms', 'roomRequests',
-    'watchPartyRooms', 'polls',
+    'watchPartyRooms', 'polls', 'confessions', 'confessionReactions',
   ]);
 
   const deleteTarget = async (row: ReportRow) => {
@@ -375,6 +425,7 @@ export const AdminPage: React.FC = () => {
           { id: 'flags', icon: Settings, label: t('admin_tab_flags', 'Ayarlar') },
           { id: 'users', icon: Users, label: t('admin_tab_users', 'Kullanıcılar') },
           { id: 'reports', icon: Flag, label: t('admin_tab_reports', 'Şikayetler') },
+          { id: 'confessions', icon: Ghost, label: t('admin_tab_confessions') },
           { id: 'data', icon: Inbox, label: t('admin_tab_data', 'Veri Talepleri') },
         ] as const).map((tabItem) => {
           const Icon = tabItem.icon;
@@ -579,6 +630,62 @@ export const AdminPage: React.FC = () => {
               </div>
             ))}
             {reports.length === 0 && !loading && <p className="text-xs text-neutral-600 font-bold uppercase text-center py-6">{t('admin_no_reports', 'Şikayet yok')}</p>}
+          </div>
+        </section>
+      )}
+
+      {tab === 'confessions' && (
+        <section className="bg-neutral-900 border-2 border-white/20 p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-black uppercase text-white">{t('admin_section_confessions')}</h2>
+            <button onClick={loadConfessionQueue} className="p-2 text-neutral-400 hover:text-white" title={t('refresh')}><RefreshCw size={16} /></button>
+          </div>
+          <p className="text-[10px] text-neutral-500 uppercase font-bold">{t('admin_confessions_hint')}</p>
+          {loading && <p className="text-xs text-neutral-500 font-bold uppercase">{t('loading')}</p>}
+          <div className="space-y-2">
+            {confessionQueue.map((row) => (
+              <div key={row.id} className="border-2 border-white/10 p-3 flex flex-col sm:flex-row sm:items-center gap-3">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[10px] font-black uppercase px-2 py-0.5 border border-rose-500 text-rose-400">
+                      {row.reportCount} {t('admin_confession_reports_label')}
+                    </span>
+                    <span className={cn(
+                      'text-[10px] font-black uppercase px-2 py-0.5 border',
+                      row.status === 'visible' ? 'border-emerald-500 text-emerald-400' : 'border-amber-400 text-amber-400',
+                    )}>
+                      {t(`admin_confession_status_${row.status}`)}
+                    </span>
+                    <span className="text-[10px] font-black uppercase text-neutral-500">{row.topic}</span>
+                  </div>
+                  <p className="text-xs text-white font-bold mt-1 break-words">{row.text}</p>
+                  <div className="text-[10px] text-neutral-500 font-mono break-all mt-0.5">
+                    @{row.authorAlias} · id: {row.id} · {createdAtMs(row.createdAt) ? new Date(row.createdAt).toLocaleString(currentLang) : row.createdAt}
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2 shrink-0">
+                  {row.status !== 'hidden' && (
+                    <button onClick={() => askConfirm(() => runConfessionModeration(row, 'hide'))} disabled={busy} className="px-3 py-2 bg-amber-700 hover:bg-amber-600 text-white font-black uppercase text-[10px] border border-white/30 cursor-pointer disabled:opacity-50">
+                      {t('admin_confession_hide')}
+                    </button>
+                  )}
+                  {row.status !== 'removed' && (
+                    <button onClick={() => askConfirm(() => runConfessionModeration(row, 'remove'))} disabled={busy} className="px-3 py-2 bg-rose-700 hover:bg-rose-600 text-white font-black uppercase text-[10px] border border-white/30 cursor-pointer disabled:opacity-50">
+                      {t('admin_confession_remove')}
+                    </button>
+                  )}
+                  {row.status !== 'visible' && (
+                    <button onClick={() => runConfessionModeration(row, 'restore')} disabled={busy} className="px-3 py-2 bg-emerald-700 hover:bg-emerald-600 text-white font-black uppercase text-[10px] border border-white/30 cursor-pointer disabled:opacity-50">
+                      {t('admin_confession_restore')}
+                    </button>
+                  )}
+                  <button onClick={() => runConfessionModeration(row, 'dismiss')} disabled={busy} className="px-3 py-2 bg-black hover:bg-neutral-800 text-neutral-300 font-black uppercase text-[10px] border border-white/30 cursor-pointer disabled:opacity-50">
+                    {t('admin_confession_dismiss')}
+                  </button>
+                </div>
+              </div>
+            ))}
+            {confessionQueue.length === 0 && !loading && <p className="text-xs text-neutral-600 font-bold uppercase text-center py-6">{t('admin_confessions_empty')}</p>}
           </div>
         </section>
       )}

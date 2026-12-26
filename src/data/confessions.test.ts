@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   SEED_CONFESSIONS,
+  confessionCommentFromFirestore,
+  confessionModerationRowFromFirestore,
+  confessionNoteFromFirestore,
+  generateConfessionAlias,
+  getConfessionCommentCount,
   parseConfessionNotes,
   type ConfessionNote,
 } from './confessions';
@@ -84,5 +89,83 @@ describe('parseConfessionNotes', () => {
     expect(parseConfessionNotes(null)).toEqual([]);
     expect(parseConfessionNotes({})).toEqual([]);
     expect(parseConfessionNotes('[]')).toEqual([]);
+  });
+});
+
+describe('Firestore itiraf dönüştürücüleri', () => {
+  const firestoreNote = (overrides: Record<string, unknown> = {}) => ({
+    text: 'paylasimli panodan gecerli not',
+    topic: 'secret',
+    color: 'yellow',
+    authorAlias: 'gece_yolcu_42',
+    createdAt: new Date('2026-01-01T00:00:00.000Z'),
+    hearts: 2,
+    gasps: 1,
+    same: 0,
+    commentCount: 3,
+    reportCount: 0,
+    status: 'visible',
+    ...overrides,
+  });
+
+  it('görünür notu UI modeline çevirir; gizli/bozuk belgeyi reddeder', () => {
+    const note = confessionNoteFromFirestore('n1', firestoreNote());
+    expect(note).toMatchObject({
+      id: 'n1',
+      author: 'gece_yolcu_42',
+      createdAt: '2026-01-01T00:00:00.000Z',
+      hearts: 2,
+      gasps: 1,
+      commentCount: 3,
+      comments: [],
+    });
+    // Firestore Timestamp benzeri { toDate } ve { seconds } değerleri de kabul edilir.
+    expect(
+      confessionNoteFromFirestore('n2', firestoreNote({ createdAt: { seconds: 1767225600 } }))?.createdAt,
+    ).toBe('2026-01-01T00:00:00.000Z');
+    expect(confessionNoteFromFirestore('n3', firestoreNote({ status: 'hidden' }))).toBeNull();
+    expect(confessionNoteFromFirestore('n4', firestoreNote({ topic: 'politics' }))).toBeNull();
+    expect(confessionNoteFromFirestore('n5', firestoreNote({ text: 'kisa' }))).toBeNull();
+    expect(confessionNoteFromFirestore('n6', firestoreNote({ authorAlias: '' }))).toBeNull();
+    expect(confessionNoteFromFirestore('n7', firestoreNote({ createdAt: 'nope' }))).toBeNull();
+    // Yazar uid'i gibi bilinmeyen alanlar istemci modeline sızmaz.
+    const leaked = confessionNoteFromFirestore('n8', firestoreNote({ authorUid: 'alice' })) as unknown as Record<string, unknown>;
+    expect(leaked.authorUid).toBeUndefined();
+  });
+
+  it('yorumu çevirir; gizli, boş veya uzun yorumu reddeder', () => {
+    const comment = confessionCommentFromFirestore('c1', {
+      text: 'gercek yorum',
+      authorAlias: 'gece_yolcu_42',
+      createdAt: new Date('2026-01-01T00:05:00.000Z'),
+      likes: 4,
+      status: 'visible',
+    });
+    expect(comment).toEqual({
+      id: 'c1',
+      author: 'gece_yolcu_42',
+      text: 'gercek yorum',
+      createdAt: '2026-01-01T00:05:00.000Z',
+      likes: 4,
+    });
+    expect(confessionCommentFromFirestore('c2', { text: 'x', authorAlias: 'a_b_12', createdAt: new Date(), likes: 0, status: 'hidden' })).toBeNull();
+    expect(confessionCommentFromFirestore('c3', { text: '   ', authorAlias: 'a_b_12', createdAt: new Date(), likes: 0, status: 'visible' })).toBeNull();
+    expect(confessionCommentFromFirestore('c4', { text: 'x'.repeat(241), authorAlias: 'a_b_12', createdAt: new Date(), likes: 0, status: 'visible' })).toBeNull();
+  });
+
+  it('moderasyon satırı durum fark etmeksizin rapor sayacını taşır', () => {
+    const row = confessionModerationRowFromFirestore('n1', firestoreNote({ status: 'hidden', reportCount: 4 }));
+    expect(row).toMatchObject({ id: 'n1', status: 'hidden', reportCount: 4, authorAlias: 'gece_yolcu_42' });
+    expect(confessionModerationRowFromFirestore('n2', firestoreNote({ status: 'deleted' }))).toBeNull();
+  });
+
+  it('takma ad güvenli karakterlerden oluşur ve sayaç yardımcısı commentCount’u kullanır', () => {
+    const alias = generateConfessionAlias(() => 0.5);
+    expect(alias).toMatch(/^[a-z]+_[a-z]+_\d{2}$/);
+    expect(confessionNoteFromFirestore('n1', firestoreNote())).not.toBeNull();
+    expect(getConfessionCommentCount(validNote({ comments: [] }))).toBe(0);
+    expect(
+      getConfessionCommentCount(validNote({ comments: [], commentCount: 7 })),
+    ).toBe(7);
   });
 });

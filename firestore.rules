@@ -41,6 +41,104 @@ service cloud.firestore {
     function canWrite() {
       return isSignedIn() && !isBanned();
     }
+
+    // ─── İtiraf Panosu (paylaşımlı, anonim) ───────────────────
+    // Yazar uid'i herkese açık not belgesinde TUTULMAZ; yalnız
+    // `confessions/{noteId}/private/author` alt belgesinde saklanır.
+    function isValidConfessionAlias(value) {
+      return value is string
+        && value.size() >= 3
+        && value.size() <= 32
+        && value.matches('^[a-z0-9_]+$');
+    }
+    function isValidConfessionCreate(data, noteId) {
+      return data.keys().hasOnly([
+          'text', 'topic', 'color', 'authorAlias', 'createdAt',
+          'hearts', 'gasps', 'same', 'commentCount', 'reportCount', 'status'
+        ])
+        && data.text is string && data.text.size() >= 5 && data.text.size() <= 280
+        && data.topic in ['gossip', 'love', 'funny', 'secret', 'rant']
+        && data.color in ['yellow', 'pink', 'mint', 'sky', 'peach', 'lilac']
+        && isValidConfessionAlias(data.authorAlias)
+        && data.createdAt == request.time
+        && data.hearts == 0 && data.gasps == 0 && data.same == 0
+        && data.commentCount == 0 && data.reportCount == 0
+        && data.status == 'visible'
+        && existsAfter(/databases/$(database)/documents/confessions/$(noteId)/private/author)
+        && getAfter(/databases/$(database)/documents/confessions/$(noteId)/private/author).data.keys().hasOnly(['authorUid'])
+        && getAfter(/databases/$(database)/documents/confessions/$(noteId)/private/author).data.authorUid == request.auth.uid;
+    }
+    // Tepki belgesi (kullanıcı başına tek doküman, üç bağımsız bayrak):
+    // not sayacı ancak aynı işlemde ilgili bayrak false→true (+1) veya
+    // true→false (-1) değiştiyse güncellenebilir.
+    function isConfessionReactionToggle(noteId, key, newValue, oldValue) {
+      let path = /databases/$(database)/documents/confessions/$(noteId)/reactions/$(request.auth.uid);
+      return existsAfter(path)
+        && ((newValue == oldValue + 1
+              && (!exists(path) || get(path).data.get(key, false) == false)
+              && getAfter(path).data.get(key, false) == true)
+            || (newValue == oldValue - 1
+              && exists(path)
+              && get(path).data.get(key, false) == true
+              && getAfter(path).data.get(key, false) == false));
+    }
+    function isConfessionReactionNoteUpdate(noteId, data, old) {
+      return (affectedKeys().hasOnly(['hearts'])
+            && isConfessionReactionToggle(noteId, 'hearts', data.hearts, old.hearts))
+        || (affectedKeys().hasOnly(['gasps'])
+            && isConfessionReactionToggle(noteId, 'gasps', data.gasps, old.gasps))
+        || (affectedKeys().hasOnly(['same'])
+            && isConfessionReactionToggle(noteId, 'same', data.same, old.same));
+    }
+    // Yeni yorum aynı batch/transaction içinde oluşturulduysa not.commentCount +1.
+    function isNewVisibleCommentAfter(noteId, commentId) {
+      let path = /databases/$(database)/documents/confessions/$(noteId)/comments/$(commentId);
+      return !exists(path)
+        && existsAfter(path)
+        && getAfter(path).data.status == 'visible'
+        && getAfter(path).data.createdAt == request.time;
+    }
+    function isConfessionCommentCountUpdate(noteId, data, old) {
+      return affectedKeys().hasOnly(['commentCount', 'lastCommentId'])
+        && data.keys().hasAll(['commentCount', 'lastCommentId'])
+        && data.commentCount is int
+        && data.commentCount == old.commentCount + 1
+        && data.lastCommentId is string
+        && data.lastCommentId.size() >= 1
+        && data.lastCommentId.size() <= 128
+        && isNewVisibleCommentAfter(noteId, data.lastCommentId);
+    }
+    // Bildirim sayacı ancak aynı işlemde kullanıcının yeni rapor belgesi
+    // oluşturulduysa +1 artar (tekrar bildirim aynı uid belgesine takılır).
+    function isConfessionReportCountUpdate(noteId, data, old) {
+      let path = /databases/$(database)/documents/confessions/$(noteId)/reports/$(request.auth.uid);
+      return affectedKeys().hasOnly(['reportCount'])
+        && data.reportCount is int
+        && data.reportCount == old.reportCount + 1
+        && !exists(path)
+        && existsAfter(path)
+        && getAfter(path).data.reporterUid == request.auth.uid;
+    }
+    function isValidConfessionComment(data) {
+      return data.keys().hasOnly(['text', 'authorAlias', 'createdAt', 'likes', 'status'])
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 240
+        && isValidConfessionAlias(data.authorAlias)
+        && data.createdAt == request.time
+        && data.likes == 0
+        && data.status == 'visible';
+    }
+    // Yorum beğenisi: beğeni belgesi oluşturulup silinirken yorum.likes ±1.
+    function isCommentLikeToggle(noteId, commentId, newValue, oldValue) {
+      let path = /databases/$(database)/documents/confessions/$(noteId)/comments/$(commentId)/likes/$(request.auth.uid);
+      return (newValue == oldValue + 1
+            && !exists(path)
+            && existsAfter(path)
+            && getAfter(path).data.likerUid == request.auth.uid)
+        || (newValue == oldValue - 1
+            && exists(path)
+            && !existsAfter(path));
+    }
+
     // Rapor: kendi adına, geçerli sebep, sınırlı not/etiket — spoofing ve şişirme engeli.
     // Hedef yol bilinen koleksiyonlardan biriyle başlamalı (keyfi yol şişirme engeli).
     function isValidReport(data) {
@@ -711,6 +809,92 @@ service cloud.firestore {
             && request.resource.data.candles is int
             && request.resource.data.candles == resource.data.candles + 1);
       allow delete: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+    }
+
+    // ─── İtiraf Panosu (paylaşımlı pano) ───────────────────────
+    // Okuma: yalnız `status == 'visible'` notlar (sorgu da bu filtreyle
+    // sınırlanır) veya admin. Yazma: girişli ve banlı olmayan kullanıcı;
+    // yazar uid'i private/author alt belgesinde kalır. Sayaçlar yalnız
+    // aynı işlemdeki ilgili yan belgeyle birlikte ±1 değişebilir.
+    match /confessions/{noteId} {
+      allow read: if resource.data.status == 'visible' || isAdmin();
+      allow create: if canWrite() && isValidConfessionCreate(request.resource.data, noteId);
+      allow update: if isAdmin()
+        || (canWrite() && resource.data.status == 'visible'
+            && isConfessionReactionNoteUpdate(noteId, request.resource.data, resource.data))
+        || (canWrite() && resource.data.status == 'visible'
+            && isConfessionCommentCountUpdate(noteId, request.resource.data, resource.data))
+        || (canWrite() && resource.data.status == 'visible'
+            && isConfessionReportCountUpdate(noteId, request.resource.data, resource.data));
+      allow delete: if isAdmin();
+
+      // Yazar kimliği: istemci yalnız kendi uid'iyle oluşturur; okuma admin.
+      match /private/{docId} {
+        allow read: if isAdmin();
+        allow create: if canWrite()
+          && docId == 'author'
+          && request.resource.data.keys().hasOnly(['authorUid'])
+          && request.resource.data.authorUid == request.auth.uid;
+        allow update, delete: if isAdmin();
+      }
+
+      // Kullanıcı başına tepki belgesi; yalnız sahibi/admin okur.
+      match /reactions/{uid} {
+        allow read: if isAdmin() || (isSignedIn() && request.auth.uid == uid);
+        allow create, update: if canWrite()
+          && request.auth.uid == uid
+          && get(/databases/$(database)/documents/confessions/$(noteId)).data.status == 'visible'
+          && request.resource.data.keys().hasAll(['hearts', 'gasps', 'same'])
+          && request.resource.data.keys().hasOnly(['hearts', 'gasps', 'same'])
+          && request.resource.data.hearts is bool
+          && request.resource.data.gasps is bool
+          && request.resource.data.same is bool;
+      }
+
+      match /comments/{commentId} {
+        allow read: if isAdmin()
+          || (resource.data.status == 'visible'
+              && get(/databases/$(database)/documents/confessions/$(noteId)).data.status == 'visible');
+        allow create: if canWrite()
+          && get(/databases/$(database)/documents/confessions/$(noteId)).data.status == 'visible'
+          && isValidConfessionComment(request.resource.data);
+        allow update: if isAdmin()
+          || (canWrite()
+              && resource.data.status == 'visible'
+              && get(/databases/$(database)/documents/confessions/$(noteId)).data.status == 'visible'
+              && affectedKeys().hasOnly(['likes'])
+              && request.resource.data.likes is int
+              && isCommentLikeToggle(noteId, commentId, request.resource.data.likes, resource.data.likes));
+        allow delete: if isAdmin();
+
+        // Yorum beğenisi: kullanıcı başına tek belge, yalnız sahibi/admin okur.
+        match /likes/{uid} {
+          allow read: if isAdmin() || (isSignedIn() && request.auth.uid == uid);
+          allow create: if canWrite()
+            && request.auth.uid == uid
+            && get(/databases/$(database)/documents/confessions/$(noteId)).data.status == 'visible'
+            && get(/databases/$(database)/documents/confessions/$(noteId)/comments/$(commentId)).data.status == 'visible'
+            && request.resource.data.keys().hasOnly(['likerUid', 'createdAt'])
+            && request.resource.data.likerUid == request.auth.uid
+            && request.resource.data.createdAt == request.time;
+          allow delete: if isAdmin() || (isSignedIn() && request.auth.uid == uid);
+        }
+      }
+
+      // Bildirim: kullanıcı başına tek belge (uid); admin kuyruğu not.reportCount kullanır.
+      match /reports/{uid} {
+        allow read: if isAdmin() || (isSignedIn() && request.auth.uid == uid);
+        allow create: if canWrite()
+          && request.auth.uid == uid
+          && get(/databases/$(database)/documents/confessions/$(noteId)).data.status == 'visible'
+          && request.resource.data.keys().hasOnly(['noteId', 'reporterUid', 'reason', 'status', 'createdAt'])
+          && request.resource.data.noteId == noteId
+          && request.resource.data.reporterUid == request.auth.uid
+          && request.resource.data.reason in ['spam', 'harassment', 'hate', 'other']
+          && request.resource.data.status == 'open'
+          && request.resource.data.createdAt == request.time;
+        allow update, delete: if isAdmin();
+      }
     }
 
     // ─── Haberler: yalnız admin yayınlar ───────────────────────

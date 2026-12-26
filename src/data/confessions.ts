@@ -8,6 +8,8 @@
 
 export type ConfessionTopic = 'gossip' | 'love' | 'funny' | 'secret' | 'rant';
 export type ConfessionColor = 'yellow' | 'pink' | 'mint' | 'sky' | 'peach' | 'lilac';
+export type ConfessionReaction = 'hearts' | 'gasps' | 'same';
+export type ConfessionReactionState = Record<ConfessionReaction, boolean>;
 
 export interface ConfessionComment {
   id: string;
@@ -28,12 +30,208 @@ export interface ConfessionNote {
   gasps: number;
   same: number;
   comments: ConfessionComment[];
+  /**
+   * Paylaşımlı panoda yorumlar ayrı alt koleksiyondan gelir; kart üzerindeki
+   * sayı bu alandan okunur. Eski/örnek kayıtlarda yoksa `comments.length`.
+   */
+  commentCount?: number;
   hot?: boolean;
   /** Örnek/demo içerik — gerçek kullanıcı kaydı değil. */
   seed?: boolean;
 }
 
 export const CONFESSION_TOPICS: ConfessionTopic[] = ['gossip', 'love', 'funny', 'secret', 'rant'];
+
+export const CONFESSION_TEXT_MIN = 5;
+export const CONFESSION_TEXT_MAX = 280;
+export const CONFESSION_COMMENT_MAX = 240;
+
+export const getConfessionCommentCount = (note: ConfessionNote): number =>
+  typeof note.commentCount === 'number' ? note.commentCount : note.comments.length;
+
+const isRecordValue = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null;
+
+const toIsoTimestamp = (value: unknown): string | null => {
+  if (isIsoDate(value)) return value;
+  if (value instanceof Date && !Number.isNaN(value.getTime())) return value.toISOString();
+  if (!isRecordValue(value)) return null;
+  const maybeTimestamp = value as { toDate?: () => unknown; seconds?: unknown };
+  if (typeof maybeTimestamp.toDate === 'function') {
+    try {
+      const date = maybeTimestamp.toDate();
+      if (date instanceof Date && !Number.isNaN(date.getTime())) return date.toISOString();
+    } catch {
+      return null;
+    }
+  }
+  if (typeof maybeTimestamp.seconds === 'number' && Number.isFinite(maybeTimestamp.seconds)) {
+    return new Date(maybeTimestamp.seconds * 1000).toISOString();
+  }
+  return null;
+};
+
+/**
+ * Firestore `confessions/{id}` belgesini güvenli UI modeline çevirir.
+ * Yalnız `status == 'visible'` kayıtlar kabul edilir; bilinmeyen topic/color
+ * veya eksik alanlar sessizce elenir (bozuk belge palet erişimini kıramaz).
+ */
+export const confessionNoteFromFirestore = (
+  id: string,
+  data: unknown,
+): ConfessionNote | null => {
+  if (!isRecordValue(data) || !isNonEmptyString(id)) return null;
+  if (data.status !== 'visible') return null;
+  if (
+    typeof data.text !== 'string' ||
+    data.text.length < CONFESSION_TEXT_MIN ||
+    data.text.length > CONFESSION_TEXT_MAX
+  ) {
+    return null;
+  }
+  if (
+    typeof data.topic !== 'string' ||
+    !(CONFESSION_TOPICS as readonly string[]).includes(data.topic)
+  ) {
+    return null;
+  }
+  if (
+    typeof data.color !== 'string' ||
+    !(CONFESSION_COLORS as readonly string[]).includes(data.color)
+  ) {
+    return null;
+  }
+  const authorAlias = isNonEmptyString(data.authorAlias) ? data.authorAlias : null;
+  const createdAt = toIsoTimestamp(data.createdAt);
+  if (!authorAlias || !createdAt) return null;
+
+  const hearts = toCount(data.hearts);
+  const gasps = toCount(data.gasps);
+  const same = toCount(data.same);
+  const note: ConfessionNote = {
+    id,
+    text: data.text,
+    topic: data.topic as ConfessionTopic,
+    color: data.color as ConfessionColor,
+    author: authorAlias,
+    createdAt,
+    hearts,
+    gasps,
+    same,
+    commentCount: toCount(data.commentCount),
+    comments: [],
+  };
+  if (hearts + gasps + same >= 30) note.hot = true;
+  return note;
+};
+
+/**
+ * Firestore `confessions/{noteId}/comments/{id}` belgesini UI modeline çevirir.
+ * Gizlenmiş/kaldırılmış yorumlar istemciye hiç dönmez.
+ */
+export const confessionCommentFromFirestore = (
+  id: string,
+  data: unknown,
+): ConfessionComment | null => {
+  if (!isRecordValue(data) || !isNonEmptyString(id)) return null;
+  if (data.status !== 'visible') return null;
+  if (
+    typeof data.text !== 'string' ||
+    data.text.trim().length === 0 ||
+    data.text.length > CONFESSION_COMMENT_MAX
+  ) {
+    return null;
+  }
+  const authorAlias = isNonEmptyString(data.authorAlias) ? data.authorAlias : null;
+  const createdAt = toIsoTimestamp(data.createdAt);
+  if (!authorAlias || !createdAt) return null;
+  return {
+    id,
+    author: authorAlias,
+    text: data.text,
+    createdAt,
+    likes: toCount(data.likes),
+  };
+};
+
+export type ConfessionStatus = 'visible' | 'hidden' | 'removed';
+
+export interface ConfessionModerationRow {
+  id: string;
+  text: string;
+  topic: ConfessionTopic;
+  color: ConfessionColor;
+  authorAlias: string;
+  createdAt: string;
+  hearts: number;
+  gasps: number;
+  same: number;
+  commentCount: number;
+  reportCount: number;
+  status: ConfessionStatus;
+}
+
+/** Admin moderasyon kuyruğu için durum fark etmeksizin not belgesini doğrular. */
+export const confessionModerationRowFromFirestore = (
+  id: string,
+  data: unknown,
+): ConfessionModerationRow | null => {
+  if (!isRecordValue(data) || !isNonEmptyString(id)) return null;
+  if (data.status !== 'visible' && data.status !== 'hidden' && data.status !== 'removed') {
+    return null;
+  }
+  if (typeof data.text !== 'string' || data.text.trim().length === 0) return null;
+  if (
+    typeof data.topic !== 'string' ||
+    !(CONFESSION_TOPICS as readonly string[]).includes(data.topic) ||
+    typeof data.color !== 'string' ||
+    !(CONFESSION_COLORS as readonly string[]).includes(data.color)
+  ) {
+    return null;
+  }
+  const authorAlias = isNonEmptyString(data.authorAlias) ? data.authorAlias : null;
+  const createdAt = toIsoTimestamp(data.createdAt);
+  if (!authorAlias || !createdAt) return null;
+  return {
+    id,
+    text: data.text,
+    topic: data.topic as ConfessionTopic,
+    color: data.color as ConfessionColor,
+    authorAlias,
+    createdAt,
+    hearts: toCount(data.hearts),
+    gasps: toCount(data.gasps),
+    same: toCount(data.same),
+    commentCount: toCount(data.commentCount),
+    reportCount: toCount(data.reportCount),
+    status: data.status,
+  };
+};
+
+const ALIAS_ADJECTIVES = [
+  'gece', 'sessiz', 'mavi', 'kirmizi', 'kayip', 'gizli', 'hizli', 'yorgun',
+  'merakli', 'uzak', 'karanlik', 'parlak', 'sakin', 'sert', 'tatli', 'vahsi',
+] as const;
+
+const ALIAS_NOUNS = [
+  'yolcu', 'kedi', 'baykus', 'korsan', 'hayalet', 'muhabir', 'izleyici', 'avci',
+  'bekci', 'yazar', 'okur', 'fener', 'golge', 'yildiz', 'kapi', 'defter',
+] as const;
+
+/**
+ * Panoda görünen anonim takma ad. E-posta/uid içermez; sunucu tarafında
+ * yazar kimliği yalnızca `private/author` alt belgesinde tutulur.
+ */
+export const generateConfessionAlias = (random: () => number = Math.random): string => {
+  const pick = <T,>(list: readonly T[]): T => {
+    const raw = Math.floor(random() * list.length);
+    const index = Number.isFinite(raw) ? Math.max(0, Math.min(list.length - 1, raw)) : 0;
+    return list[index];
+  };
+  const numberRaw = Math.floor(random() * 90) + 10;
+  const number = Number.isFinite(numberRaw) ? Math.max(10, Math.min(99, numberRaw)) : 10;
+  return `${pick(ALIAS_ADJECTIVES)}_${pick(ALIAS_NOUNS)}_${number}`;
+};
 
 export const CONFESSION_TOPIC_KEY: Record<ConfessionTopic, string> = {
   gossip: 'confession_filter_gossip',
@@ -133,6 +331,9 @@ export const parseConfessionNotes = (value: unknown): ConfessionNote[] => {
       same: toCount(item.same),
       comments,
     };
+    if (typeof item.commentCount === 'number' && Number.isFinite(item.commentCount)) {
+      note.commentCount = toCount(item.commentCount);
+    }
     if (item.hot === true) note.hot = true;
     if (item.seed === true) note.seed = true;
     notes.push(note);

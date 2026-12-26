@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { AnimatePresence } from 'motion/react';
 import {
   FileText,
+  Loader2,
+  LogIn,
   MessageCircle,
   Move,
   Plus,
@@ -12,55 +14,59 @@ import {
   X,
 } from 'lucide-react';
 import { PageMeta } from '../components/PageMeta';
-import { ConfessionComposer, type ConfessionDraft } from '../components/confessions/ConfessionComposer';
-import { ConfessionNoteCard, type NoteLayout } from '../components/confessions/ConfessionNoteCard';
 import {
-  ConfessionThreadPanel,
-  type ConfessionReaction,
-} from '../components/confessions/ConfessionThreadPanel';
+  CONFESSION_DRAFT_STORAGE_KEY,
+  ConfessionComposer,
+  type ConfessionDraft,
+} from '../components/confessions/ConfessionComposer';
+import { ConfessionNoteCard, type NoteLayout } from '../components/confessions/ConfessionNoteCard';
+import { ConfessionThreadPanel } from '../components/confessions/ConfessionThreadPanel';
 import { useAppTranslation } from '../hooks/useAppTranslation';
+import { useAuthLoading, useCurrentUser } from '../hooks/useAppStoreSelectors';
 import { useMediaQuery } from '../lib/useMediaQuery';
 import { cn } from '../lib/utils';
 import { formatRelativeTime } from '../lib/relativeTime';
 import { feedback } from '../lib/feedback';
 import { useToastStore } from '../store/useToastStore';
+import { useModalStore } from '../store/useModalStore';
+import {
+  addConfessionComment,
+  classifyConfessionError,
+  confessionErrorKey,
+  createConfessionNote,
+  fetchMyCommentLikes,
+  getMyConfessionReactions,
+  reportConfession,
+  subscribeConfessionComments,
+  subscribeConfessionNotes,
+  toggleConfessionCommentLike,
+  toggleConfessionReaction,
+} from '../lib/confessionsApi';
 import {
   CONFESSION_TOPICS,
   CONFESSION_TOPIC_KEY,
   SEED_CONFESSIONS,
-  parseConfessionNotes,
+  getConfessionCommentCount,
   type ConfessionComment,
   type ConfessionNote,
+  type ConfessionReaction,
+  type ConfessionReactionState,
   type ConfessionTopic,
 } from '../data/confessions';
 
-const STORAGE_NOTES_KEY = 'anisync_confession_board_v1';
 const STORAGE_OFFSETS_KEY = 'anisync_confession_offsets_v1';
+const STORAGE_HIDDEN_KEY = 'anisync_confession_hidden_v1';
 const ZERO_OFFSET = { x: 0, y: 0 };
+const NO_REACTIONS: ConfessionReactionState = { hearts: false, gasps: false, same: false };
 
 type Offsets = Record<string, { x: number; y: number }>;
 type TopicFilter = ConfessionTopic | 'all';
+type LoadStatus = 'loading' | 'ready' | 'error';
+type CommentsStatus = 'idle' | 'loading' | 'ready' | 'error';
 
 const hash01 = (value: number): number => {
   const x = Math.sin(value * 127.1 + 311.7) * 43758.5453123;
   return x - Math.floor(x);
-};
-
-const loadNotes = (): ConfessionNote[] => {
-  if (typeof window === 'undefined') return SEED_CONFESSIONS;
-  try {
-    const raw = window.localStorage.getItem(STORAGE_NOTES_KEY);
-    if (!raw) return SEED_CONFESSIONS;
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return SEED_CONFESSIONS;
-    const valid = parseConfessionNotes(parsed);
-    // Boş dizi kullanıcının tüm notları bilinçli olarak kaldırdığı anlamına gelir;
-    // dolu ama tamamen bozuk kayıt ise örnek panoya geri düşer.
-    if (parsed.length > 0 && valid.length === 0) return SEED_CONFESSIONS;
-    return valid;
-  } catch {
-    return SEED_CONFESSIONS;
-  }
 };
 
 const loadOffsets = (): Offsets => {
@@ -84,6 +90,20 @@ const loadOffsets = (): Offsets => {
   }
 };
 
+/** Yalnız bu cihazda gizlenen (bildirilen/örnek) not kimlikleri. */
+const loadHiddenIds = (): string[] => {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(STORAGE_HIDDEN_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((item): item is string => typeof item === 'string' && item.length > 0);
+  } catch {
+    return [];
+  }
+};
+
 const CORK_STYLE: CSSProperties = {
   backgroundColor: '#1b120c',
   backgroundImage:
@@ -99,26 +119,58 @@ const filterKey = (filter: TopicFilter): string =>
 export const Confessions = () => {
   const { t, currentLang } = useAppTranslation();
   const { addToast } = useToastStore();
+  const currentUser = useCurrentUser();
+  const authLoading = useAuthLoading();
   const isDesktop = useMediaQuery('(min-width: 1280px)');
   const isTablet = useMediaQuery('(min-width: 768px)');
   const boardRef = useRef<HTMLDivElement>(null);
+  const hashHandledRef = useRef(false);
 
-  const [notes, setNotes] = useState<ConfessionNote[]>(loadNotes);
+  // Paylaşımlı pano (Firestore) durumu.
+  const [liveNotes, setLiveNotes] = useState<ConfessionNote[]>([]);
+  const [loadStatus, setLoadStatus] = useState<LoadStatus>('loading');
+  const [loadErrorKey, setLoadErrorKey] = useState<string | null>(null);
+  const [notesRetryTick, setNotesRetryTick] = useState(0);
+
   const [offsets, setOffsets] = useState<Offsets>(loadOffsets);
+  const [hiddenIds, setHiddenIds] = useState<string[]>(loadHiddenIds);
   const [query, setQuery] = useState('');
   const [topicFilter, setTopicFilter] = useState<TopicFilter>('all');
   const [seedVersion, setSeedVersion] = useState(1);
   const [composerOpen, setComposerOpen] = useState(false);
-  const [activeNoteId, setActiveNoteId] = useState<string | null>(() => {
-    const id = typeof window === 'undefined' ? '' : window.location.hash.replace(/^#/, '');
-    return id && notes.some((note) => note.id === id) ? id : null;
-  });
+  const [submitting, setSubmitting] = useState(false);
+  const [submitErrorKey, setSubmitErrorKey] = useState<string | null>(null);
+  const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
+
+  // Açık notun yorum/tepki durumu.
+  const [threadComments, setThreadComments] = useState<ConfessionComment[]>([]);
+  const [commentsStatus, setCommentsStatus] = useState<CommentsStatus>('idle');
+  const [commentsErrorKey, setCommentsErrorKey] = useState<string | null>(null);
+  const [commentsRetryTick, setCommentsRetryTick] = useState(0);
+  const [reactions, setReactions] = useState<ConfessionReactionState>(NO_REACTIONS);
+  const [reactionCache, setReactionCache] = useState<Record<string, ConfessionReactionState>>({});
+  const [likedCommentIds, setLikedCommentIds] = useState<Set<string>>(new Set());
+  const [reacting, setReacting] = useState<ConfessionReaction | null>(null);
+  const [likingCommentId, setLikingCommentId] = useState<string | null>(null);
+  const [commenting, setCommenting] = useState(false);
+  const [reporting, setReporting] = useState(false);
 
   const columns = isDesktop ? 4 : isTablet ? 3 : 2;
   const rowHeight = isDesktop ? 320 : isTablet ? 315 : 300;
 
+  // Örnek notlar yalnız paylaşımlı koleksiyon gerçekten boşken gösterilir.
+  const sourceNotes = useMemo<ConfessionNote[]>(() => {
+    if (loadStatus !== 'ready') return liveNotes;
+    return liveNotes.length === 0 ? SEED_CONFESSIONS : liveNotes;
+  }, [liveNotes, loadStatus]);
+
+  const notes = useMemo(
+    () => sourceNotes.filter((note) => !hiddenIds.includes(note.id)),
+    [sourceNotes, hiddenIds],
+  );
+
   const totalComments = useMemo(
-    () => notes.reduce((sum, note) => sum + note.comments.length, 0),
+    () => notes.reduce((sum, note) => sum + getConfessionCommentCount(note), 0),
     [notes],
   );
 
@@ -154,17 +206,35 @@ export const Confessions = () => {
 
   const boardHeight = Math.max(560, Math.ceil(filteredNotes.length / columns) * rowHeight + 120);
   const activeNote = notes.find((note) => note.id === activeNoteId) ?? null;
+  const activeIsSample = activeNote?.seed === true;
 
+  const toastError = (error: unknown) => {
+    addToast(t(confessionErrorKey(error)), 'error');
+  };
+
+  // Paylaşımlı pano aboneliği (görünür notlar, en yeni 100).
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      try {
-        window.localStorage.setItem(STORAGE_NOTES_KEY, JSON.stringify(notes));
-      } catch {
-        // Depolama kapalı/limitli olabilir; pano oturum içinde çalışmaya devam eder.
-      }
-    }, 200);
-    return () => window.clearTimeout(timer);
-  }, [notes]);
+    setLoadStatus('loading');
+    setLoadErrorKey(null);
+    let active = true;
+    const unsubscribe = subscribeConfessionNotes(
+      (next) => {
+        if (!active) return;
+        setLiveNotes(next);
+        setLoadStatus('ready');
+        setLoadErrorKey(null);
+      },
+      (error) => {
+        if (!active) return;
+        setLoadErrorKey(confessionErrorKey(error));
+        setLoadStatus('error');
+      },
+    );
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [notesRetryTick]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -177,12 +247,134 @@ export const Confessions = () => {
     return () => window.clearTimeout(timer);
   }, [offsets]);
 
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        window.localStorage.setItem(STORAGE_HIDDEN_KEY, JSON.stringify(hiddenIds));
+      } catch {
+        // Depolama kapalı/limitli olabilir.
+      }
+    }, 200);
+    return () => window.clearTimeout(timer);
+  }, [hiddenIds]);
+
+  // Paylaşılan bağlantıdaki #notId, notlar yüklendikten sonra açılır.
+  useEffect(() => {
+    if (hashHandledRef.current || loadStatus !== 'ready') return;
+    const id = decodeURIComponent(window.location.hash.replace(/^#/, ''));
+    hashHandledRef.current = true;
+    if (!id) return;
+    const candidates = liveNotes.length === 0 ? SEED_CONFESSIONS : liveNotes;
+    if (candidates.some((note) => note.id === id) && !hiddenIds.includes(id)) {
+      setActiveNoteId(id);
+    }
+  }, [loadStatus, liveNotes, hiddenIds]);
+
+  // Açık notun yorumları (yalnız paylaşımlı notlar; örnekler salt okunur).
+  useEffect(() => {
+    if (!activeNoteId || activeIsSample) {
+      setThreadComments([]);
+      setCommentsStatus('idle');
+      setCommentsErrorKey(null);
+      return;
+    }
+    let cancelled = false;
+    setThreadComments([]);
+    setCommentsStatus('loading');
+    setCommentsErrorKey(null);
+    const unsubscribe = subscribeConfessionComments(
+      activeNoteId,
+      (next) => {
+        if (cancelled) return;
+        setThreadComments(next);
+        setCommentsStatus('ready');
+        setCommentsErrorKey(null);
+      },
+      (error) => {
+        if (cancelled) return;
+        setCommentsErrorKey(confessionErrorKey(error));
+        setCommentsStatus('error');
+      },
+    );
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
+  }, [activeNoteId, activeIsSample, commentsRetryTick]);
+
+  // Açık nottaki kendi tepkilerim.
+  useEffect(() => {
+    if (!activeNoteId || activeIsSample) {
+      setReactions(NO_REACTIONS);
+      return;
+    }
+    let cancelled = false;
+    setReactions(reactionCache[activeNoteId] ?? NO_REACTIONS);
+    getMyConfessionReactions(activeNoteId)
+      .then((next) => {
+        if (cancelled) return;
+        setReactions(next);
+        setReactionCache((prev) => ({ ...prev, [activeNoteId]: next }));
+      })
+      .catch(() => {
+        // Tepki durumu okunamazsa varsayılan false kalır; yazma denemesi
+        // sunucudaki gerçek duruma göre çalışır.
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeNoteId, activeIsSample]);
+
+  // Yorum beğenilerim (küçük listelerde tek tek okunur).
+  useEffect(() => {
+    if (!activeNoteId || activeIsSample || threadComments.length === 0) {
+      setLikedCommentIds(new Set());
+      return;
+    }
+    let cancelled = false;
+    fetchMyCommentLikes(
+      activeNoteId,
+      threadComments.map((comment) => comment.id),
+    )
+      .then((ids) => {
+        if (!cancelled) setLikedCommentIds(ids);
+      })
+      .catch(() => {
+        // Beğeni durumu okunamazsa boş kalır; ilk tıklama sunucudaki gerçek
+        // durumuyla uzlaşır.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeNoteId, activeIsSample, threadComments]);
+
+  /**
+   * Yazma işlemleri için oturum şartı. Giriş yoksa açık panel/composer kapanır
+   * ve mevcut giriş modalı açılır; kullanıcıya dürüstçe söylenir.
+   */
+  const requireAuth = (): boolean => {
+    if (currentUser) return true;
+    setComposerOpen(false);
+    setActiveNoteId(null);
+    useModalStore.getState().open('auth');
+    addToast(t('confession_auth_required'), 'info');
+    return false;
+  };
+
+  const openSignIn = () => {
+    feedback('tap');
+    useModalStore.getState().open('auth');
+  };
+
   const openComposer = () => {
     feedback('open');
+    setSubmitErrorKey(null);
     setComposerOpen(true);
   };
 
   const closeComposer = () => {
+    if (submitting) return;
     feedback('close');
     setComposerOpen(false);
   };
@@ -197,77 +389,178 @@ export const Confessions = () => {
     setActiveNoteId(null);
   };
 
-  const handleComposerSubmit = (draft: ConfessionDraft) => {
-    const note: ConfessionNote = {
-      id: `conf-${Date.now()}`,
-      text: draft.text,
-      topic: draft.topic,
-      color: draft.color,
-      author: t('confession_you'),
-      createdAt: new Date().toISOString(),
-      hearts: 0,
-      gasps: 0,
-      same: 0,
-      comments: [],
-      hot: false,
-    };
-    setNotes((previous) => [note, ...previous]);
-    setTopicFilter('all');
-    setQuery('');
-    setComposerOpen(false);
-    feedback('success');
-    addToast(t('confession_posted'), 'success');
-    window.requestAnimationFrame(() => {
-      boardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
+  const handleComposerSubmit = async (draft: ConfessionDraft): Promise<boolean> => {
+    if (!currentUser) {
+      setComposerOpen(false);
+      useModalStore.getState().open('auth');
+      addToast(t('confession_auth_required'), 'info');
+      return false;
+    }
+    setSubmitting(true);
+    setSubmitErrorKey(null);
+    try {
+      await createConfessionNote(draft);
+      try {
+        window.localStorage.removeItem(CONFESSION_DRAFT_STORAGE_KEY);
+      } catch {
+        // Depolama kapalıysa taslak zaten kalıcı değil.
+      }
+      setTopicFilter('all');
+      setQuery('');
+      setComposerOpen(false);
+      feedback('success');
+      addToast(t('confession_posted'), 'success');
+      window.requestAnimationFrame(() => {
+        boardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      return true;
+    } catch (error) {
+      setSubmitErrorKey(confessionErrorKey(error));
+      toastError(error);
+      return false;
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  const handleHeart = (noteId: string) => {
-    feedback('tap');
-    setNotes((previous) =>
-      previous.map((note) => (note.id === noteId ? { ...note, hearts: note.hearts + 1 } : note)),
-    );
-  };
-
-  const handleReaction = (noteId: string, reaction: ConfessionReaction) => {
-    feedback('tap');
-    setNotes((previous) =>
-      previous.map((note) =>
-        note.id === noteId ? { ...note, [reaction]: note[reaction] + 1 } : note,
-      ),
-    );
-  };
-
-  const handleAddComment = (noteId: string, text: string) => {
-    feedback('confirm');
-    const comment: ConfessionComment = {
-      id: `comment-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      author: t('confession_you'),
-      text,
-      createdAt: new Date().toISOString(),
-      likes: 0,
-    };
-    setNotes((previous) =>
-      previous.map((note) =>
-        note.id === noteId ? { ...note, comments: [...note.comments, comment] } : note,
-      ),
-    );
-  };
-
-  const handleLikeComment = (noteId: string, commentId: string) => {
-    feedback('tap');
-    setNotes((previous) =>
+  const applyOptimisticReaction = (
+    noteId: string,
+    reaction: ConfessionReaction,
+    delta: number,
+  ) => {
+    setLiveNotes((previous) =>
       previous.map((note) =>
         note.id === noteId
-          ? {
-              ...note,
-              comments: note.comments.map((comment) =>
-                comment.id === commentId ? { ...comment, likes: comment.likes + 1 } : comment,
-              ),
-            }
+          ? { ...note, [reaction]: Math.max(0, note[reaction] + delta) }
           : note,
       ),
     );
+  };
+
+  const runReactionToggle = async (
+    noteId: string,
+    reaction: ConfessionReaction,
+    currentlyActive: boolean,
+  ) => {
+    const delta = currentlyActive ? -1 : 1;
+    applyOptimisticReaction(noteId, reaction, delta);
+    setReactionCache((prev) => {
+      const current = prev[noteId] ?? NO_REACTIONS;
+      return { ...prev, [noteId]: { ...current, [reaction]: delta > 0 } };
+    });
+    setReacting(reaction);
+    try {
+      const result = await toggleConfessionReaction(noteId, reaction);
+      setReactions((prev) => ({ ...prev, [reaction]: result.active }));
+      setReactionCache((prev) => {
+        const current = prev[noteId] ?? NO_REACTIONS;
+        return { ...prev, [noteId]: { ...current, [reaction]: result.active } };
+      });
+    } catch (error) {
+      applyOptimisticReaction(noteId, reaction, -delta);
+      setReactions((prev) => ({ ...prev, [reaction]: currentlyActive }));
+      setReactionCache((prev) => {
+        const current = prev[noteId] ?? NO_REACTIONS;
+        return { ...prev, [noteId]: { ...current, [reaction]: currentlyActive } };
+      });
+      toastError(error);
+    } finally {
+      setReacting(null);
+    }
+  };
+
+  const handleReaction = (noteId: string, reaction: ConfessionReaction) => {
+    const note = liveNotes.find((item) => item.id === noteId);
+    if (!note || note.seed) return;
+    if (!requireAuth()) return;
+    if (reacting) return;
+    feedback('tap');
+    void runReactionToggle(noteId, reaction, reactions[reaction]);
+  };
+
+  const handleCardHeart = async (noteId: string) => {
+    const note = liveNotes.find((item) => item.id === noteId);
+    if (!note || note.seed) return;
+    if (reacting) return;
+    if (!requireAuth()) return;
+    feedback('tap');
+    const cached = reactionCache[noteId];
+    if (cached) {
+      void runReactionToggle(noteId, 'hearts', cached.hearts);
+      return;
+    }
+    try {
+      const state = await getMyConfessionReactions(noteId);
+      setReactionCache((prev) => ({ ...prev, [noteId]: state }));
+      void runReactionToggle(noteId, 'hearts', state.hearts);
+    } catch (error) {
+      toastError(error);
+    }
+  };
+
+  const handleAddComment = async (noteId: string, text: string): Promise<boolean> => {
+    if (activeIsSample) return false;
+    if (!requireAuth()) return false;
+    feedback('confirm');
+    setCommenting(true);
+    try {
+      await addConfessionComment(noteId, text);
+      return true;
+    } catch (error) {
+      toastError(error);
+      return false;
+    } finally {
+      setCommenting(false);
+    }
+  };
+
+  const handleLikeComment = async (noteId: string, commentId: string) => {
+    if (!requireAuth()) return;
+    if (likingCommentId) return;
+    feedback('tap');
+    const wasLiked = likedCommentIds.has(commentId);
+    const nextLiked = !wasLiked;
+    const delta = nextLiked ? 1 : -1;
+    setLikedCommentIds((prev) => {
+      const next = new Set(prev);
+      if (nextLiked) next.add(commentId);
+      else next.delete(commentId);
+      return next;
+    });
+    setThreadComments((prev) =>
+      prev.map((comment) =>
+        comment.id === commentId
+          ? { ...comment, likes: Math.max(0, comment.likes + delta) }
+          : comment,
+      ),
+    );
+    setLikingCommentId(commentId);
+    try {
+      const result = await toggleConfessionCommentLike(noteId, commentId);
+      setLikedCommentIds((prev) => {
+        const next = new Set(prev);
+        if (result.liked) next.add(commentId);
+        else next.delete(commentId);
+        return next;
+      });
+    } catch (error) {
+      setLikedCommentIds((prev) => {
+        const next = new Set(prev);
+        if (wasLiked) next.add(commentId);
+        else next.delete(commentId);
+        return next;
+      });
+      setThreadComments((prev) =>
+        prev.map((comment) =>
+          comment.id === commentId
+            ? { ...comment, likes: Math.max(0, comment.likes - delta) }
+            : comment,
+        ),
+      );
+      toastError(error);
+    } finally {
+      setLikingCommentId(null);
+    }
   };
 
   const handleMove = (noteId: string, x: number, y: number) => {
@@ -291,12 +584,38 @@ export const Confessions = () => {
       .catch(() => addToast(t('confession_share_failed'), 'error'));
   };
 
-  const handleReport = (noteId: string) => {
+  const handleReport = async (note: ConfessionNote) => {
+    if (reporting) return;
     feedback('tap');
-    setNotes((previous) => previous.filter((note) => note.id !== noteId));
-    setActiveNoteId(null);
-    addToast(t('confession_reported'), 'info');
+    if (!note.seed && !requireAuth()) return;
+    setReporting(true);
+    try {
+      if (!note.seed) {
+        try {
+          await reportConfession(note.id, 'other');
+        } catch (error) {
+          // Aynı kullanıcı ikinci kez bildirdiyse yine cihazda gizlenir.
+          if (classifyConfessionError(error) !== 'conflict') {
+            toastError(error);
+            return;
+          }
+        }
+      }
+      setHiddenIds((previous) =>
+        previous.includes(note.id) ? previous : [note.id, ...previous],
+      );
+      setActiveNoteId(null);
+      addToast(
+        t(note.seed ? 'confession_reported_sample' : 'confession_reported'),
+        'info',
+      );
+    } finally {
+      setReporting(false);
+    }
   };
+
+  const showBoardLoading = loadStatus === 'loading' && liveNotes.length === 0;
+  const showBoardError = loadStatus === 'error' && liveNotes.length === 0;
 
   return (
     <div className="min-h-full bg-black text-white">
@@ -368,6 +687,22 @@ export const Confessions = () => {
             </button>
           </div>
         </header>
+
+        {!authLoading && !currentUser && (
+          <div className="mt-4 flex flex-col gap-2 border-2 border-white/20 bg-neutral-950 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-[11px] font-bold leading-snug text-neutral-300">
+              {t('confession_readonly_notice')}
+            </p>
+            <button
+              type="button"
+              onClick={openSignIn}
+              className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 border-2 border-white bg-white px-3 font-mono text-[9px] font-black uppercase tracking-widest text-black transition-transform hover:-translate-y-0.5"
+            >
+              <LogIn size={13} strokeWidth={3} aria-hidden="true" />
+              {t('confession_sign_in')}
+            </button>
+          </div>
+        )}
 
         <div className="mt-4 border-2 border-white/20 bg-black/70 p-3">
           <div className="flex flex-col gap-3">
@@ -486,7 +821,45 @@ export const Confessions = () => {
             />
           ))}
 
-          {filteredNotes.length === 0 ? (
+          {showBoardLoading ? (
+            <div
+              role="status"
+              className="absolute inset-0 flex items-center justify-center p-5"
+            >
+              <div className="flex items-center gap-3 border-4 border-black bg-[#fde68a] px-5 py-4 font-mono text-[10px] font-black uppercase tracking-widest text-black shadow-[8px_8px_0_rgba(0,0,0,0.5)]">
+                <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+                {t('confession_loading')}
+              </div>
+            </div>
+          ) : showBoardError ? (
+            <div className="absolute inset-0 flex items-center justify-center p-5">
+              <div
+                role="alert"
+                className="w-full max-w-md -rotate-1 border-4 border-black bg-rose-200 p-5 text-black shadow-[8px_8px_0_rgba(0,0,0,0.5)] sm:p-7"
+              >
+                <p className="font-mono text-[9px] font-black uppercase tracking-[0.25em] opacity-55">
+                  {t('confession_badge')}
+                </p>
+                <h2 className="mt-2 text-2xl font-black uppercase leading-none tracking-tighter">
+                  {t('confession_load_error_title')}
+                </h2>
+                <p className="mt-2 text-[12px] font-bold leading-snug opacity-70">
+                  {t(loadErrorKey ?? 'confession_error_unknown')}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    feedback('tap');
+                    setNotesRetryTick((value) => value + 1);
+                  }}
+                  className="mt-4 inline-flex min-h-[44px] items-center gap-2 border-2 border-black bg-black px-4 font-mono text-[9px] font-black uppercase tracking-widest text-white transition-transform hover:-translate-y-0.5"
+                >
+                  <RotateCcw size={14} strokeWidth={3} aria-hidden="true" />
+                  {t('confession_retry')}
+                </button>
+              </div>
+            </div>
+          ) : filteredNotes.length === 0 ? (
             <div className="absolute inset-0 flex items-center justify-center p-5">
               <div className="w-full max-w-md rotate-1 border-4 border-black bg-[#fde68a] p-5 text-black shadow-[8px_8px_0_rgba(0,0,0,0.5)] sm:p-7">
                 <p className="font-mono text-[9px] font-black uppercase tracking-[0.25em] opacity-55">
@@ -525,8 +898,11 @@ export const Confessions = () => {
                   demoLabel={t('confession_demo_label')}
                   openLabel={t('confession_open')}
                   heartLabel={t('confession_heart')}
+                  heartDisabled={note.seed === true || reacting !== null}
                   onOpen={openNote}
-                  onHeart={handleHeart}
+                  onHeart={(noteId) => {
+                    void handleCardHeart(noteId);
+                  }}
                   onMove={handleMove}
                 />
               );
@@ -546,6 +922,8 @@ export const Confessions = () => {
             key="confession-composer"
             onClose={closeComposer}
             onSubmit={handleComposerSubmit}
+            submitting={submitting}
+            submitError={submitErrorKey ? t(submitErrorKey) : null}
           />
         )}
       </AnimatePresence>
@@ -555,11 +933,25 @@ export const Confessions = () => {
           <ConfessionThreadPanel
             key={activeNote.id}
             note={activeNote}
+            comments={activeIsSample ? undefined : threadComments}
+            reactions={reactions}
+            likedCommentIds={likedCommentIds}
+            commentsLoading={commentsStatus === 'loading'}
+            commentsError={commentsStatus === 'error' ? t(commentsErrorKey ?? 'confession_error_unknown') : null}
+            onRetryComments={() => setCommentsRetryTick((value) => value + 1)}
+            reacting={reacting}
+            likingCommentId={likingCommentId}
+            commenting={commenting}
+            reporting={reporting}
             onClose={closeThread}
             onReact={handleReaction}
-            onLikeComment={handleLikeComment}
+            onLikeComment={(noteId, commentId) => {
+              void handleLikeComment(noteId, commentId);
+            }}
             onAddComment={handleAddComment}
-            onReport={() => handleReport(activeNote.id)}
+            onReport={() => {
+              void handleReport(activeNote);
+            }}
             onShare={handleShare}
           />
         )}

@@ -1,7 +1,7 @@
 import { useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import { Ghost, Heart, MessageCircle } from 'lucide-react';
 import { cn } from '../../lib/utils';
-import { CONFESSION_PALETTES, type ConfessionNote } from '../../data/confessions';
+import { CONFESSION_PALETTES, getConfessionCommentCount, type ConfessionNote } from '../../data/confessions';
 
 export interface NoteLayout {
   left: string;
@@ -22,6 +22,7 @@ interface Props {
   demoLabel: string;
   openLabel: string;
   heartLabel: string;
+  heartDisabled?: boolean;
   onOpen: (id: string) => void;
   onHeart: (id: string) => void;
   onMove: (id: string, x: number, y: number) => void;
@@ -46,6 +47,7 @@ export function ConfessionNoteCard({
   demoLabel,
   openLabel,
   heartLabel,
+  heartDisabled = false,
   onOpen,
   onHeart,
   onMove,
@@ -210,19 +212,20 @@ export function ConfessionNoteCard({
           <span className="flex shrink-0 items-center gap-2.5 font-mono text-[9px] font-black">
             <span
               className="flex items-center gap-1 opacity-70"
-              title={`${note.comments.length}`}
+              title={`${getConfessionCommentCount(note)}`}
             >
               <MessageCircle size={12} strokeWidth={2.75} aria-hidden="true" />
-              <span aria-hidden="true">{note.comments.length}</span>
+              <span aria-hidden="true">{getConfessionCommentCount(note)}</span>
             </span>
             <button
               type="button"
+              disabled={heartDisabled}
               aria-label={`${heartLabel} (${note.hearts})`}
               onClick={(event) => {
                 event.stopPropagation();
                 onHeart(note.id);
               }}
-              className="pointer-events-auto -my-2.5 -mr-1 flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-sm px-1 transition-transform hover:scale-110 active:scale-95"
+              className="pointer-events-auto -my-2.5 -mr-1 flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-sm px-1 transition-transform hover:scale-110 active:scale-95 disabled:opacity-50 disabled:hover:scale-100"
             >
               <Heart size={12} strokeWidth={2.75} className="fill-rose-600 text-rose-700" aria-hidden="true" />
               <span aria-hidden="true">{note.hearts}</span>
