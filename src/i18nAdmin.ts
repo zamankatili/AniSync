@@ -10,6 +10,7 @@ export const adminTranslations: Record<AdminLang, Record<string, string>> = {
     report_note_placeholder: 'Açıklama (isteğe bağlı)…',
     report_submit: 'Gönder',
     report_submitted: 'Şikayetiniz alındı. Teşekkürler.',
+    report_already_submitted: 'Bu içeriği zaten şikayet ettiniz.',
     report_failed: 'Şikayet gönderilemedi.',
     report_login_required: 'Şikayet etmek için giriş yapın',
     report_reason_spam: 'Spam',
@@ -96,7 +97,12 @@ export const adminTranslations: Record<AdminLang, Record<string, string>> = {
     admin_confession_remove: 'Kaldır',
     admin_confession_restore: 'Geri al',
     admin_confession_dismiss: 'Yok say',
-    admin_confession_action_done: 'İtiraf moderasyonu kaydedildi'
+    admin_confession_action_done: 'İtiraf moderasyonu kaydedildi',
+    admin_tab_audit: 'Denetim Kaydı',
+    admin_section_audit: 'Yönetici Denetim Kaydı',
+    admin_audit_hint: 'Ban, rol değişikliği, içerik silme ve moderasyon işlemleri burada izlenir (en son 50 kayıt).',
+    admin_audit_empty: 'Denetim kaydı yok',
+    admin_audit_load_failed: 'Denetim kaydı yüklenemedi'
   },
   en: {
     maintenance_title: 'We are in maintenance',
@@ -106,6 +112,7 @@ export const adminTranslations: Record<AdminLang, Record<string, string>> = {
     report_note_placeholder: 'Note (optional)…',
     report_submit: 'Submit',
     report_submitted: 'Report received. Thank you.',
+    report_already_submitted: 'You have already reported this content.',
     report_failed: 'Could not submit report.',
     report_login_required: 'Sign in to report',
     report_reason_spam: 'Spam',
@@ -192,7 +199,12 @@ export const adminTranslations: Record<AdminLang, Record<string, string>> = {
     admin_confession_remove: 'Remove',
     admin_confession_restore: 'Restore',
     admin_confession_dismiss: 'Dismiss',
-    admin_confession_action_done: 'Confession moderation saved'
+    admin_confession_action_done: 'Confession moderation saved',
+    admin_tab_audit: 'Audit log',
+    admin_section_audit: 'Admin audit log',
+    admin_audit_hint: 'Bans, role changes, content deletions and moderation actions are tracked here (latest 50 entries).',
+    admin_audit_empty: 'No audit entries',
+    admin_audit_load_failed: 'Audit log could not be loaded'
   },
   ja: {
     maintenance_title: 'メンテナンス中です',
@@ -202,6 +214,7 @@ export const adminTranslations: Record<AdminLang, Record<string, string>> = {
     report_note_placeholder: '説明（任意）…',
     report_submit: '送信',
     report_submitted: '報告を受け付けました。ありがとうございます。',
+    report_already_submitted: 'このコンテンツはすでに報告済みです。',
     report_failed: '報告を送信できませんでした。',
     report_login_required: '報告するにはログインしてください',
     report_reason_spam: 'スパム',
@@ -288,7 +301,12 @@ export const adminTranslations: Record<AdminLang, Record<string, string>> = {
     admin_confession_remove: '削除',
     admin_confession_restore: '復元',
     admin_confession_dismiss: '却下',
-    admin_confession_action_done: '告白のモデレーションを保存しました'
+    admin_confession_action_done: '告白のモデレーションを保存しました',
+    admin_tab_audit: '監査ログ',
+    admin_section_audit: '管理者監査ログ',
+    admin_audit_hint: 'BAN、ロール変更、コンテンツ削除、モデレーション操作をここで確認できます（最新50件）。',
+    admin_audit_empty: '監査ログはありません',
+    admin_audit_load_failed: '監査ログを読み込めませんでした'
   },
   fr: {
     maintenance_title: 'Maintenance en cours',
@@ -298,6 +316,7 @@ export const adminTranslations: Record<AdminLang, Record<string, string>> = {
     report_note_placeholder: 'Note (facultatif)…',
     report_submit: 'Envoyer',
     report_submitted: 'Signalement reçu. Merci.',
+    report_already_submitted: 'Vous avez déjà signalé ce contenu.',
     report_failed: "Impossible d'envoyer le signalement.",
     report_login_required: 'Connecte-toi pour signaler',
     report_reason_spam: 'Spam',
@@ -384,6 +403,11 @@ export const adminTranslations: Record<AdminLang, Record<string, string>> = {
     admin_confession_remove: 'Retirer',
     admin_confession_restore: 'Restaurer',
     admin_confession_dismiss: 'Ignorer',
-    admin_confession_action_done: 'Modération de la confession enregistrée'
+    admin_confession_action_done: 'Modération de la confession enregistrée',
+    admin_tab_audit: "Journal d'audit",
+    admin_section_audit: "Journal d'audit administrateur",
+    admin_audit_hint: 'Les bannissements, changements de rôle, suppressions de contenu et actions de modération sont suivis ici (50 dernières entrées).',
+    admin_audit_empty: "Aucune entrée d'audit",
+    admin_audit_load_failed: "Impossible de charger le journal d'audit"
   }
 };

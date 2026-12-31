@@ -15,6 +15,13 @@ service cloud.firestore {
     function userDoc() {
       return get(/databases/$(database)/documents/users/$(request.auth.uid));
     }
+    // Kullanıcının kural tarafından okunan XP toplamı (doküman yoksa 0).
+    // İstemcinin beyan ettiği karma yerine bu değer kullanılır (G-04).
+    function userXpTotal(uid) {
+      return exists(/databases/$(database)/documents/users/$(uid))
+        ? get(/databases/$(database)/documents/users/$(uid)).data.get('xpTotal', 0)
+        : 0;
+    }
     function hasRole(role) {
       return isSignedIn()
         && exists(/databases/$(database)/documents/users/$(request.auth.uid))
@@ -38,8 +45,15 @@ service cloud.firestore {
         && userDoc().data.get('banUntil', 0) is number
         && userDoc().data.get('banUntil', 0) > request.time.toMillis();
     }
+    // Firebase Anonymous sağlayıcısı Console'da bir gün açılsa bile topluluk
+    // yazımları kapalı kalsın (uid'siz/kimliksiz istemci spam engeli).
+    function isAnonymousAuth() {
+      return isSignedIn()
+        && request.auth.token.get('firebase', null) != null
+        && request.auth.token.firebase.get('sign_in_provider', '') == 'anonymous';
+    }
     function canWrite() {
-      return isSignedIn() && !isBanned();
+      return isSignedIn() && !isAnonymousAuth() && !isBanned();
     }
 
     // ─── İtiraf Panosu (paylaşımlı, anonim) ───────────────────
@@ -90,6 +104,44 @@ service cloud.firestore {
         || (affectedKeys().hasOnly(['same'])
             && isConfessionReactionToggle(noteId, 'same', data.same, old.same));
     }
+    // Karşı yön (desync kapatma): reaction belgesindeki her bayrak değişimi
+    // aynı işlemde not sayacını ±1 oynatmalıdır. Böylece "belgeyi tek başına
+    // yaz, sonra transaction'da tekrar +1" iki aşamalı şişirme kapanır.
+    function isReactionFlagPaired(key, oldData, newData, oldNote, newNote) {
+      let oldValue = oldData.get(key, false);
+      let newValue = newData.get(key, false);
+      let oldCount = oldNote.get(key, 0);
+      let newCount = newNote.get(key, 0);
+      return (newValue == oldValue && newCount == oldCount)
+        || (newValue == true && oldValue == false && newCount == oldCount + 1)
+        || (newValue == false && oldValue == true && newCount == oldCount - 1);
+    }
+    function isConfessionReactionWritePaired(noteId) {
+      let reactionPath = /databases/$(database)/documents/confessions/$(noteId)/reactions/$(request.auth.uid);
+      let notePath = /databases/$(database)/documents/confessions/$(noteId);
+      let oldData = exists(reactionPath) ? get(reactionPath).data : {};
+      let newData = request.resource.data;
+      let oldNote = get(notePath).data;
+      let newNote = getAfter(notePath).data;
+      return oldNote.status == 'visible'
+        && newNote.status == 'visible'
+        && oldData.keys().hasOnly(['hearts', 'gasps', 'same'])
+        && isReactionFlagPaired('hearts', oldData, newData, oldNote, newNote)
+        && isReactionFlagPaired('gasps', oldData, newData, oldNote, newNote)
+        && isReactionFlagPaired('same', oldData, newData, oldNote, newNote);
+    }
+    // Yorum oluşturma da aynı işlemde not.commentCount +1 ve lastCommentId
+    // güncellemesini zorunlu kılar (sayaçsız standalone yorum spam'i kapanır).
+    function isConfessionCommentWritePaired(noteId, commentId) {
+      let notePath = /databases/$(database)/documents/confessions/$(noteId);
+      let oldNote = get(notePath).data;
+      let newNote = getAfter(notePath).data;
+      return oldNote.status == 'visible'
+        && newNote.status == 'visible'
+        && newNote.commentCount == oldNote.commentCount + 1
+        && newNote.lastCommentId == commentId
+        && newNote.diff(oldNote).affectedKeys().hasOnly(['commentCount', 'lastCommentId']);
+    }
     // Yeni yorum aynı batch/transaction içinde oluşturulduysa not.commentCount +1.
     function isNewVisibleCommentAfter(noteId, commentId) {
       let path = /databases/$(database)/documents/confessions/$(noteId)/comments/$(commentId);
@@ -138,6 +190,24 @@ service cloud.firestore {
             && exists(path)
             && !existsAfter(path));
     }
+    // Like belgesinin kendisi de aynı işlemde yorum.likes ±1'e bağlıdır;
+    // standalone create/delete ile beğeni sayacı döngüsü kapatılır.
+    function isCommentLikeWritePaired(noteId, commentId, delta) {
+      let commentPath = /databases/$(database)/documents/confessions/$(noteId)/comments/$(commentId);
+      return get(commentPath).data.status == 'visible'
+        && getAfter(commentPath).data.likes == get(commentPath).data.likes + delta;
+    }
+    // Rapor belgesi de aynı işlemde not.reportCount +1'e bağlıdır; rapor
+    // sayacı dışında kalan standalone belge kuyruğu gizleyemez/şişiremez.
+    function isConfessionReportWritePaired(noteId) {
+      let notePath = /databases/$(database)/documents/confessions/$(noteId);
+      let oldNote = get(notePath).data;
+      let newNote = getAfter(notePath).data;
+      return oldNote.status == 'visible'
+        && newNote.status == 'visible'
+        && newNote.reportCount == oldNote.reportCount + 1
+        && newNote.diff(oldNote).affectedKeys().hasOnly(['reportCount']);
+    }
 
     // Rapor: kendi adına, geçerli sebep, sınırlı not/etiket — spoofing ve şişirme engeli.
     // Hedef yol bilinen koleksiyonlardan biriyle başlamalı (keyfi yol şişirme engeli).
@@ -154,14 +224,41 @@ service cloud.firestore {
         && (!data.keys().hasAny(['note']) || data.note == null || (data.note is string && data.note.size() <= 500));
     }
 
-    // Genel sohbet: alan listesi + uzunluklar + sunucu zamanı — taklit/flood engeli.
+    // Admin denetim izi ayrıntıları (G-29): bilinen anahtarlar + kısa skaler
+    // değerler. Serbest map/uzun metin denetim izini şişiremez.
+    function isAuditScalar(value) {
+      return value == null
+        || (value is string && value.size() <= 300)
+        || (value is int && value >= -1000000000 && value <= 1000000000)
+        || value is bool;
+    }
+    function isValidAdminActionDetails(data) {
+      let details = data.get('details', {});
+      return details is map
+        && details.keys().hasOnly(['reportCount', 'topic', 'type', 'days', 'name', 'from', 'to', 'targetPath', 'reason', 'reportId'])
+        && (!details.keys().hasAny(['reportCount']) || (details.reportCount is int && details.reportCount >= 0 && details.reportCount <= 10000000))
+        && (!details.keys().hasAny(['topic']) || isAuditScalar(details.topic))
+        && (!details.keys().hasAny(['type']) || isAuditScalar(details.type))
+        && (!details.keys().hasAny(['days']) || (details.days is int && details.days >= 0 && details.days <= 3650))
+        && (!details.keys().hasAny(['name']) || isAuditScalar(details.name))
+        && (!details.keys().hasAny(['from']) || isAuditScalar(details.from))
+        && (!details.keys().hasAny(['to']) || isAuditScalar(details.to))
+        && (!details.keys().hasAny(['targetPath']) || isAuditScalar(details.targetPath))
+        && (!details.keys().hasAny(['reason']) || isAuditScalar(details.reason))
+        && (!details.keys().hasAny(['reportId']) || isAuditScalar(details.reportId));
+    }
+
+    // Genel sohbet: alan listesi + uzunluklar + sunucu zamanı - taklit/flood engeli.
     function isValidGlobalChat(data) {
       return data.keys().hasOnly(['text', 'roomId', 'uid', 'name', 'avatar', 'createdAt', 'replyTo'])
         && data.uid == request.auth.uid
         && data.text is string && data.text.size() >= 1 && data.text.size() <= 500
         && data.roomId is string && data.roomId.size() >= 1 && data.roomId.size() <= 64
         && data.name is string && data.name.size() >= 1 && data.name.size() <= 60
-        && data.avatar is string && (data.avatar.size() <= 4096 || data.avatar.matches('^data:image/'))
+        && data.avatar is string
+        && (data.avatar.size() <= 4096
+            || (data.avatar.size() <= 100000
+                && data.avatar.matches('^data:image/(png|jpeg|webp);base64,')))
         && data.createdAt == request.time
         && (!data.keys().hasAny(['replyTo'])
             || (data.replyTo is map
@@ -187,12 +284,18 @@ service cloud.firestore {
         && request.resource.data.action.size() <= 48
         && request.resource.data.target is string
         && request.resource.data.target.size() <= 200
+        && request.resource.data.keys().hasAny(['details'])
+        && isValidAdminActionDetails(request.resource.data)
         && request.resource.data.createdAt == request.time;
       allow update, delete: if isAdminOnly();
     }
     match /reports/{doc} {
       allow read: if isAdmin();
-      allow create: if canWrite() && isValidReport(request.resource.data);
+      // Deterministik kimlik (`{uid}_{hedefHash}`): aynı kullanıcı aynı hedefi
+      // tekrar tekrar raporlayıp kuyruğu şişiremez (G-10).
+      allow create: if canWrite()
+        && doc.matches('^' + request.auth.uid + '_[a-z0-9]+$')
+        && isValidReport(request.resource.data);
       allow update, delete: if isAdmin();
     }
     // KVKK/GDPR veri talepleri: kullanıcı yalnız kendi adına oluşturabilir; işleme admin
@@ -279,6 +382,48 @@ service cloud.firestore {
             || (data.seasonBadgeIds is list && data.seasonBadgeIds.size() <= 3));
     }
 
+    // Sahip profil güncellemesinde yalnız bu alanlar değişebilir; rol/ban ve
+    // uydurma alanlar reddedilir. Değer tipleri/boyutları da aynı sözleşmeye
+    // bağlıdır. `lastSeen` yalnız sunucu zamanıyla, XP alanları monotonic ve
+    // sınırlı adımla yazılır (dürüst istemcinin gerçek yazım şekilleri:
+    // presence kalp atışı + xpSync merge).
+    function isValidUserProfileFields(data) {
+      return (!data.keys().hasAny(['name'])
+              || (data.name is string && data.name.size() >= 1 && data.name.size() <= 80))
+        && (!data.keys().hasAny(['photoURL'])
+              || data.photoURL == null
+              || (data.photoURL is string && data.photoURL.size() <= 2048))
+        && (!data.keys().hasAny(['handle'])
+              || (data.handle is string && data.handle.size() >= 1 && data.handle.size() <= 60
+                  && data.handle.matches('^[a-zA-Z0-9_]+$')))
+        && (!data.keys().hasAny(['avatarSeed'])
+              || (data.avatarSeed is string && data.avatarSeed.size() <= 2048))
+        && (!data.keys().hasAny(['joinYear'])
+              || (data.joinYear is int && data.joinYear >= 2000 && data.joinYear <= 2100))
+        && (!data.keys().hasAny(['favoriteGenres'])
+              || (data.favoriteGenres is list && data.favoriteGenres.size() <= 30))
+        && (!data.keys().hasAny(['bio'])
+              || (data.bio is string && data.bio.size() <= 500))
+        && (!data.keys().hasAny(['lastSeen'])
+              || data.lastSeen == request.time)
+        && (!data.keys().hasAny(['xpTotal'])
+              || (data.xpTotal is int && data.xpTotal >= 0 && data.xpTotal <= 10000000))
+        && (!data.keys().hasAny(['xpStreak'])
+              || (data.xpStreak is int && data.xpStreak >= 0 && data.xpStreak <= 100000))
+        && (!data.keys().hasAny(['xpBestStreak'])
+              || (data.xpBestStreak is int && data.xpBestStreak >= 0 && data.xpBestStreak <= 100000))
+        && (!data.keys().hasAny(['xpUpdatedAt'])
+              || (data.xpUpdatedAt is int && data.xpUpdatedAt >= 0));
+    }
+    function isValidUserXpUpdate(data, oldData) {
+      let oldTotal = oldData.get('xpTotal', 0);
+      let oldBest = oldData.get('xpBestStreak', 0);
+      return (!data.keys().hasAny(['xpTotal'])
+              || (data.xpTotal is int && data.xpTotal >= oldTotal && data.xpTotal - oldTotal <= 50000))
+        && (!data.keys().hasAny(['xpBestStreak'])
+              || (data.xpBestStreak is int && data.xpBestStreak >= oldBest && data.xpBestStreak - oldBest <= 100000));
+    }
+
     // ─── Kullanıcı profili ────────────────────────────────────
     // ÖNEMLİ: hiçbir kullanıcı kendi `role`/`banUntil`/`banReason` alanını yazamaz.
     // Admin, ban (banUntil/banReason) alanlarını değiştirebilir; `role` sadece admin-only admin.
@@ -290,12 +435,17 @@ service cloud.firestore {
       // Liste sorgusu: admin için serbest; sıradan imzalı kullanıcı için
       // sorgu bütünüyle reddedilir (kural alan-bazlı filtre yapamaz).
       allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
-      // Oluşturma: rol/ban alanları yok sayılır (yetki yükseltme koruması)
+      // Oluşturma: yalnız bilinen profil alanları (rol/ban/uydurma alan yok).
       allow create: if isSignedIn() && request.auth.uid == uid
-        && !request.resource.data.keys().hasAny(['role', 'banUntil', 'banReason']);
-      // Sahip güncellemesi: rol/ban alanlarına dokunamaz; banlıyken profil düzenleyemez
+        && request.resource.data.keys().hasOnly(['name', 'photoURL', 'handle', 'avatarSeed', 'joinYear', 'favoriteGenres', 'bio', 'lastSeen', 'xpTotal', 'xpStreak', 'xpBestStreak', 'xpUpdatedAt'])
+        && isValidUserProfileFields(request.resource.data)
+        // Yeni hesapta XP sıfırdan başlar (ilk gün tavanı kadar tolerans).
+        && request.resource.data.get('xpTotal', 0) <= 1000;
+      // Sahip güncellemesi: yalnız profil alanları; rol/ban/uydurma alan yok.
       allow update: if canWrite() && request.auth.uid == uid
-        && !affectedKeys().hasAny(['role', 'banUntil', 'banReason']);
+        && affectedKeys().hasOnly(['name', 'photoURL', 'handle', 'avatarSeed', 'joinYear', 'favoriteGenres', 'bio', 'lastSeen', 'xpTotal', 'xpStreak', 'xpBestStreak', 'xpUpdatedAt'])
+        && isValidUserProfileFields(request.resource.data)
+        && isValidUserXpUpdate(request.resource.data, resource.data);
       // Moderatör/admin: SADECE ban alanları değiştirebilir
       allow update: if isAdmin()
         && affectedKeys().hasOnly(['banUntil', 'banReason']);
@@ -304,7 +454,9 @@ service cloud.firestore {
       allow delete: if isAdminOnly();
 
       match /watchlist/{mal_id} {
-        allow read: if true;
+        // Kişisel izleme geçmişi: yalnız sahibi ve admin okur; herkese açık
+        // bir liste gerekirse ayrı, opt-in bir özet aynası kullanılmalıdır.
+        allow read: if isSignedIn() && (request.auth.uid == uid || isAdminOnly());
         allow write: if isSignedIn() && request.auth.uid == uid;
       }
       match /reminders/{id} {
@@ -407,6 +559,26 @@ service cloud.firestore {
     }
 
     // ─── Forum: yazar veya moderatör/admin ─────────────────────
+    function isValidForumComment(comment) {
+      return comment is map
+        && comment.keys().hasOnly(['id', 'author', 'content', 'createdAt', 'likes'])
+        && comment.id is string && comment.id.size() >= 1 && comment.id.size() <= 64
+        && comment.author is map
+        && comment.author.keys().hasOnly(['name', 'avatar'])
+        && comment.author.name is string && comment.author.name.size() <= 80
+        && comment.author.avatar is string && comment.author.avatar.size() <= 5000
+        && comment.content is string && comment.content.size() >= 1 && comment.content.size() <= 2000
+        && comment.createdAt is string && comment.createdAt.size() <= 40
+        && comment.likes is int && comment.likes == 0;
+    }
+    function isAppendedForumComment(oldData, newData) {
+      let oldComments = oldData.get('comments', []);
+      let newComments = newData.get('comments', []);
+      return newComments is list
+        && newComments.size() == oldComments.size() + 1
+        && newComments == oldComments.concat([newComments[newComments.size() - 1]])
+        && isValidForumComment(newComments[newComments.size() - 1]);
+    }
     match /forumPosts/{id} {
       allow read: if true;
       allow create: if canWrite()
@@ -418,11 +590,18 @@ service cloud.firestore {
         && request.resource.data.replies == 0
         && request.resource.data.likedBy == []
         && request.resource.data.comments == [];
-      // Yazar her şeyi; diğer imzalı kullanıcılar yalnız beğeni (+/-1) veya tek yorum ekleyebilir
+      // Yazar yalnız içerik alanlarını düzenleyebilir; beğeni/yorum yalnız
+      // aşağıdaki ±1 / tek-yorum dallarından gelir (kendi sayacını şişiremez).
       allow update: if isAdmin()
-        || (canWrite() && resource.data.author.uid == request.auth.uid)
+        || (canWrite() && resource.data.author.uid == request.auth.uid
+            && request.resource.data.author.uid == request.auth.uid
+            && affectedKeys().hasOnly(['title', 'content', 'category', 'type', 'listRef', 'animeRef', 'memeUrl'])
+            && request.resource.data.title is string && request.resource.data.title.size() <= 200
+            && request.resource.data.content is string && request.resource.data.content.size() >= 1
+            && request.resource.data.content.size() <= 4000)
         || (canWrite() && affectedKeys().hasOnly(['likedBy', 'likes'])
             && request.resource.data.likes is int
+            && request.resource.data.likedBy is list
             && ((request.resource.data.likes == resource.data.likes + 1
                   && !resource.data.likedBy.hasAny([request.auth.uid])
                   && request.resource.data.likedBy == resource.data.likedBy.concat([request.auth.uid]))
@@ -433,10 +612,9 @@ service cloud.firestore {
                   && resource.data.likedBy.hasAll(request.resource.data.likedBy))))
         || (canWrite() && affectedKeys().hasOnly(['comments', 'replies'])
             && request.resource.data.replies == resource.data.replies + 1
-            && ((!resource.data.keys().hasAny(['comments']) && request.resource.data.comments.size() == 1)
-                || request.resource.data.comments == resource.data.comments.concat([request.resource.data.comments[request.resource.data.comments.size() - 1]])));
+            && isAppendedForumComment(resource.data, request.resource.data));
       allow delete: if isAdmin()
-        || (isSignedIn() && resource.data.author.uid == request.auth.uid);
+        || (canWrite() && isSignedIn() && resource.data.author.uid == request.auth.uid);
     }
 
     // ─── Topluluk aktiviteleri: sadece kendi adına yazma ───────
@@ -448,7 +626,7 @@ service cloud.firestore {
         && request.resource.data.userName is string && request.resource.data.userName.size() <= 80
         && request.resource.data.createdAt == request.time;
       allow update: if isAdminOnly();
-      allow delete: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow delete: if isAdmin() || (canWrite() && isSignedIn() && resource.data.userId == request.auth.uid);
     }
 
     // ─── Anime yorumları ───────────────────────────────────────
@@ -522,7 +700,12 @@ service cloud.firestore {
     // Chat canlı etkinlik RSVP'leri: everyone reads count; only own write
     match /chatEventRsvps/{uid} {
       allow read: if true;
-      allow create, update, delete: if canWrite() && request.auth.uid == uid;
+      allow create, update: if canWrite() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['uid', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.createdAt is string
+        && request.resource.data.createdAt.size() <= 40;
+      allow delete: if canWrite() && request.auth.uid == uid;
     }
 
     match /animeComments/{id} {
@@ -535,7 +718,15 @@ service cloud.firestore {
         && request.resource.data.content.size() <= 2000
         && request.resource.data.userName is string && request.resource.data.userName.size() <= 80
         && request.resource.data.createdAt == request.time;
-      allow update, delete: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      // Sahip yalnız içerik düzenleyebilir; userId yeniden atanamaz.
+      allow update: if isAdmin()
+        || (canWrite() && resource.data.userId == request.auth.uid
+            && request.resource.data.userId == resource.data.userId
+            && affectedKeys().hasOnly(['content'])
+            && request.resource.data.content is string
+            && request.resource.data.content.size() >= 1
+            && request.resource.data.content.size() <= 2000);
+      allow delete: if isAdmin() || (canWrite() && isSignedIn() && resource.data.userId == request.auth.uid);
     }
 
     // ─── Anime incelemeleri: yazar tam yetki; herkes sadece like alanını değiştirebilir ───
@@ -548,9 +739,24 @@ service cloud.firestore {
         && request.resource.data.rating is int && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
         && request.resource.data.likes == 0
         && request.resource.data.likedBy == [];
-      // Sahip kendi incelemesini tam yazabilir; diğerleri yalnız +/-1 beğeni.
+      // Sahip kendi incelemesini düzenleyebilir (beğeni ya korunur ya sıfırlanır);
+      // diğerleri yalnız +/-1 beğeni verebilir.
       allow update: if isAdmin()
-        || (canWrite() && request.auth.uid == uid && request.resource.data.userId == request.auth.uid)
+        || (canWrite() && request.auth.uid == uid
+            && resource.data.userId == request.auth.uid
+            && request.resource.data.userId == request.auth.uid
+            && request.resource.data.id == request.auth.uid
+            && request.resource.data.keys().hasOnly(['id', 'animeId', 'userId', 'userName', 'userAvatar', 'rating', 'blurb', 'createdAt', 'likes', 'likedBy'])
+            && request.resource.data.userName is string && request.resource.data.userName.size() <= 80
+            && request.resource.data.userAvatar is string && request.resource.data.userAvatar.size() <= 5000
+            && request.resource.data.rating is int && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
+            && request.resource.data.blurb is string && request.resource.data.blurb.size() <= 2000
+            && request.resource.data.createdAt is string && request.resource.data.createdAt.size() <= 40
+            && request.resource.data.likes is int && request.resource.data.likes >= 0
+            && request.resource.data.likedBy is list
+            && ((request.resource.data.likes == resource.data.likes
+                  && request.resource.data.likedBy == resource.data.likedBy)
+                || (request.resource.data.likes == 0 && request.resource.data.likedBy == [])))
         || (canWrite() && affectedKeys().hasOnly(['likes', 'likedBy'])
             && request.resource.data.likes is int
             && ((request.resource.data.likes == resource.data.likes + 1
@@ -573,8 +779,15 @@ service cloud.firestore {
         && request.resource.data.upvotes == 0
         && request.resource.data.votedBy == []
         && request.resource.data.createdAt == request.time;
-      allow update, delete: if isAdmin()
-        || (isSignedIn() && resource.data.creatorId == request.auth.uid)
+      allow update: if isAdmin()
+        // Sahip yalnız içerik alanlarını düzenleyebilir; oy sayaçlarına dokunamaz.
+        || (canWrite() && resource.data.creatorId == request.auth.uid
+            && request.resource.data.creatorId == request.auth.uid
+            && affectedKeys().hasOnly(['title', 'description', 'creatorName', 'animes'])
+            && request.resource.data.title is string && request.resource.data.title.size() <= 120
+            && request.resource.data.description is string && request.resource.data.description.size() <= 1000
+            && request.resource.data.creatorName is string && request.resource.data.creatorName.size() <= 80
+            && request.resource.data.animes is list && request.resource.data.animes.size() <= 100)
         // Diğer üyeler yalnız oy alanlarını değiştirebilir; liste içeriği sahibine kapalı.
         || (canWrite()
             && resource.data.creatorId != request.auth.uid
@@ -589,6 +802,7 @@ service cloud.firestore {
                   && !request.resource.data.votedBy.hasAny([request.auth.uid])
                   && request.resource.data.votedBy.size() == resource.data.votedBy.size() - 1
                   && resource.data.votedBy.hasAll(request.resource.data.votedBy))));
+      allow delete: if isAdmin() || (canWrite() && isSignedIn() && resource.data.creatorId == request.auth.uid);
     }
 
     // ─── Sosyal akış ───────────────────────────────────────────
@@ -601,9 +815,14 @@ service cloud.firestore {
         && request.resource.data.likedBy == []
         && request.resource.data.reviewText is string && request.resource.data.reviewText.size() <= 1000
         && request.resource.data.createdAt == request.time;
-      // Yazar her şeyi; diğer imzalı kullanıcılar SADECE beğeniyi tam +/-1 değiştirebilir
+      // Yazar yalnız içerik alanlarını düzenleyebilir; beğeni alanlarına dokunamaz.
+      // Diğer imzalı kullanıcılar SADECE beğeniyi tam +/-1 değiştirebilir.
       allow update: if isAdmin()
-        || (canWrite() && resource.data.userId == request.auth.uid)
+        || (canWrite() && resource.data.userId == request.auth.uid
+            && request.resource.data.userId == request.auth.uid
+            && affectedKeys().hasOnly(['userName', 'userAvatarSeed', 'userAvatar', 'animeId', 'animeTitle', 'animeImage', 'episodeNote', 'rating', 'reviewText'])
+            && request.resource.data.reviewText is string && request.resource.data.reviewText.size() <= 1000
+            && request.resource.data.userName is string && request.resource.data.userName.size() <= 80)
         || (canWrite() && affectedKeys().hasOnly(['likedBy', 'likes'])
             && request.resource.data.likes is int
             && ((request.resource.data.likes == resource.data.likes + 1
@@ -614,7 +833,7 @@ service cloud.firestore {
                   && !request.resource.data.likedBy.hasAny([request.auth.uid])
                   && request.resource.data.likedBy.size() == resource.data.likedBy.size() - 1
                   && resource.data.likedBy.hasAll(request.resource.data.likedBy))));
-      allow delete: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow delete: if isAdmin() || (canWrite() && isSignedIn() && resource.data.userId == request.auth.uid);
     }
 
     // ─── Genel sohbet: `uid` alanı ─────────────────────────────
@@ -622,7 +841,7 @@ service cloud.firestore {
       allow read: if true;
       allow create: if canWrite() && isValidGlobalChat(request.resource.data);
       allow update: if isAdminOnly();
-      allow delete: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow delete: if isAdmin() || (canWrite() && isSignedIn() && resource.data.uid == request.auth.uid);
     }
 
     // ─── Sohbet oda özetleri: son mesaj önizlemesi + sayaç ─────
@@ -637,8 +856,29 @@ service cloud.firestore {
         && data.lastText is string && data.lastText.size() >= 1 && data.lastText.size() <= 140
         && data.lastUid is string && data.lastUid.size() >= 1 && data.lastUid.size() <= 128
         && data.lastName is string && data.lastName.size() <= 60
-        && data.lastAvatar is string && (data.lastAvatar.size() <= 4096 || data.lastAvatar.matches('^data:image/'))
+        && data.lastAvatar is string
+        && (data.lastAvatar.size() <= 4096
+            || (data.lastAvatar.size() <= 100000
+                && data.lastAvatar.matches('^data:image/(png|jpeg|webp);base64,')))
         && data.messageCount is int && data.messageCount >= 0;
+    }
+    // Özet +1 ancak aynı işlemde yeni bir globalChat mesajı (sahibi istek
+    // sahibi, odası eşleşen) oluşturulduysa; -1 ancak özetin işaret ettiği
+    // son mesaj aynı işlemde sahibi tarafından silindiyse geçerlidir.
+    function isFreshSummaryMessage(roomId, data) {
+      let messagePath = /databases/$(database)/documents/globalChat/$(data.lastMessageId);
+      return existsAfter(messagePath)
+        && getAfter(messagePath).data.uid == request.auth.uid
+        && getAfter(messagePath).data.roomId == roomId
+        && getAfter(messagePath).data.createdAt == request.time;
+    }
+    function isDeletedSummaryMessage(roomId, summary) {
+      let messagePath = /databases/$(database)/documents/globalChat/$(summary.lastMessageId);
+      return summary.lastUid == request.auth.uid
+        && exists(messagePath)
+        && !existsAfter(messagePath)
+        && get(messagePath).data.uid == request.auth.uid
+        && get(messagePath).data.roomId == roomId;
     }
     match /chatRoomSummaries/{roomId} {
       allow read: if true;
@@ -647,16 +887,19 @@ service cloud.firestore {
         && request.resource.data.roomId == roomId
         && request.resource.data.lastUid == request.auth.uid
         && request.resource.data.lastMessageAt == request.time
-        && request.resource.data.messageCount >= 1;
+        && request.resource.data.messageCount >= 1
+        && isFreshSummaryMessage(roomId, request.resource.data);
       allow update: if canWrite()
         && isValidSummaryFields(request.resource.data)
         && request.resource.data.roomId == roomId
         && request.resource.data.lastMessageAt == request.time
         && ((request.resource.data.lastUid == request.auth.uid
-             && request.resource.data.messageCount == resource.data.messageCount + 1)
-            || request.resource.data.messageCount == resource.data.messageCount - 1);
+             && request.resource.data.messageCount == resource.data.messageCount + 1
+             && isFreshSummaryMessage(roomId, request.resource.data))
+            || (request.resource.data.messageCount == resource.data.messageCount - 1
+                && isDeletedSummaryMessage(roomId, resource.data)));
       allow delete: if isAdminOnly()
-        || (isSignedIn() && resource.data.lastUid == request.auth.uid);
+        || (canWrite() && isSignedIn() && resource.data.lastUid == request.auth.uid);
     }
 
     // ─── Kozmik sohbet odaları (resmi + topluluk) ──────────────
@@ -670,9 +913,12 @@ service cloud.firestore {
         && data.createdBy.name is string
         && data.karmaAtCreation is int
         && data.source in ['direct', 'approved']
-        // Doğrudan oda: Kalfa eşiği (500 XP). Karma istemcide hesaplanır; asıl
-        // güvence ileride güvenilir uç nokta/Admin SDK ile sağlanacak.
-        && (data.source != 'direct' || data.karmaAtCreation >= 500)
+        // Doğrudan oda: Kalfa eşiği (500 XP). Eşik istemcinin `karmaAtCreation`
+        // beyanından değil kullanıcının kendi `users/{uid}.xpTotal` değerinden
+        // okunur (G-04); istemci alanı yalnız kayıt amaçlı taşınır.
+        && (data.source != 'direct'
+            || (exists(/databases/$(database)/documents/users/$(request.auth.uid))
+                && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('xpTotal', 0) >= 500))
         // Doğrudan oda: kullanıcı yalnız kendi adına açar.
         // Onaylı oda: moderatör, isteği onaylarken istek sahibi adına oluşturur.
         && (
@@ -685,9 +931,15 @@ service cloud.firestore {
         && data.name is string && data.name.size() > 0 && data.name.size() <= 40
         && data.topic is string && data.topic.size() <= 160
         && data.icon is string && data.icon.size() > 0 && data.icon.size() <= 8
+        && data.requestedBy is map
+        && data.requestedBy.keys().hasOnly(['uid', 'name', 'karma'])
         && data.requestedBy.uid == request.auth.uid
-        && data.requestedBy.name is string
-        && data.requestedBy.karma is int;
+        && data.requestedBy.name is string && data.requestedBy.name.size() > 0 && data.requestedBy.name.size() <= 80
+        && data.requestedBy.karma is int && data.requestedBy.karma >= 0 && data.requestedBy.karma <= 10000000
+        // Karma istemci beyanı değil, kullanıcı dokümanındaki XP toplamıdır (G-04).
+        && data.requestedBy.karma == userXpTotal(request.auth.uid)
+        && data.aiVerdict in ['ok', 'flagged']
+        && (!data.keys().hasAny(['modNote']) || (data.modNote is string && data.modNote.size() <= 500));
     }
 
     match /chatRooms/{id} {
@@ -703,6 +955,7 @@ service cloud.firestore {
         && request.resource.data.votes == 0
         && request.resource.data.voters == []
         && request.resource.data.aiReason is string
+        && request.resource.data.aiReason.size() >= 1
         && request.resource.data.aiReason.size() <= 220;
       // Oy verme: yalnızca kendi uid eklenir; tek oy; status değişmez
       allow update: if canWrite()
@@ -717,6 +970,15 @@ service cloud.firestore {
     }
 
     // ─── İzleme partisi odaları ────────────────────────────────
+    // Alt koleksiyon yazımları oda gizliliğini sorar: özel (legacy) odaya
+    // yalnız admin/host yazabilir.
+    function canWriteWatchRoom(roomId) {
+      let roomPath = /databases/$(database)/documents/watchPartyRooms/$(roomId);
+      return exists(roomPath)
+        && (get(roomPath).data.get('isPrivate', false) != true
+            || isAdmin()
+            || (isSignedIn() && get(roomPath).data.hostId == request.auth.uid));
+    }
     match /watchPartyRooms/{id} {
       // `isPrivate` UI'da açılmıyor ve create'te false'a ZORLANIYOR (aşağıda):
       // üyelik modeli olmadan liste sorguları özel dokümanları herkese
@@ -732,41 +994,54 @@ service cloud.firestore {
         && request.resource.data.createdAt is string
         && request.resource.data.updatedAt is string
         && request.resource.data.title is string && request.resource.data.title.size() <= 200
-        && request.resource.data.animeTitle is string && request.resource.data.animeTitle.size() <= 200;
+        && request.resource.data.animeTitle is string && request.resource.data.animeTitle.size() <= 200
+        // Embed kimliği 11 karakterlik YouTube kimliği olmalı; keyfi string
+        // iframe URL'ine enjekte edilemez (G-18).
+        && request.resource.data.youtubeId is string
+        && request.resource.data.youtubeId.matches('^[A-Za-z0-9_-]{11}$')
+        && request.resource.data.videoUrl is string
+        && request.resource.data.videoUrl.size() <= 500;
       // Oynatma senkronu: host/admin her alanı; diğer imzalı kullanıcılar yalnız
       // kilit açıkken oynatma zamanını değiştirebilir. videoId/title/lock host'a kapalıdır.
       allow update: if isAdmin()
-        || (canWrite() && resource.data.hostId == request.auth.uid)
+        // Host sonradan odayı özel yapamaz; hostId/createdAt devredilemez.
+        || (canWrite() && resource.data.hostId == request.auth.uid
+            && request.resource.data.hostId == request.auth.uid
+            && request.resource.data.createdAt == resource.data.createdAt
+            && request.resource.data.isPrivate == false)
         || (canWrite()
+            && canWriteWatchRoom(id)
             && resource.data.isLocked != true
             && affectedKeys().hasOnly(['isPlaying', 'currentTime', 'updatedAt'])
             && request.resource.data.currentTime is int
             && request.resource.data.currentTime >= 0
             && request.resource.data.currentTime <= 86400);
-      allow delete: if isAdmin() || (isSignedIn() && resource.data.hostId == request.auth.uid);
+      allow delete: if isAdmin() || (canWrite() && isSignedIn() && resource.data.hostId == request.auth.uid);
 
       match /messages/{mid} {
         allow read: if get(/databases/$(database)/documents/watchPartyRooms/$(id)).data.get('isPrivate', false) != true
           || isAdmin()
           || (isSignedIn() && get(/databases/$(database)/documents/watchPartyRooms/$(id)).data.hostId == request.auth.uid);
         allow create: if canWrite()
+          && canWriteWatchRoom(id)
           && request.resource.data.keys().hasOnly(['roomId', 'uid', 'userName', 'userAvatar', 'text', 'videoTimestamp', 'createdAt', 'isHost'])
           && request.resource.data.uid == request.auth.uid
           && request.resource.data.createdAt == request.time
           && request.resource.data.text is string && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 500
           && (!request.resource.data.keys().hasAny(['videoTimestamp'])
               || (request.resource.data.videoTimestamp is int && request.resource.data.videoTimestamp >= 0 && request.resource.data.videoTimestamp <= 86400));
-        allow delete: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+        allow delete: if isAdmin() || (canWrite() && isSignedIn() && resource.data.uid == request.auth.uid);
       }
       match /reactions/{rid} {
         allow read: if get(/databases/$(database)/documents/watchPartyRooms/$(id)).data.get('isPrivate', false) != true
           || isAdmin()
           || (isSignedIn() && get(/databases/$(database)/documents/watchPartyRooms/$(id)).data.hostId == request.auth.uid);
         allow create: if canWrite()
+          && canWriteWatchRoom(id)
           && request.resource.data.keys().hasOnly(['id', 'roomId', 'uid', 'userName', 'emoji', 'label', 'color', 'createdAt', 'xOffset', 'serverTime'])
           && request.resource.data.uid == request.auth.uid
           && request.resource.data.serverTime == request.time;
-        allow delete: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+        allow delete: if isAdmin() || (canWrite() && isSignedIn() && resource.data.uid == request.auth.uid);
       }
       // Presence kalp atışı: yalnız kendi dokümanına, sunucu zamanıyla yazılır.
       // Misafir (guest-) uid'leri imzalı olmadığından zaten yazamaz; istemci
@@ -777,6 +1052,7 @@ service cloud.firestore {
           || isAdmin()
           || (isSignedIn() && get(/databases/$(database)/documents/watchPartyRooms/$(id)).data.hostId == request.auth.uid);
         allow create, update: if canWrite()
+          && canWriteWatchRoom(id)
           && request.auth.uid == uid
           && request.resource.data.keys().hasOnly(['uid', 'name', 'at'])
           && request.resource.data.uid == uid
@@ -808,7 +1084,7 @@ service cloud.firestore {
             && affectedKeys().hasOnly(['candles'])
             && request.resource.data.candles is int
             && request.resource.data.candles == resource.data.candles + 1);
-      allow delete: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow delete: if isAdmin() || (canWrite() && isSignedIn() && resource.data.userId == request.auth.uid);
     }
 
     // ─── İtiraf Panosu (paylaşımlı pano) ───────────────────────
@@ -828,14 +1104,15 @@ service cloud.firestore {
             && isConfessionReportCountUpdate(noteId, request.resource.data, resource.data));
       allow delete: if isAdmin();
 
-      // Yazar kimliği: istemci yalnız kendi uid'iyle oluşturur; okuma admin.
+      // Yazar kimliği: istemci yalnız kendi uid'iyle oluşturur; okuma/yönetim
+      // yalnız admin-only (moderatör anonim yazar kimliğini göremez).
       match /private/{docId} {
-        allow read: if isAdmin();
+        allow read: if isAdminOnly();
         allow create: if canWrite()
           && docId == 'author'
           && request.resource.data.keys().hasOnly(['authorUid'])
           && request.resource.data.authorUid == request.auth.uid;
-        allow update, delete: if isAdmin();
+        allow update, delete: if isAdminOnly();
       }
 
       // Kullanıcı başına tepki belgesi; yalnız sahibi/admin okur.
@@ -843,12 +1120,12 @@ service cloud.firestore {
         allow read: if isAdmin() || (isSignedIn() && request.auth.uid == uid);
         allow create, update: if canWrite()
           && request.auth.uid == uid
-          && get(/databases/$(database)/documents/confessions/$(noteId)).data.status == 'visible'
           && request.resource.data.keys().hasAll(['hearts', 'gasps', 'same'])
           && request.resource.data.keys().hasOnly(['hearts', 'gasps', 'same'])
           && request.resource.data.hearts is bool
           && request.resource.data.gasps is bool
-          && request.resource.data.same is bool;
+          && request.resource.data.same is bool
+          && isConfessionReactionWritePaired(noteId);
       }
 
       match /comments/{commentId} {
@@ -856,8 +1133,8 @@ service cloud.firestore {
           || (resource.data.status == 'visible'
               && get(/databases/$(database)/documents/confessions/$(noteId)).data.status == 'visible');
         allow create: if canWrite()
-          && get(/databases/$(database)/documents/confessions/$(noteId)).data.status == 'visible'
-          && isValidConfessionComment(request.resource.data);
+          && isValidConfessionComment(request.resource.data)
+          && isConfessionCommentWritePaired(noteId, commentId);
         allow update: if isAdmin()
           || (canWrite()
               && resource.data.status == 'visible'
@@ -876,8 +1153,13 @@ service cloud.firestore {
             && get(/databases/$(database)/documents/confessions/$(noteId)/comments/$(commentId)).data.status == 'visible'
             && request.resource.data.keys().hasOnly(['likerUid', 'createdAt'])
             && request.resource.data.likerUid == request.auth.uid
-            && request.resource.data.createdAt == request.time;
-          allow delete: if isAdmin() || (isSignedIn() && request.auth.uid == uid);
+            && request.resource.data.createdAt == request.time
+            && isCommentLikeWritePaired(noteId, commentId, 1);
+          allow delete: if isAdmin()
+            || (canWrite()
+                && request.auth.uid == uid
+                && get(/databases/$(database)/documents/confessions/$(noteId)).data.status == 'visible'
+                && isCommentLikeWritePaired(noteId, commentId, -1));
         }
       }
 
@@ -886,13 +1168,13 @@ service cloud.firestore {
         allow read: if isAdmin() || (isSignedIn() && request.auth.uid == uid);
         allow create: if canWrite()
           && request.auth.uid == uid
-          && get(/databases/$(database)/documents/confessions/$(noteId)).data.status == 'visible'
           && request.resource.data.keys().hasOnly(['noteId', 'reporterUid', 'reason', 'status', 'createdAt'])
           && request.resource.data.noteId == noteId
           && request.resource.data.reporterUid == request.auth.uid
           && request.resource.data.reason in ['spam', 'harassment', 'hate', 'other']
           && request.resource.data.status == 'open'
-          && request.resource.data.createdAt == request.time;
+          && request.resource.data.createdAt == request.time
+          && isConfessionReportWritePaired(noteId);
         allow update, delete: if isAdmin();
       }
     }
@@ -908,7 +1190,9 @@ service cloud.firestore {
     // kodu (Vercel kenar başlığından; IP/uid/UA yok). Kod biçimleri
     // sıkı doğrulanır; bölge ancak ülkeyle birlikte yazılabilir.
     match /siteVisits/{id} {
-      allow read: if true;
+      // G-09: bireysel ziyaret kayıtları (zaman + bölge) herkese açık listelenemez.
+      // Topluluk sayacı istemcide kapalı; istemci dürüstçe cihaz sayacına düşer.
+      allow read: if isAdminOnly();
       allow create: if request.resource.data.keys().hasOnly(['at', 'country', 'region'])
         && request.resource.data.at == request.time
         && (!request.resource.data.keys().hasAny(['country'])

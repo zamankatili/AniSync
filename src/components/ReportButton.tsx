@@ -3,7 +3,7 @@ import { Flag, X, Loader2 } from 'lucide-react';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 import { useToastStore } from '../store/useToastStore';
 import { useCurrentUser } from '../hooks/useAppStoreSelectors';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../firebase';
 import { cn } from '../lib/utils';
 import { useDialogA11y } from '../hooks/useDialogA11y';
@@ -22,6 +22,20 @@ interface Props {
 }
 
 const REASON_KEYS = ['spam', 'harassment', 'hate', 'misinformation', 'other'] as const;
+
+/**
+ * Hedef yolun kısa, deterministik anahtarı (FNV-1a). Rapor kimliği
+ * `{uid}_{hash}` olduğundan aynı kullanıcı aynı hedefi yalnız bir kez
+ * raporlayabilir; kurallar da bu kimlik biçimini zorunlu tutar (G-10).
+ */
+function reportTargetKey(targetPath: string): string {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < targetPath.length; i += 1) {
+    hash ^= targetPath.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0).toString(36);
+}
 
 /**
  * Tek tıkla şikayet. Hedef koleksiyonunu rapor eder; `reports` koleksiyonuna yazı yazar.
@@ -44,15 +58,22 @@ export const ReportButton: React.FC<Props> = ({ target, className, compact }) =>
 
   // Rapor butonuna basıldığında duyuruyu belirleyen admin orada görsün diye kayıt yazıyoruz.
   const submit = async () => {
-    if (busy) return;
+    if (busy || !currentUser) return;
     setBusy(true);
     try {
-      await addDoc(collection(db, 'reports'), {
+      const reportRef = doc(db, 'reports', `${currentUser.uid}_${reportTargetKey(target.targetPath)}`);
+      const existing = await getDoc(reportRef);
+      if (existing.exists()) {
+        addToast(t('report_already_submitted', { defaultValue: 'Bu içeriği zaten şikayet ettiniz.' }), 'info');
+        setOpen(false);
+        return;
+      }
+      await setDoc(reportRef, {
         targetPath: target.targetPath,
         targetLabel: (target.targetLabel ?? target.targetPath).slice(0, 300),
         reason,
         note: note.trim().slice(0, 500) || null,
-        reportedBy: currentUser?.uid ?? null,
+        reportedBy: currentUser.uid,
         status: 'open',
         createdAt: serverTimestamp(),
       });

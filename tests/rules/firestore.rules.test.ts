@@ -42,6 +42,7 @@ const bootstrapAdminCtx = () =>
     email: 'zamankatilii@gmail.com',
     email_verified: true,
   });
+const moderatorCtx = () => testEnv.authenticatedContext('mod1');
 
 /** Kuralları bypass ederek tohum verisi yazar. */
 async function seed(path: string, data: Record<string, unknown>) {
@@ -113,6 +114,9 @@ describe('users/{uid} — rol/ban koruması', () => {
         createdAt: serverTimestamp(),
       })
     );
+    // G-15: banlı kullanıcı kendi eski içeriğini de silemez (canWrite tutarlılığı).
+    await seed('animeComments/c1', { userId: 'carol', animeId: 1, text: 'eski', createdAt: new Date() });
+    await assertFails(deleteDoc(doc(db, 'animeComments', 'c1')));
   });
 
   it('users okuması: sahip okur; başkası ve anonim okuyamaz; admin okur (G-01)', async () => {
@@ -395,21 +399,106 @@ describe('reports — hedef yolu ve sebep doğrulaması', () => {
     createdAt: serverTimestamp(),
   };
 
-  it('geçerli raporu kabul eder', async () => {
-    await assertSucceeds(setDoc(doc(aliceCtx().firestore(), 'reports', 'r1'), validReport));
+  it('geçerli raporu kabul eder; başka kullanıcının adına/rastgele kimlikle reddedilir', async () => {
+    const db = aliceCtx().firestore();
+    await assertSucceeds(setDoc(doc(db, 'reports', 'alice_abc123'), validReport));
+    // Deterministik kimlik zorunlu: aynı kullanıcı ikinci kez aynı hedefi yazamaz.
+    await assertFails(setDoc(doc(db, 'reports', 'alice_abc123'), validReport));
+    await assertFails(setDoc(doc(db, 'reports', 'r1'), validReport));
+    await assertFails(setDoc(doc(db, 'reports', 'bob_abc123'), validReport));
   });
 
   it('bilinmeyen hedef koleksiyonunu ve geçersiz sebebi reddeder', async () => {
     const db = aliceCtx().firestore();
     await assertFails(
-      setDoc(doc(db, 'reports', 'r2'), { ...validReport, targetPath: 'secrets/x' })
+      setDoc(doc(db, 'reports', 'alice_r2'), { ...validReport, targetPath: 'secrets/x' })
     );
     await assertFails(
-      setDoc(doc(db, 'reports', 'r3'), { ...validReport, reason: 'beğenmedim' })
+      setDoc(doc(db, 'reports', 'alice_r3'), { ...validReport, reason: 'beğenmedim' })
     );
     await assertFails(
-      setDoc(doc(db, 'reports', 'r4'), { ...validReport, reportedBy: 'bob' })
+      setDoc(doc(db, 'reports', 'alice_r4'), { ...validReport, reportedBy: 'bob' })
     );
+  });
+});
+
+describe('roomRequests — istek şema sıkılaştırması', () => {
+  const validRequest = (overrides: Record<string, unknown> = {}) => ({
+    name: 'Yeni Oda',
+    topic: 'anime sohbeti',
+    icon: '🌸',
+    requestedBy: { uid: 'alice', name: 'Alice', karma: 120 },
+    status: 'pending',
+    votes: 0,
+    voters: [],
+    createdAt: serverTimestamp(),
+    aiVerdict: 'flagged',
+    aiReason: 'manual review',
+    modNote: '',
+    ...overrides,
+  });
+
+  it('geçerli istek kabul edilir; spoof uid / şişirilmiş karma / geçersiz AI verdict / şişe alan reddedilir', async () => {
+    await seed('users/alice', { name: 'Alice', xpTotal: 120 });
+    const db = aliceCtx().firestore();
+    await assertSucceeds(addDoc(collection(db, 'roomRequests'), validRequest()));
+    await assertFails(addDoc(collection(db, 'roomRequests'), validRequest({ requestedBy: { uid: 'alice', name: 'Alice', karma: 999999 } })));
+    await assertFails(addDoc(collection(db, 'roomRequests'), validRequest({ requestedBy: { uid: 'bob', name: 'Bob', karma: 0 } })));
+    await assertFails(addDoc(collection(db, 'roomRequests'), validRequest({ requestedBy: { uid: 'alice', name: 'Alice', karma: -1 } })));
+    await assertFails(addDoc(collection(db, 'roomRequests'), validRequest({ requestedBy: { uid: 'alice', name: 'Alice', karma: 0, extra: 1 } })));
+    await assertFails(addDoc(collection(db, 'roomRequests'), validRequest({ aiVerdict: 'approved' })));
+    await assertFails(addDoc(collection(db, 'roomRequests'), validRequest({ aiReason: '' })));
+    await assertFails(addDoc(collection(db, 'roomRequests'), validRequest({ aiReason: 'x'.repeat(221) })));
+    await assertFails(addDoc(collection(db, 'roomRequests'), validRequest({ modNote: 'x'.repeat(501) })));
+  });
+});
+
+describe('adminActions — denetim izi details şeması (G-29)', () => {
+  const validAction = (overrides: Record<string, unknown> = {}) => ({
+    action: 'ban_user',
+    target: 'users/alice',
+    details: { days: 7, name: 'Alice', type: null },
+    actorUid: 'boss',
+    actorEmail: 'zamankatilii@gmail.com',
+    createdAt: serverTimestamp(),
+    ...overrides,
+  });
+
+  it('admin bilinen kısa ayrıntılarla kayıt açabilir; serbest/uzun details reddedilir', async () => {
+    const db = bootstrapAdminCtx().firestore();
+    await assertSucceeds(addDoc(collection(db, 'adminActions'), validAction()));
+    await assertFails(addDoc(collection(db, 'adminActions'), validAction({ details: { evil: 'x' } })));
+    await assertFails(addDoc(collection(db, 'adminActions'), validAction({ details: { name: 'x'.repeat(301) } })));
+    await assertFails(addDoc(collection(db, 'adminActions'), validAction({ details: { days: -1 } })));
+    await assertFails(addDoc(collection(db, 'adminActions'), validAction({ details: 'raw' })));
+    await assertFails(addDoc(collection(aliceCtx().firestore(), 'adminActions'), validAction({ actorUid: 'alice', actorEmail: null })));
+  });
+});
+
+describe('chatRooms — doğrudan oda eşiği kullanıcı dokümanından okunur (G-04)', () => {
+  const roomPayload = (overrides: Record<string, unknown> = {}) => ({
+    name: 'Yeni Oda',
+    topic: 'anime sohbeti',
+    icon: '🌸',
+    createdAt: serverTimestamp(),
+    createdBy: { uid: 'alice', name: 'Alice' },
+    karmaAtCreation: 999999,
+    source: 'direct',
+    ...overrides,
+  });
+
+  it('imzalı kullanıcı kendi xpTotal değeri 500+ ise doğrudan oda açar', async () => {
+    await seed('users/alice', { name: 'Alice', xpTotal: 600 });
+    await assertSucceeds(addDoc(collection(aliceCtx().firestore(), 'chatRooms'), roomPayload()));
+  });
+
+  it('xpTotal < 500 veya doküman yokken beyan edilen karma yetmez', async () => {
+    await seed('users/alice', { name: 'Alice', xpTotal: 120 });
+    await assertFails(addDoc(collection(aliceCtx().firestore(), 'chatRooms'), roomPayload()));
+    await assertFails(addDoc(collection(bobCtx().firestore(), 'chatRooms'), roomPayload({ createdBy: { uid: 'bob', name: 'Bob' } })));
+    // Onaylı oda kaynağı admin tarafından oluşturulur.
+    await assertFails(addDoc(collection(aliceCtx().firestore(), 'chatRooms'), roomPayload({ source: 'approved' })));
+    await assertSucceeds(addDoc(collection(bootstrapAdminCtx().firestore(), 'chatRooms'), roomPayload({ source: 'approved', createdBy: { uid: 'alice', name: 'Alice' }, karmaAtCreation: 0 })));
   });
 });
 
@@ -621,45 +710,105 @@ describe('chatRoomSummaries — batch özet yazımı', () => {
     messageCount: 1,
     ...overrides,
   });
+  const validMessage = (overrides: Record<string, unknown> = {}) => ({
+    text: 'selam köşe',
+    roomId: 'genel',
+    uid: 'alice',
+    name: 'Alice',
+    avatar: '',
+    createdAt: serverTimestamp(),
+    ...overrides,
+  });
 
   it('kendi adına oluşturabilir; başkasının uid\'siyle oluşturamaz', async () => {
     const db = aliceCtx().firestore();
-    await assertSucceeds(setDoc(doc(db, 'chatRoomSummaries', 'genel'), validSummary()));
+    const create = writeBatch(db);
+    create.set(doc(db, 'globalChat', 'm1'), validMessage());
+    create.set(doc(db, 'chatRoomSummaries', 'genel'), validSummary());
+    await assertSucceeds(create.commit());
     await assertFails(
       setDoc(doc(db, 'chatRoomSummaries', 'genel-2'), validSummary({ roomId: 'genel-2', lastUid: 'bob' }))
     );
   });
 
-  it('gönderim güncellemesi sayacı yalnız +1 yapabilir; +5 reddedilir', async () => {
+  it('gönderim güncellemesi sayacı yalnız +1 yapabilir; +5 ve mesajsız özet reddedilir', async () => {
     await seed('chatRoomSummaries/genel', validSummary({ lastMessageAt: new Date(), messageCount: 3 }));
     const db = aliceCtx().firestore();
-    await assertSucceeds(
+    // Mesajsız +1 artış reddedilir.
+    await assertFails(
       setDoc(doc(db, 'chatRoomSummaries', 'genel'), validSummary({ lastMessageId: 'm2', messageCount: 4 }), { merge: true })
     );
-    await assertFails(
-      setDoc(doc(db, 'chatRoomSummaries', 'genel'), validSummary({ lastMessageId: 'm3', messageCount: 9 }), { merge: true })
-    );
+    const send = writeBatch(db);
+    send.set(doc(db, 'globalChat', 'm2'), validMessage());
+    send.update(doc(db, 'chatRoomSummaries', 'genel'), validSummary({
+      lastMessageId: 'm2',
+      lastText: 'selam köşe',
+      lastUid: 'alice',
+      lastName: 'Alice',
+      lastAvatar: '',
+      lastMessageAt: serverTimestamp(),
+      messageCount: increment(1),
+    }));
+    await assertSucceeds(send.commit());
+    // +5 reddedilir.
+    const fake = writeBatch(db);
+    fake.set(doc(db, 'globalChat', 'm3'), validMessage());
+    fake.update(doc(db, 'chatRoomSummaries', 'genel'), { messageCount: 9, lastMessageId: 'm3' });
+    await assertFails(fake.commit());
+    // Başka kullanıcının mesajını özet diye işaret edemez.
+    const spoof = writeBatch(db);
+    spoof.set(doc(db, 'globalChat', 'm-bob'), validMessage({ uid: 'bob', name: 'Bob' }));
+    spoof.update(doc(db, 'chatRoomSummaries', 'genel'), { lastMessageId: 'm-bob', messageCount: increment(1) });
+    await assertFails(spoof.commit());
   });
 
-  it('silme yeniden hesabı sayacı -1 yapabilir (öncülden)', async () => {
-    await seed('chatRoomSummaries/genel', validSummary({ lastMessageAt: new Date(), messageCount: 4 }));
+  it('silme yeniden hesabı sayacı -1 yapabilir (öncülden); yalnız kendi son mesajıyla', async () => {
+    await seed('chatRoomSummaries/genel', validSummary({ lastMessageId: 'm1', lastUid: 'alice', lastMessageAt: new Date(), messageCount: 4 }));
+    await seed('globalChat/m1', { text: 'selam köşe', roomId: 'genel', uid: 'alice', name: 'Alice', avatar: '', createdAt: new Date() });
     const db = aliceCtx().firestore();
-    await assertSucceeds(
+    // Mesaj silinmeden -1 reddedilir.
+    await assertFails(
       updateDoc(doc(db, 'chatRoomSummaries', 'genel'), {
         lastMessageId: 'm0',
         lastText: 'önceki mesaj',
         lastUid: 'bob',
         lastName: 'Bob',
+        lastAvatar: '',
         lastMessageAt: serverTimestamp(),
         messageCount: 3,
       })
     );
+    // Başka kullanıcı alice'in son mesajını silip sayacı düşüremez.
+    const bobDb = bobCtx().firestore();
+    const bobDelete = writeBatch(bobDb);
+    bobDelete.delete(doc(bobDb, 'globalChat', 'm1'));
+    bobDelete.update(doc(bobDb, 'chatRoomSummaries', 'genel'), {
+      lastMessageId: 'm0',
+      lastText: 'önceki mesaj',
+      lastUid: 'bob',
+      lastName: 'Bob',
+      lastAvatar: '',
+      lastMessageAt: serverTimestamp(),
+      messageCount: 3,
+    });
+    await assertFails(bobDelete.commit());
+    const remove = writeBatch(db);
+    remove.delete(doc(db, 'globalChat', 'm1'));
+    remove.update(doc(db, 'chatRoomSummaries', 'genel'), {
+      lastMessageId: 'm0',
+      lastText: 'önceki mesaj',
+      lastUid: 'bob',
+      lastName: 'Bob',
+      lastAvatar: '',
+      lastMessageAt: serverTimestamp(),
+      messageCount: 3,
+    });
+    await assertSucceeds(remove.commit());
   });
 
   it('özeti yalnız son gönderen veya admin silebilir; anonim yazamaz', async () => {
     await seed('chatRoomSummaries/genel', validSummary({ lastMessageAt: new Date() }));
     await assertFails(setDoc(doc(anonCtx().firestore(), 'chatRoomSummaries', 'x'), validSummary({ roomId: 'x' })));
-    const { deleteDoc } = await import('firebase/firestore');
     await assertFails(deleteDoc(doc(bobCtx().firestore(), 'chatRoomSummaries', 'genel')));
     await assertSucceeds(deleteDoc(doc(aliceCtx().firestore(), 'chatRoomSummaries', 'genel')));
   });
@@ -682,6 +831,15 @@ describe('siteVisits — kaba ülke kodu', () => {
     await assertSucceeds(
       addDoc(collection(db, 'siteVisits'), { at: serverTimestamp(), country: 'TR', region: '34' })
     );
+  });
+
+  it('anonim ve sıradan kullanıcı siteVisits kayıtlarını okuyamaz; admin okuyabilir (G-09)', async () => {
+    await seed('siteVisits/v1', { at: new Date(), country: 'TR', region: '34' });
+    const anonDb = anonCtx().firestore();
+    await assertFails(getDoc(doc(anonDb, 'siteVisits', 'v1')));
+    await assertFails(getDocs(query(collection(anonDb, 'siteVisits'), limit(10))));
+    await assertFails(getDoc(doc(aliceCtx().firestore(), 'siteVisits', 'v1')));
+    await assertSucceeds(getDoc(doc(bootstrapAdminCtx().firestore(), 'siteVisits', 'v1')));
   });
 
   it('küçük harfli kodu, bölgeyi tek başına ve IP alanını reddeder', async () => {
@@ -768,6 +926,10 @@ describe('watchPartyRooms — create/senkron/kilit/özel oda', () => {
     await assertFails(setDoc(doc(db, 'watchPartyRooms', 'r-ts'), validRoom({ createdAt: serverTimestamp() })));
     await assertFails(setDoc(doc(db, 'watchPartyRooms', 'r-extra'), validRoom({ admin: true })));
     await assertFails(setDoc(doc(db, 'watchPartyRooms', 'r-long'), validRoom({ title: 'x'.repeat(201) })));
+    // Embed kimliği 11 karakter YouTube kimliği olmalı; keyfi string reddedilir (G-18).
+    await assertFails(setDoc(doc(db, 'watchPartyRooms', 'r-yt1'), validRoom({ youtubeId: '<script>' })));
+    await assertFails(setDoc(doc(db, 'watchPartyRooms', 'r-yt2'), validRoom({ youtubeId: '4d_Jd2zY3jY" onload="x' })));
+    await assertFails(setDoc(doc(db, 'watchPartyRooms', 'r-url'), validRoom({ videoUrl: 'https://evil.example/' + 'x'.repeat(500) })));
     await assertFails(
       setDoc(doc(anonCtx().firestore(), 'watchPartyRooms', 'r-anon'), validRoom())
     );
@@ -859,7 +1021,7 @@ describe('watchPartyRooms — create/senkron/kilit/özel oda', () => {
       setDoc(doc(aliceDb, 'watchPartyRooms', 'room1', 'reactions', 'r1'), validReaction())
     );
     await assertFails(
-      setDoc(doc(aliceDb, 'watchPartyRooms', 'room1', 'reactions', 'r2'), validReaction({ serverTime: new Date() }))
+      setDoc(doc(aliceDb, 'watchPartyRooms', 'room1', 'reactions', 'r2'), validReaction({ serverTime: new Date(0) }))
     );
     await assertFails(
       setDoc(doc(bobCtx().firestore(), 'watchPartyRooms', 'room1', 'reactions', 'r3'), validReaction())
@@ -883,6 +1045,41 @@ describe('watchPartyRooms — create/senkron/kilit/özel oda', () => {
     );
     await assertFails(
       getDoc(doc(bobCtx().firestore(), 'watchPartyRooms', 'room1', 'messages', 'm1'))
+    );
+  });
+
+  it('özel oda sonradan private yapılamaz; alt koleksiyon yazımı oda gizliliğine bağlı', async () => {
+    const aliceDb = aliceCtx().firestore();
+    await seed('watchPartyRooms/room1', validRoom());
+    await assertFails(updateDoc(doc(aliceDb, 'watchPartyRooms', 'room1'), { isPrivate: true }));
+    await assertSucceeds(
+      updateDoc(doc(aliceDb, 'watchPartyRooms', 'room1'), {
+        isPlaying: true,
+        currentTime: 12,
+        updatedAt: new Date().toISOString(),
+      })
+    );
+    // Legacy özel oda: host/admin dışı yazımlar reddedilir.
+    await seed('watchPartyRooms/room2', validRoom({ isPrivate: true }));
+    const bobDb = bobCtx().firestore();
+    await assertFails(
+      setDoc(doc(bobDb, 'watchPartyRooms', 'room2', 'messages', 'm1'), validMessage({ uid: 'bob', userName: 'Bob' }))
+    );
+    await assertFails(
+      setDoc(doc(bobDb, 'watchPartyRooms', 'room2', 'reactions', 'r1'), validReaction({ uid: 'bob', userName: 'Bob' }))
+    );
+    await assertFails(
+      setDoc(doc(bobDb, 'watchPartyRooms', 'room2', 'presence', 'bob'), {
+        uid: 'bob', name: 'Bob', at: serverTimestamp(),
+      })
+    );
+    await assertSucceeds(
+      setDoc(doc(aliceDb, 'watchPartyRooms', 'room2', 'messages', 'm2'), validMessage())
+    );
+    await assertSucceeds(
+      setDoc(doc(aliceDb, 'watchPartyRooms', 'room2', 'presence', 'alice'), {
+        uid: 'alice', name: 'Alice', at: serverTimestamp(),
+      })
     );
   });
 
@@ -1078,6 +1275,144 @@ describe('users/{uid}/customData/retention — kalıcılık senkron dokümanı',
   });
 });
 
+describe('owner-update şemaları — sayaç/alan suiistimali engeli', () => {
+  it('users: profil alanları güncellenir; xpTotal/rol/boş ad reddedilir', async () => {
+    await seed('users/alice', { name: 'Alice', handle: 'alice', role: 'user' });
+    const db = aliceCtx().firestore();
+    await assertSucceeds(updateDoc(doc(db, 'users', 'alice'), { bio: 'merhaba' }));
+    // xpSync gerçek yazımı (küçük artış) kabul; tek adımda büyük sıçrama/gerileme reddedilir.
+    await assertSucceeds(updateDoc(doc(db, 'users', 'alice'), { xpTotal: 120, xpStreak: 2, xpBestStreak: 2, xpUpdatedAt: Date.now() }));
+    await assertFails(updateDoc(doc(db, 'users', 'alice'), { xpTotal: 999999 }));
+    await assertFails(updateDoc(doc(db, 'users', 'alice'), { xpTotal: 10 }));
+    // presence kalp atışı sunucu zamanıyla kabul; sahte lastSeen reddedilir.
+    await assertSucceeds(updateDoc(doc(db, 'users', 'alice'), { lastSeen: serverTimestamp() }));
+    await assertFails(updateDoc(doc(db, 'users', 'alice'), { lastSeen: new Date(0) }));
+    await assertFails(updateDoc(doc(db, 'users', 'alice'), { role: 'admin' }));
+    await assertFails(updateDoc(doc(db, 'users', 'alice'), { name: '' }));
+    // İlk oluşturmada da sınır dışı xpTotal ve bilinmeyen alan reddedilir.
+    await assertFails(setDoc(doc(bobCtx().firestore(), 'users', 'bob'), { name: 'Bob', xpTotal: 9999999 }));
+    await assertFails(setDoc(doc(bobCtx().firestore(), 'users', 'bob'), { name: 'Bob', mystery: true }));
+    await assertSucceeds(setDoc(doc(bobCtx().firestore(), 'users', 'bob'), { name: 'Bob', handle: 'bob_new', photoURL: null }));
+  });
+
+  it('forumPosts: yazar içerik düzenler; sayaç şişiremez; yorum şemalı eklenir', async () => {
+    await seed('forumPosts/p1', {
+      title: 'Baslik', content: 'Icerik', likes: 0, replies: 0, category: 'genel',
+      author: { name: 'Alice', avatar: '', uid: 'alice' }, id: 'p1',
+      createdAt: new Date().toISOString(), likedBy: [], comments: [],
+    });
+    const aliceDb = aliceCtx().firestore();
+    await assertSucceeds(updateDoc(doc(aliceDb, 'forumPosts', 'p1'), { content: 'Guncel icerik' }));
+    await assertFails(updateDoc(doc(aliceDb, 'forumPosts', 'p1'), { likes: 10 }));
+    await assertFails(updateDoc(doc(aliceDb, 'forumPosts', 'p1'), { likes: 1 }));
+    await assertFails(updateDoc(doc(aliceDb, 'forumPosts', 'p1'), { replies: 5 }));
+    const bobDb = bobCtx().firestore();
+    const goodComment = {
+      id: 'c1', author: { name: 'Bob', avatar: '' }, content: 'Yorum',
+      createdAt: new Date().toISOString(), likes: 0,
+    };
+    await assertSucceeds(
+      updateDoc(doc(bobDb, 'forumPosts', 'p1'), { comments: [goodComment], replies: 1 })
+    );
+    await assertFails(
+      updateDoc(doc(bobDb, 'forumPosts', 'p1'), {
+        comments: [goodComment, { ...goodComment, id: 'c2', extra: true }], replies: 2,
+      })
+    );
+  });
+
+  it('animeComments: sahip yalnız içerik düzenler; userId devredilemez', async () => {
+    await seed('animeComments/c1', {
+      animeId: 1, userId: 'alice', userName: 'Alice', userAvatarSeed: 'Me',
+      content: 'yorum', createdAt: new Date(),
+    });
+    const aliceDb = aliceCtx().firestore();
+    await assertSucceeds(updateDoc(doc(aliceDb, 'animeComments', 'c1'), { content: 'guncel yorum' }));
+    await assertFails(updateDoc(doc(aliceDb, 'animeComments', 'c1'), { userId: 'bob' }));
+    await assertFails(updateDoc(doc(aliceDb, 'animeComments', 'c1'), { content: 'x'.repeat(2001) }));
+    await assertFails(updateDoc(doc(bobCtx().firestore(), 'animeComments', 'c1'), { content: 'baskasi' }));
+  });
+
+  it('animeReviews: sahip beğeni şişiremez; beğeni ±1 ile sınırlı', async () => {
+    await seed('animeReviews/1/userReviews/alice', {
+      id: 'alice', animeId: 1, userId: 'alice', userName: 'Alice', userAvatar: '',
+      rating: 5, blurb: 'iyi', createdAt: new Date().toISOString(), likes: 0, likedBy: [],
+    });
+    const aliceDb = aliceCtx().firestore();
+    await assertFails(
+      updateDoc(doc(aliceDb, 'animeReviews', '1', 'userReviews', 'alice'), { likes: 50, likedBy: ['x'] })
+    );
+    await assertSucceeds(
+      updateDoc(doc(aliceDb, 'animeReviews', '1', 'userReviews', 'alice'), { blurb: 'guncel' })
+    );
+    const bobDb = bobCtx().firestore();
+    await assertSucceeds(
+      updateDoc(doc(bobDb, 'animeReviews', '1', 'userReviews', 'alice'), { likes: 1, likedBy: ['bob'] })
+    );
+    await assertFails(
+      updateDoc(doc(bobDb, 'animeReviews', '1', 'userReviews', 'alice'), { likes: 50, likedBy: ['bob'] })
+    );
+  });
+
+  it('socialFeed: yazar içerik düzenler; beğeni alanlarına dokunamaz', async () => {
+    await seed('socialFeed/s1', {
+      userId: 'alice', userName: 'Alice', userAvatarSeed: 'Me', userAvatar: null,
+      animeId: 1, animeTitle: 'X', animeImage: '', episodeNote: '', rating: 9,
+      reviewText: 'iyi', likes: 0, likedBy: [], createdAt: new Date(),
+    });
+    const aliceDb = aliceCtx().firestore();
+    await assertSucceeds(updateDoc(doc(aliceDb, 'socialFeed', 's1'), { reviewText: 'guncel' }));
+    await assertFails(updateDoc(doc(aliceDb, 'socialFeed', 's1'), { likes: 10 }));
+    await assertFails(updateDoc(doc(aliceDb, 'socialFeed', 's1'), { likes: 1 }));
+    await assertSucceeds(
+      updateDoc(doc(bobCtx().firestore(), 'socialFeed', 's1'), { likes: 1, likedBy: ['bob'] })
+    );
+    await assertFails(
+      updateDoc(doc(bobCtx().firestore(), 'socialFeed', 's1'), { reviewText: 'baskasi' })
+    );
+  });
+
+  it('customLists: sahip oy sayaçlarını şişiremez; üye yalnız ±1 oy verir', async () => {
+    await seed('customLists/l1', {
+      title: 'Liste', description: 'd', creatorId: 'alice', creatorName: 'Alice',
+      upvotes: 0, votedBy: [], animes: [], createdAt: new Date(),
+    });
+    const aliceDb = aliceCtx().firestore();
+    await assertSucceeds(updateDoc(doc(aliceDb, 'customLists', 'l1'), { title: 'Yeni' }));
+    await assertFails(updateDoc(doc(aliceDb, 'customLists', 'l1'), { upvotes: 10 }));
+    const bobDb = bobCtx().firestore();
+    await assertSucceeds(updateDoc(doc(bobDb, 'customLists', 'l1'), { upvotes: 1, votedBy: ['bob'] }));
+    await assertFails(updateDoc(doc(bobDb, 'customLists', 'l1'), { title: 'Ele gecirdim' }));
+    await assertFails(updateDoc(doc(bobDb, 'customLists', 'l1'), { upvotes: 5 }));
+  });
+
+  it('watchlist: yalnız sahibi ve admin okur; başka kullanıcı ve anonim okuyamaz', async () => {
+    await seed('users/alice/watchlist/1', { anime: { mal_id: 1 }, status: 'watching' });
+    await assertSucceeds(getDoc(doc(aliceCtx().firestore(), 'users', 'alice', 'watchlist', '1')));
+    await assertFails(getDoc(doc(bobCtx().firestore(), 'users', 'alice', 'watchlist', '1')));
+    await assertFails(getDoc(doc(anonCtx().firestore(), 'users', 'alice', 'watchlist', '1')));
+    await assertFails(getDocs(collection(bobCtx().firestore(), 'users', 'alice', 'watchlist')));
+    await assertSucceeds(getDoc(doc(bootstrapAdminCtx().firestore(), 'users', 'alice', 'watchlist', '1')));
+    await assertFails(setDoc(doc(bobCtx().firestore(), 'users', 'alice', 'watchlist', '1'), { status: 'completed' }));
+  });
+
+  it('chatEventRsvps: yalnız uid + ISO tarih; fazla alan ve sahte uid reddedilir', async () => {
+    const aliceDb = aliceCtx().firestore();
+    await assertSucceeds(
+      setDoc(doc(aliceDb, 'chatEventRsvps', 'alice'), { uid: 'alice', createdAt: new Date().toISOString() })
+    );
+    await assertFails(
+      setDoc(doc(aliceDb, 'chatEventRsvps', 'alice'), { uid: 'alice', createdAt: new Date().toISOString(), extra: 1 })
+    );
+    await assertFails(
+      setDoc(doc(aliceDb, 'chatEventRsvps', 'bob'), { uid: 'bob', createdAt: new Date().toISOString() })
+    );
+    await assertFails(
+      setDoc(doc(aliceDb, 'chatEventRsvps', 'alice'), { uid: 'bob', createdAt: new Date().toISOString() })
+    );
+  });
+});
+
 describe('confessions — paylaşımlı itiraf panosu', () => {
   const validNote = (overrides: Record<string, unknown> = {}) => ({
     text: 'Bu paylasimli panoda bir itiraf denemesidir.',
@@ -1123,6 +1458,35 @@ describe('confessions — paylaşımlı itiraf panosu', () => {
     batch.set(doc(bobDb, 'confessions', 'n3'), validNote());
     batch.set(doc(bobDb, 'confessions', 'n3', 'private', 'author'), { authorUid: 'alice' });
     await assertFails(batch.commit());
+    // private/author yalnız admin-only okunur: moderatör anonim yazar kimliğini göremez.
+    await seed('confessions/n4', noteData());
+    await seed('confessions/n4/private/author', { authorUid: 'alice' });
+    await assertFails(getDoc(doc(moderatorCtx().firestore(), 'confessions', 'n4', 'private', 'author')));
+    await assertSucceeds(getDoc(doc(bootstrapAdminCtx().firestore(), 'confessions', 'n4', 'private', 'author')));
+    const modDb = testEnv.authenticatedContext('mod2').firestore();
+    await seed('users/mod2', { name: 'Mod', role: 'moderator' });
+    await assertFails(getDoc(doc(modDb, 'confessions', 'n4', 'private', 'author')));
+    await assertSucceeds(getDoc(doc(modDb, 'confessions', 'n4')));
+  });
+
+  it('anonymous sağlayıcı token’ı canWrite gerektiren yazımları reddeder', async () => {
+    const anonProviderDb = testEnv.authenticatedContext('anon-provider', {
+      firebase: { sign_in_provider: 'anonymous', identities: {} },
+    }).firestore();
+    const batch = writeBatch(anonProviderDb);
+    batch.set(doc(anonProviderDb, 'confessions', 'n-anon'), validNote());
+    batch.set(doc(anonProviderDb, 'confessions', 'n-anon', 'private', 'author'), { authorUid: 'anon-provider' });
+    await assertFails(batch.commit());
+    await assertFails(
+      addDoc(collection(anonProviderDb, 'globalChat'), {
+        text: 'anonim saglayici mesaji',
+        roomId: 'genel',
+        uid: 'anon-provider',
+        name: 'Anon',
+        avatar: '',
+        createdAt: serverTimestamp(),
+      }),
+    );
   });
 
   it('anonim, banlı ve bozuk alanlı not oluşturma reddedilir', async () => {
@@ -1193,16 +1557,24 @@ describe('confessions — paylaşımlı itiraf panosu', () => {
     await assertFails(updateDoc(noteRef, { hearts: 5 }));
     await assertFails(updateDoc(noteRef, { text: 'kurcalandi' }));
 
+    // 3 aşamalı desync regresyonu: reaction belgesi sayaç değişmeden
+    // tek başına yazılamaz (aksi hâlde false→true döngüsüyle sayaç şişer).
+    await assertFails(setDoc(reactionRef, { hearts: true, gasps: false, same: false }));
+    await assertFails(
+      setDoc(doc(bobDb, 'confessions', 'n1', 'reactions', 'alice'), { hearts: true, gasps: false, same: false }),
+    );
+
     const addHeart = writeBatch(bobDb);
     addHeart.set(reactionRef, { hearts: true, gasps: false, same: false });
     addHeart.update(noteRef, { hearts: increment(1) });
     await assertSucceeds(addHeart.commit());
 
-    // Aynı bayrak tekrar +1 yapılamaz; başka kullanıcının reaction belgesi yazılamaz.
+    // Aynı bayrak tekrar +1 yapılamaz; standalone kapatma da reddedilir.
     const addAgain = writeBatch(bobDb);
     addAgain.set(reactionRef, { hearts: true, gasps: true, same: false });
     addAgain.update(noteRef, { hearts: increment(1) });
     await assertFails(addAgain.commit());
+    await assertFails(updateDoc(reactionRef, { hearts: false }));
     await assertFails(
       setDoc(doc(bobDb, 'confessions', 'n1', 'reactions', 'alice'), { hearts: true, gasps: false, same: false }),
     );
@@ -1215,11 +1587,18 @@ describe('confessions — paylaşımlı itiraf panosu', () => {
     removeHeart.update(noteRef, { hearts: increment(-1) });
     await assertSucceeds(removeHeart.commit());
 
-    // İkinci kez -1 denemesi reddedilir.
+    // İkinci kez -1 denemesi reddedilir; standalone açma yine reddedilir.
     const removeAgain = writeBatch(bobDb);
     removeAgain.update(reactionRef, { hearts: false });
     removeAgain.update(noteRef, { hearts: increment(-1) });
     await assertFails(removeAgain.commit());
+    await assertFails(updateDoc(reactionRef, { hearts: true }));
+
+    // Meşru döngü hâlâ çalışır: aynı transaction'la yeniden açma.
+    const reAddHeart = writeBatch(bobDb);
+    reAddHeart.update(reactionRef, { hearts: true });
+    reAddHeart.update(noteRef, { hearts: increment(1) });
+    await assertSucceeds(reAddHeart.commit());
 
     // Admin gizleyince sıradan kullanıcı sayaç/tepki yazamaz.
     await assertSucceeds(updateDoc(doc(bootstrapAdminCtx().firestore(), 'confessions', 'n1'), { status: 'hidden' }));
@@ -1237,6 +1616,16 @@ describe('confessions — paylaşımlı itiraf panosu', () => {
 
     await assertFails(updateDoc(noteRef, { commentCount: 1, lastCommentId: 'c1' }));
     await assertFails(updateDoc(noteRef, { commentCount: 5, lastCommentId: 'c1' }));
+    // Sayaç güncellemesi olmadan standalone yorum yazılamaz.
+    await assertFails(
+      setDoc(commentRef, {
+        text: 'Sayaçsız yorum denemesi.',
+        authorAlias: 'gece_yolcu_42',
+        createdAt: serverTimestamp(),
+        likes: 0,
+        status: 'visible',
+      }),
+    );
 
     const addComment = writeBatch(bobDb);
     addComment.set(commentRef, {
@@ -1291,6 +1680,8 @@ describe('confessions — paylaşımlı itiraf panosu', () => {
     const commentRef = doc(bobDb, 'confessions', 'n1', 'comments', 'c1');
 
     await assertFails(updateDoc(commentRef, { likes: 1 }));
+    // Standalone like create/delete sayaçla eşleşmeden reddedilir.
+    await assertFails(setDoc(likeRef, { likerUid: 'bob', createdAt: serverTimestamp() }));
     const like = writeBatch(bobDb);
     like.set(likeRef, { likerUid: 'bob', createdAt: serverTimestamp() });
     like.update(commentRef, { likes: increment(1) });
@@ -1298,11 +1689,13 @@ describe('confessions — paylaşımlı itiraf panosu', () => {
     await assertFails(setDoc(doc(bobDb, 'confessions', 'n1', 'comments', 'c1', 'likes', 'alice'), { likerUid: 'bob', createdAt: serverTimestamp() }));
     await assertFails(getDoc(doc(bobCtx().firestore(), 'confessions', 'n1', 'comments', 'c1', 'likes', 'alice')));
     await assertSucceeds(getDoc(likeRef));
+    await assertFails(deleteDoc(likeRef));
 
     const unlike = writeBatch(bobDb);
     unlike.delete(likeRef);
     unlike.update(commentRef, { likes: increment(-1) });
     await assertSucceeds(unlike.commit());
+    await assertFails(setDoc(likeRef, { likerUid: 'bob', createdAt: serverTimestamp() }));
   });
 
   it('bildirim: rapor belgesi + reportCount +1; tekrar/forged artış reddedilir; admin yönetir', async () => {
@@ -1313,6 +1706,8 @@ describe('confessions — paylaşımlı itiraf panosu', () => {
     const report = { noteId: 'n1', reporterUid: 'bob', reason: 'spam', status: 'open', createdAt: serverTimestamp() };
 
     await assertFails(updateDoc(noteRef, { reportCount: 1 }));
+    // Sayaç +1 olmadan standalone rapor belgesi de yazılamaz.
+    await assertFails(setDoc(reportRef, report));
     const send = writeBatch(bobDb);
     send.set(reportRef, report);
     send.update(noteRef, { reportCount: increment(1) });

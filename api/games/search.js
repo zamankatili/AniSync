@@ -107,9 +107,10 @@ function getRateLimitStore() {
   cachedStore = url && token ? createRedisStore(url, token) : createMemoryStore();
   return cachedStore;
 }
-async function enforceRateLimit(req, res, rule) {
+async function enforceRateLimit(req, res, rule, identity) {
   if (process.env.RATE_LIMIT_DISABLED === "1") return true;
-  const key = `anisync:rl:${rule.name}:${clientKeyFromHeaders(req?.headers)}`;
+  const subject = identity ? `uid:${hashClientKey(identity)}` : `ip:${clientKeyFromHeaders(req?.headers)}`;
+  const key = `anisync:rl:${rule.name}:${subject}`;
   let storeResult;
   try {
     storeResult = await getRateLimitStore().consume(key, rule.windowMs);

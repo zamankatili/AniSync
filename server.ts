@@ -8,6 +8,7 @@ import { renderOgPage } from "./src/lib/ogRender";
 import { PUBLIC_SITEMAP_ROUTES, SITE_BASE_URL } from "./src/lib/seoRoutes";
 import { sitemapAlternateLines } from "./src/lib/seoUrls";
 import { enforceRateLimit, RATE_LIMITS, type RateLimitRule } from "./src/lib/rateLimit";
+import { applyApiCors, guardApiRequest } from "./src/lib/apiGuard";
 import dotenv from 'dotenv';
 dotenv.config();
 
@@ -22,9 +23,7 @@ const LOCAL_RATE_LIMITS: Array<{ prefix: string; rule: RateLimitRule }> = [
   { prefix: '/api/games/search', rule: RATE_LIMITS['games-search'] },
   { prefix: '/api/games', rule: RATE_LIMITS['games-appid'] },
   { prefix: '/api/og', rule: RATE_LIMITS.og },
-  { prefix: '/api/translate', rule: RATE_LIMITS.translate },
-  { prefix: '/api/moderate-room', rule: RATE_LIMITS['moderate-room'] },
-  { prefix: '/api/ai-recommendations', rule: RATE_LIMITS['ai-recommendations'] },
+  // AI uçları kendi guard'larında (CORS + kimlik + uid bazlı kota) sayılır.
 ];
 
 const ruleForPath = (pathname: string): RateLimitRule | null =>
@@ -33,7 +32,15 @@ const ruleForPath = (pathname: string): RateLimitRule | null =>
 async function startServer() {
   const app = express();
   const PORT = process.env.PORT ? Number(process.env.PORT) : 3000;
-  app.use(express.json());
+  // JSON gövde tavanı: AI/çeviri uçlarına 1 MB+ metin gönderilemez.
+  app.use(express.json({ limit: '64kb' }));
+
+  // CORS allowlist + preflight (Vercel fonksiyonlarıyla aynı köken kümesi).
+  app.use((req, res, next) => {
+    applyApiCors(req, res);
+    if (req.method === 'OPTIONS') return res.status(204).end();
+    next();
+  });
 
   app.use(async (req, res, next) => {
     const rule = ruleForPath(req.path);
@@ -44,7 +51,10 @@ async function startServer() {
 
   // Ortak Gemini çekirdeği (`src/lib/geminiEndpoints.ts`) — kimlik + kota burada.
   app.post("/api/translate", async (req, res) => {
-    const r = await handleTranslate(req.body, req.headers as Record<string, unknown>);
+    const auth = await guardApiRequest(req, res, RATE_LIMITS.translate);
+    if (!auth) return;
+    const r = await handleTranslate(req.body, req.headers as Record<string, unknown>, auth);
+    res.setHeader('Cache-Control', 'no-store');
     res.status(r.status).json(r.body);
   });
 
@@ -124,13 +134,19 @@ async function startServer() {
 
   // Gemini AI Personalized Recommendations Endpoint
   app.post("/api/ai-recommendations", async (req, res) => {
-    const r = await handleAiRecommendations(req.body, req.headers as Record<string, unknown>);
+    const auth = await guardApiRequest(req, res, RATE_LIMITS['ai-recommendations']);
+    if (!auth) return;
+    const r = await handleAiRecommendations(req.body, req.headers as Record<string, unknown>, auth);
+    res.setHeader('Cache-Control', 'no-store');
     res.status(r.status).json(r.body);
   });
 
   // Community Room Moderation Endpoint
   app.post("/api/moderate-room", async (req, res) => {
-    const r = await handleModerateRoom(req.body, req.headers as Record<string, unknown>);
+    const auth = await guardApiRequest(req, res, RATE_LIMITS['moderate-room']);
+    if (!auth) return;
+    const r = await handleModerateRoom(req.body, req.headers as Record<string, unknown>, auth);
+    res.setHeader('Cache-Control', 'no-store');
     res.status(r.status).json(r.body);
   });
 

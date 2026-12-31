@@ -197,10 +197,15 @@ export async function enforceRateLimit(
   req: MinimalRequest,
   res: MinimalResponse,
   rule: RateLimitRule,
+  /** Doğrulanmış kullanıcı uid'si; verilirse kota IP yerine uid bazlıdır. */
+  identity?: string,
 ): Promise<boolean> {
   if (process.env.RATE_LIMIT_DISABLED === '1') return true;
 
-  const key = `anisync:rl:${rule.name}:${clientKeyFromHeaders(req?.headers)}`;
+  const subject = identity
+    ? `uid:${hashClientKey(identity)}`
+    : `ip:${clientKeyFromHeaders(req?.headers)}`;
+  const key = `anisync:rl:${rule.name}:${subject}`;
   let storeResult: RateLimitStoreResult;
   try {
     storeResult = await getRateLimitStore().consume(key, rule.windowMs);

@@ -47,11 +47,16 @@ async function verifyFirebaseIdToken(token) {
 }
 
 // src/lib/apiAuth.ts
+function headerValue(raw) {
+  if (typeof raw === "string") return raw;
+  if (Array.isArray(raw) && typeof raw[0] === "string") return raw[0];
+  return "";
+}
 async function requireApiAuth(headers) {
   const raw = headers && (headers["authorization"] ?? headers["Authorization"]);
-  const auth = typeof raw === "string" ? raw : "";
+  const auth = headerValue(raw);
   if (auth.startsWith("Bearer ")) {
-    const verified = await verifyFirebaseIdToken(auth.slice(7));
+    const verified = await verifyFirebaseIdToken(auth.slice(7).trim());
     if (verified) return { ok: true, uid: verified.uid };
     return { ok: false, status: 401, error: "Invalid token" };
   }
@@ -502,6 +507,17 @@ async function searchAniList(params) {
 }
 
 // src/lib/geminiEndpoints.ts
+var MAX_RECOMMENDATION_TITLES = 50;
+var MAX_RECOMMENDATION_TITLE_CHARS = 100;
+var MAX_RECOMMENDATION_GENRES = 30;
+var MAX_RECOMMENDATION_GENRE_CHARS = 60;
+function validateStringList(value, maxItems, maxChars) {
+  if (value === void 0 || value === null) return true;
+  if (!Array.isArray(value) || value.length > maxItems) return false;
+  return value.every(
+    (item) => typeof item === "string" && item.length <= maxChars
+  );
+}
 var ai = null;
 var aiInit = false;
 function getGeminiClient() {
@@ -511,13 +527,24 @@ function getGeminiClient() {
   }
   return ai;
 }
-async function handleAiRecommendations(body, headers) {
-  const auth = await requireApiAuth(headers);
+async function handleAiRecommendations(body, headers, preAuth) {
+  const auth = preAuth ?? await requireApiAuth(headers);
   if (!auth.ok) return { status: auth.status ?? 401, body: { error: auth.error ?? "Unauthorized" } };
   try {
     const { savedTitles, savedGenres, language } = body ?? {};
-    const titlesList = Array.isArray(savedTitles) && savedTitles.length > 0 ? savedTitles.join(", ") : "Attack on Titan, Demon Slayer, Jujutsu Kaisen";
-    const genresList = Array.isArray(savedGenres) && savedGenres.length > 0 ? savedGenres.join(", ") : "Aksiyon, Fantezi, Gizem";
+    if (!validateStringList(savedTitles, MAX_RECOMMENDATION_TITLES, MAX_RECOMMENDATION_TITLE_CHARS)) {
+      return { status: 400, body: { error: "INVALID_SAVED_TITLES" } };
+    }
+    if (!validateStringList(savedGenres, MAX_RECOMMENDATION_GENRES, MAX_RECOMMENDATION_GENRE_CHARS)) {
+      return { status: 400, body: { error: "INVALID_SAVED_GENRES" } };
+    }
+    if (language !== void 0 && language !== null && (typeof language !== "string" || language.length > 16)) {
+      return { status: 400, body: { error: "INVALID_LANGUAGE" } };
+    }
+    const titles = Array.isArray(savedTitles) ? savedTitles.map((t) => t.trim()).filter(Boolean) : [];
+    const genres = Array.isArray(savedGenres) ? savedGenres.map((g) => g.trim()).filter(Boolean) : [];
+    const titlesList = titles.length > 0 ? titles.slice(0, 20).join(", ") : "Attack on Titan, Demon Slayer, Jujutsu Kaisen";
+    const genresList = genres.length > 0 ? genres.slice(0, 12).join(", ") : "Aksiyon, Fantezi, Gizem";
     const lang = typeof language === "string" && language.trim() ? language.trim().slice(0, 5) : "tr";
     const client = getGeminiClient();
     if (!client) {
@@ -536,7 +563,8 @@ Bu izleme profiline dayanarak kullan\u0131c\u0131 i\xE7in tam 4 adet ki\u015Fise
 Kural: yaln\u0131zca ger\xE7ekten var olan animeler \xF6ner. Puan, b\xF6l\xFCm say\u0131s\u0131, g\xF6rsel URL'si veya kimlik UYDURMA; bu alanlar do\u011Frulanm\u0131\u015F katalogdan eklenecek. "reason" dili: ${lang}. A\xE7\u0131klama veya markdown yazma, yaln\u0131zca ge\xE7erli JSON dizisi d\xF6nd\xFCr.`;
     const response = await client.models.generateContent({
       model: "gemini-3.8-flash",
-      contents: prompt
+      contents: prompt,
+      config: { maxOutputTokens: 900 }
     });
     let rawText = response.text || "";
     rawText = rawText.replace(/```json/gi, "").replace(/```/g, "").trim();
@@ -698,9 +726,10 @@ function getRateLimitStore() {
   cachedStore = url && token ? createRedisStore(url, token) : createMemoryStore();
   return cachedStore;
 }
-async function enforceRateLimit(req, res, rule) {
+async function enforceRateLimit(req, res, rule, identity) {
   if (process.env.RATE_LIMIT_DISABLED === "1") return true;
-  const key = `anisync:rl:${rule.name}:${clientKeyFromHeaders(req?.headers)}`;
+  const subject = identity ? `uid:${hashClientKey(identity)}` : `ip:${clientKeyFromHeaders(req?.headers)}`;
+  const key = `anisync:rl:${rule.name}:${subject}`;
   let storeResult;
   try {
     storeResult = await getRateLimitStore().consume(key, rule.windowMs);
@@ -722,14 +751,62 @@ async function enforceRateLimit(req, res, rule) {
   return false;
 }
 
+// src/lib/apiGuard.ts
+var DEFAULT_ALLOWED_ORIGINS = [
+  "https://anisync-tau.vercel.app",
+  "capacitor://localhost",
+  "http://localhost",
+  "https://localhost"
+];
+function getAllowedOrigins() {
+  const extra = String(process.env.API_ALLOWED_ORIGINS ?? "").split(",").map((item) => item.trim().replace(/\/+$/, "")).filter(Boolean);
+  return [.../* @__PURE__ */ new Set([...DEFAULT_ALLOWED_ORIGINS, ...extra])];
+}
+function isOriginAllowed(origin) {
+  if (!origin) return false;
+  const normalized = origin.trim().replace(/\/+$/, "");
+  return getAllowedOrigins().includes(normalized);
+}
+function applyApiCors(req, res) {
+  const rawOrigin = req?.headers?.origin;
+  const origin = Array.isArray(rawOrigin) ? rawOrigin[0] : rawOrigin;
+  if (!origin) return;
+  res.setHeader("Vary", "Origin");
+  if (isOriginAllowed(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+  }
+}
+function handleApiPreflight(req, res) {
+  applyApiCors(req, res);
+  if (String(req?.method ?? "").toUpperCase() !== "OPTIONS") return false;
+  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  res.setHeader("Access-Control-Max-Age", "86400");
+  res.status(204).end?.();
+  return true;
+}
+async function guardApiRequest(req, res, rule) {
+  applyApiCors(req, res);
+  const auth = await requireApiAuth(req.headers);
+  if (!auth.ok) {
+    res.setHeader("Cache-Control", "no-store");
+    res.status(auth.status ?? 401).json({ error: auth.error ?? "Unauthorized" });
+    return null;
+  }
+  if (!await enforceRateLimit(req, res, rule, auth.uid)) return null;
+  return auth;
+}
+
 // server/api/ai-recommendations.ts
 async function handler(req, res) {
+  if (handleApiPreflight(req, res)) return;
   if (req.method !== "POST") {
-    res.setHeader("Allow", "POST");
+    res.setHeader("Allow", "POST, OPTIONS");
     return res.status(405).json({ error: "Method not allowed" });
   }
-  if (!await enforceRateLimit(req, res, RATE_LIMITS["ai-recommendations"])) return;
-  const r = await handleAiRecommendations(req.body, req.headers ?? {});
+  const auth = await guardApiRequest(req, res, RATE_LIMITS["ai-recommendations"]);
+  if (!auth) return;
+  const r = await handleAiRecommendations(req.body, req.headers ?? {}, auth);
   res.setHeader("Cache-Control", "no-store");
   res.status(r.status).json(r.body);
 }

@@ -1121,8 +1121,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const registerWithEmail = useCallback(async (email: string, pass: string) => {
     try {
       const credential = await createUserWithEmailAndPassword(auth, email, pass);
-      // Firestore kuralları email_verified ister; doğrulama mailini hemen
-      // gönder. Mail gönderilemezse kayıt geri alınmaz, sadece uyarılır.
+      // Kayıt sonrası doğrulama maili gönderilir; mail gönderilemezse kayıt
+      // geri alınmaz, sadece uyarılır (kurallar şimdilik email_verified zorlamıyor).
       try {
         await sendEmailVerification(credential.user);
       } catch (mailErr) {

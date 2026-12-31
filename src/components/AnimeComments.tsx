@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAppStore } from '../context/AppStore';
 import { db } from '../firebase';
-import { collection, query, where, orderBy, onSnapshot, addDoc, serverTimestamp, deleteDoc, doc } from 'firebase/firestore';
+import { collection, query, where, orderBy, limit, onSnapshot, addDoc, serverTimestamp, deleteDoc, doc } from 'firebase/firestore';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 import { Loader2, MessageSquare, Send, Trash2, RefreshCw, AlertTriangle } from 'lucide-react';
 import { useToastStore } from '../store/useToastStore';
@@ -9,6 +9,8 @@ import { formatRelativeTime, toDateSafe } from '../lib/utils';
 import { resolveAvatar, getDefaultAvatar } from '../lib/avatar';
 import { motion, AnimatePresence } from 'motion/react';
 import { ReportButton } from './ReportButton';
+
+const COMMENTS_PAGE_SIZE = 20;
 
 interface AnimeComment {
   id: string;
@@ -30,16 +32,28 @@ export const AnimeComments = ({ animeId }: { animeId: number }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [retryToken, setRetryToken] = useState(0);
+  // Sayfalama: her sayfada en fazla 20 yorum dinlenir; "daha fazla" limit'i
+  // büyütür. Sınırsız onSnapshot maliyetini ve uzun listeyi önler.
+  const [visibleLimit, setVisibleLimit] = useState(COMMENTS_PAGE_SIZE);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+
+  useEffect(() => {
+    setVisibleLimit(COMMENTS_PAGE_SIZE);
+    setComments([]);
+    setHasMore(false);
+  }, [animeId]);
 
   useEffect(() => {
     if (!animeId) return;
 
-    setLoading(true);
+    if (visibleLimit === COMMENTS_PAGE_SIZE) setLoading(true);
     setLoadError(false);
     const q = query(
       collection(db, 'animeComments'),
       where('animeId', '==', animeId),
-      orderBy('createdAt', 'desc')
+      orderBy('createdAt', 'desc'),
+      limit(visibleLimit)
     );
 
     const unsubscribe = onSnapshot(q, (snapshot) => {
@@ -48,16 +62,19 @@ export const AnimeComments = ({ animeId }: { animeId: number }) => {
         ...doc.data()
       })) as AnimeComment[];
       setComments(fetchedComments);
+      setHasMore(snapshot.docs.length === visibleLimit);
       setLoading(false);
+      setLoadingMore(false);
     }, (error) => {
       console.error("Error fetching comments: ", error);
       // Sessizce "yorum yok" gösterme: kullanıcıya yükleme hatasını bildir.
       setLoadError(true);
       setLoading(false);
+      setLoadingMore(false);
     });
 
     return () => unsubscribe();
-  }, [animeId, retryToken]);
+  }, [animeId, retryToken, visibleLimit]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -97,7 +114,7 @@ export const AnimeComments = ({ animeId }: { animeId: number }) => {
   return (
     <div className="mt-12">
       <h3 className="text-2xl font-black text-white mb-6 uppercase tracking-tighter border-b-4 border-white pb-2 inline-flex items-center gap-2">
-        <MessageSquare size={24} strokeWidth={3} /> {t('comments_title')} ({comments.length})
+        <MessageSquare size={24} strokeWidth={3} /> {t('comments_title')} ({comments.length}{hasMore ? '+' : ''})
       </h3>
 
       {currentUser ? (
@@ -204,6 +221,22 @@ export const AnimeComments = ({ animeId }: { animeId: number }) => {
               </motion.div>
             ))}
           </AnimatePresence>
+          {hasMore && (
+            <div className="flex justify-center pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setLoadingMore(true);
+                  setVisibleLimit((v) => v + COMMENTS_PAGE_SIZE);
+                }}
+                disabled={loadingMore}
+                className="inline-flex min-h-[44px] items-center gap-2 border-2 border-black bg-black px-6 py-2 text-xs font-black uppercase tracking-widest text-white transition-colors hover:bg-rose-600 disabled:opacity-50"
+              >
+                {loadingMore && <Loader2 size={14} className="animate-spin" />}
+                {loadingMore ? t('forum_load_more_loading') : t('forum_load_more')}
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>

@@ -50,4 +50,54 @@ describe('errorReporting', () => {
     expect((crumbs[0].data as Record<string, unknown>).url).toBe('/anime/16498');
     expect(crumbs[1]).toEqual({ message: 'plain' });
   });
+
+  it('masks emails, bearer tokens and URL queries in messages and exceptions (G-23)', () => {
+    const cleaned = scrubEvent({
+      message: 'login failed for user@example.com Bearer abc.def-123',
+      logentry: { message: 'mail a@b.co', formatted: 'https://api.test/x?token=secret' },
+      exception: {
+        values: [
+          { type: 'Error', value: 'contact me at foo.bar+tag@example.org' },
+          { type: 'Other', value: 'safe message' },
+        ],
+      },
+    });
+    expect(cleaned.message).toBe('login failed for [email] Bearer [redacted]');
+    const logentry = cleaned.logentry as Record<string, unknown>;
+    expect(logentry.message).toBe('mail [email]');
+    expect(logentry.formatted).toBe('https://api.test/x');
+    const values = (cleaned.exception as { values: Array<Record<string, unknown>> }).values;
+    expect(values[0].value).toBe('contact me at [email]');
+    expect(values[1].value).toBe('safe message');
+  });
+
+  it('drops unknown extra keys, sensitive request headers and unknown breadcrumb data', () => {
+    const cleaned = scrubEvent({
+      request: {
+        url: 'https://app.test/page?x=1',
+        headers: { Authorization: 'Bearer secret' },
+        query_string: 'token=secret',
+      },
+      extra: {
+        surface: 'checkout',
+        componentStack: 'in <App> at user@example.com',
+        userEmail: 'leak@example.com',
+        rawPayload: { password: 'x' },
+      },
+      breadcrumbs: [
+        { message: 'mail user@example.com', data: { url: '/x?t=1', email: 'a@b.co', status_code: 500 } },
+      ],
+    });
+    const request = cleaned.request as Record<string, unknown>;
+    expect(request.headers).toBeUndefined();
+    expect(request.query_string).toBeUndefined();
+    const extra = cleaned.extra as Record<string, unknown>;
+    expect(extra.surface).toBe('checkout');
+    expect(extra.componentStack).toBe('in <App> at [email]');
+    expect(extra.userEmail).toBeUndefined();
+    expect(extra.rawPayload).toBeUndefined();
+    const crumbs = cleaned.breadcrumbs as Array<Record<string, unknown>>;
+    expect(crumbs[0].message).toBe('mail [email]');
+    expect(crumbs[0].data).toEqual({ url: '/x', status_code: 500 });
+  });
 });

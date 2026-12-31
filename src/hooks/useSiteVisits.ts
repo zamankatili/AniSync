@@ -42,6 +42,15 @@ const EMPTY_COUNTS: VisitCounts = { day: null, week: null, month: null, year: nu
 const COUNT_CACHE_TTL_MS = 30_000;
 const REFRESH_MS = 5 * 60_000;
 
+/**
+ * G-09: `siteVisits` okuması kurallarda admin'e kapatıldı (bireysel
+ * zaman+bölge kayıtları herkese açık listelenemez). Topluluk sayacı bu
+ * nedenle kullanıcıya gösterilmez; istemci her zaman bu cihazın yerel
+ * kayıtlarını gösterir ve kaynağı "bu cihaz" olarak etiketler. Kayıt yazımı
+ * ileride sunucu tarafı toplulaştırma (Admin SDK) için devam eder.
+ */
+const COMMUNITY_VISITS_ENABLED = false;
+
 /** Aynı gün birden fazla kart/StrictMode olsa da tek yazım denemesi yapılır. */
 let attemptedVisitDay: string | null = null;
 
@@ -141,7 +150,7 @@ export function useSiteVisits(): SiteVisitState {
       if (isNew) void recordDailyVisit(dayKey);
 
       const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
-      if (offline) {
+      if (offline || !COMMUNITY_VISITS_ENABLED) {
         if (!cancelled) {
           setState({ counts: countDeviceVisits(readVisitDays(), starts, now), source: 'device', loading: false });
         }
@@ -198,10 +207,14 @@ export interface VisitCountriesState {
  * Okuma başarısızsa boş liste döner (bölüm gizlenir).
  */
 export function useVisitCountries(enabled = true): VisitCountriesState {
-  const [state, setState] = useState<VisitCountriesState>({ countries: [], total: 0, loading: enabled });
+  const [state, setState] = useState<VisitCountriesState>({
+    countries: [],
+    total: 0,
+    loading: enabled && COMMUNITY_VISITS_ENABLED,
+  });
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || !COMMUNITY_VISITS_ENABLED) return;
     let cancelled = false;
     void (async () => {
       try {

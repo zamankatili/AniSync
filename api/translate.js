@@ -47,11 +47,16 @@ async function verifyFirebaseIdToken(token) {
 }
 
 // src/lib/apiAuth.ts
+function headerValue(raw) {
+  if (typeof raw === "string") return raw;
+  if (Array.isArray(raw) && typeof raw[0] === "string") return raw[0];
+  return "";
+}
 async function requireApiAuth(headers) {
   const raw = headers && (headers["authorization"] ?? headers["Authorization"]);
-  const auth = typeof raw === "string" ? raw : "";
+  const auth = headerValue(raw);
   if (auth.startsWith("Bearer ")) {
-    const verified = await verifyFirebaseIdToken(auth.slice(7));
+    const verified = await verifyFirebaseIdToken(auth.slice(7).trim());
     if (verified) return { ok: true, uid: verified.uid };
     return { ok: false, status: 401, error: "Invalid token" };
   }
@@ -163,6 +168,7 @@ var limiter = createRateLimiter(700);
 var cache = createTtlCache({ ttlMs: 15 * 60 * 1e3 });
 
 // src/lib/geminiEndpoints.ts
+var MAX_TRANSLATE_CHARS = 2e3;
 var ai = null;
 var aiInit = false;
 function getGeminiClient() {
@@ -172,32 +178,28 @@ function getGeminiClient() {
   }
   return ai;
 }
-var hashText = (value) => {
-  let result = 5381;
-  for (let i = 0; i < value.length; i += 1) {
-    result = (result << 5) + result + value.charCodeAt(i) | 0;
-  }
-  return (result >>> 0).toString(36);
-};
 var translationCache = /* @__PURE__ */ new Map();
 var MAX_TRANSLATION_CACHE = 300;
-async function handleTranslate(body, headers) {
-  const auth = await requireApiAuth(headers);
+async function handleTranslate(body, headers, preAuth) {
+  const auth = preAuth ?? await requireApiAuth(headers);
   if (!auth.ok) return { status: auth.status ?? 401, body: { error: auth.error ?? "Unauthorized" } };
   try {
+    const { text, targetLang } = body ?? {};
+    if (typeof text !== "string" || !text.trim() || typeof targetLang !== "string" || !targetLang) {
+      return { status: 400, body: { error: "Missing text or targetLang" } };
+    }
+    if (text.length > MAX_TRANSLATE_CHARS) {
+      return { status: 400, body: { error: "TEXT_TOO_LONG", maxChars: MAX_TRANSLATE_CHARS } };
+    }
+    const lang = targetLang.toLowerCase().slice(0, 2);
+    if (!["tr", "en", "ja", "fr"].includes(lang)) {
+      return { status: 400, body: { error: "Unsupported target language" } };
+    }
     const client = getGeminiClient();
     if (!client) {
       return { status: 503, body: { error: "Gemini API key is not configured" } };
     }
-    const { text, targetLang } = body ?? {};
-    if (!text || !targetLang) {
-      return { status: 400, body: { error: "Missing text or targetLang" } };
-    }
-    const lang = String(targetLang).toLowerCase().slice(0, 2);
-    if (!["tr", "en", "ja", "fr"].includes(lang)) {
-      return { status: 400, body: { error: "Unsupported target language" } };
-    }
-    const cacheKey = `${lang}:${hashText(String(text))}:${String(text).length}`;
+    const cacheKey = `${lang}:${text}`;
     const cached = translationCache.get(cacheKey);
     if (cached) {
       return { status: 200, body: { translation: cached, cached: true } };
@@ -207,7 +209,8 @@ async function handleTranslate(body, headers) {
 Text: ${text}`;
     const response = await client.models.generateContent({
       model: "gemini-3.1-pro-preview",
-      contents: prompt
+      contents: prompt,
+      config: { maxOutputTokens: 1600 }
     });
     const translation = response.text ?? "";
     if (translation) {
@@ -336,9 +339,10 @@ function getRateLimitStore() {
   cachedStore = url && token ? createRedisStore(url, token) : createMemoryStore();
   return cachedStore;
 }
-async function enforceRateLimit(req, res, rule) {
+async function enforceRateLimit(req, res, rule, identity) {
   if (process.env.RATE_LIMIT_DISABLED === "1") return true;
-  const key = `anisync:rl:${rule.name}:${clientKeyFromHeaders(req?.headers)}`;
+  const subject = identity ? `uid:${hashClientKey(identity)}` : `ip:${clientKeyFromHeaders(req?.headers)}`;
+  const key = `anisync:rl:${rule.name}:${subject}`;
   let storeResult;
   try {
     storeResult = await getRateLimitStore().consume(key, rule.windowMs);
@@ -360,14 +364,62 @@ async function enforceRateLimit(req, res, rule) {
   return false;
 }
 
+// src/lib/apiGuard.ts
+var DEFAULT_ALLOWED_ORIGINS = [
+  "https://anisync-tau.vercel.app",
+  "capacitor://localhost",
+  "http://localhost",
+  "https://localhost"
+];
+function getAllowedOrigins() {
+  const extra = String(process.env.API_ALLOWED_ORIGINS ?? "").split(",").map((item) => item.trim().replace(/\/+$/, "")).filter(Boolean);
+  return [.../* @__PURE__ */ new Set([...DEFAULT_ALLOWED_ORIGINS, ...extra])];
+}
+function isOriginAllowed(origin) {
+  if (!origin) return false;
+  const normalized = origin.trim().replace(/\/+$/, "");
+  return getAllowedOrigins().includes(normalized);
+}
+function applyApiCors(req, res) {
+  const rawOrigin = req?.headers?.origin;
+  const origin = Array.isArray(rawOrigin) ? rawOrigin[0] : rawOrigin;
+  if (!origin) return;
+  res.setHeader("Vary", "Origin");
+  if (isOriginAllowed(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+  }
+}
+function handleApiPreflight(req, res) {
+  applyApiCors(req, res);
+  if (String(req?.method ?? "").toUpperCase() !== "OPTIONS") return false;
+  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  res.setHeader("Access-Control-Max-Age", "86400");
+  res.status(204).end?.();
+  return true;
+}
+async function guardApiRequest(req, res, rule) {
+  applyApiCors(req, res);
+  const auth = await requireApiAuth(req.headers);
+  if (!auth.ok) {
+    res.setHeader("Cache-Control", "no-store");
+    res.status(auth.status ?? 401).json({ error: auth.error ?? "Unauthorized" });
+    return null;
+  }
+  if (!await enforceRateLimit(req, res, rule, auth.uid)) return null;
+  return auth;
+}
+
 // server/api/translate.ts
 async function handler(req, res) {
+  if (handleApiPreflight(req, res)) return;
   if (req.method !== "POST") {
-    res.setHeader("Allow", "POST");
+    res.setHeader("Allow", "POST, OPTIONS");
     return res.status(405).json({ error: "Method not allowed" });
   }
-  if (!await enforceRateLimit(req, res, RATE_LIMITS.translate)) return;
-  const r = await handleTranslate(req.body, req.headers ?? {});
+  const auth = await guardApiRequest(req, res, RATE_LIMITS.translate);
+  if (!auth) return;
+  const r = await handleTranslate(req.body, req.headers ?? {}, auth);
   res.setHeader("Cache-Control", "no-store");
   res.status(r.status).json(r.body);
 }

@@ -4,12 +4,12 @@ import { useAppStore } from '../../context/AppStore';
 import { useToastStore } from '../../store/useToastStore';
 import { useRemoteConfig } from '../../hooks/useRemoteConfig';
 import { DEFAULT_REMOTE_CONFIG, type RemoteConfig } from '../../lib/adminConfig';
-import { collection, doc, getDocs, addDoc, orderBy, query, limit, updateDoc, deleteDoc, setDoc, serverTimestamp, writeBatch } from 'firebase/firestore';
+import { collection, doc, getDocs, addDoc, orderBy, query, where, limit, updateDoc, deleteDoc, setDoc, serverTimestamp, writeBatch } from 'firebase/firestore';
 import { db } from '../../firebase';
 import { SEED_POLLS, generateMorePolls, dedupePollsByQuestion } from '../../data/polls';
 import { cn } from '../../lib/utils';
 import { isBootstrapAdminEmail } from '../../lib/adminConfig';
-import { Shield, Users, Flag, Settings, RefreshCw, Check, Inbox, Ghost } from 'lucide-react';
+import { Shield, Users, Flag, Settings, RefreshCw, Check, Inbox, Ghost, History } from 'lucide-react';
 import { useDialogA11y } from '../../hooks/useDialogA11y';
 import { useModalStore } from '../../store/useModalStore';
 import {
@@ -19,7 +19,7 @@ import {
 } from '../../lib/confessionsApi';
 import type { ConfessionModerationRow, ConfessionStatus } from '../../data/confessions';
 
-type Tab = 'flags' | 'users' | 'reports' | 'confessions' | 'data';
+type Tab = 'flags' | 'users' | 'reports' | 'confessions' | 'data' | 'audit';
 
 interface FirestoreUserDoc extends Record<string, unknown> {
   id: string;
@@ -51,6 +51,16 @@ interface DataRequestRow {
   createdAt?: any;
 }
 
+interface AdminAuditRow {
+  id: string;
+  action?: string;
+  target?: string;
+  details?: Record<string, unknown>;
+  actorUid?: string;
+  actorEmail?: string | null;
+  createdAt?: any;
+}
+
 export const AdminPage: React.FC = () => {
   const { t, currentLang } = useAppTranslation();
   const [tab, setTab] = useState<Tab>('flags');
@@ -61,6 +71,7 @@ export const AdminPage: React.FC = () => {
   const [reports, setReports] = useState<ReportRow[]>([]);
   const [confessionQueue, setConfessionQueue] = useState<ConfessionModerationRow[]>([]);
   const [dataRequests, setDataRequests] = useState<DataRequestRow[]>([]);
+  const [auditRows, setAuditRows] = useState<AdminAuditRow[]>([]);
   const [seedingPolls, setSeedingPolls] = useState(false);
   const [pendingConfirm, setPendingConfirm] = useState<{ run: () => Promise<void> } | null>(null);
   const confirmPanelRef = useRef<HTMLDivElement>(null);
@@ -139,18 +150,25 @@ export const AdminPage: React.FC = () => {
     return maybe && typeof maybe.toMillis === 'function' ? (maybe.toMillis as () => number)() : 0;
   };
 
-  const fetchRecentDocs = async (collectionName: string) => {
+  const fetchRecentDocs = async (collectionName: string, onlyStatus?: string) => {
+    const base = collection(db, collectionName);
     try {
-      const snap = await getDocs(query(collection(db, collectionName), orderBy('createdAt', 'desc'), limit(50)));
+      const snap = await getDocs(
+        onlyStatus
+          ? query(base, where('status', '==', onlyStatus), orderBy('createdAt', 'desc'), limit(50))
+          : query(base, orderBy('createdAt', 'desc'), limit(50)),
+      );
       const rows = snap.docs.map(d => ({ id: d.id, ...(d.data() as any) }));
       if (rows.length > 0) return rows;
     } catch {
       // Aşağıdaki düz liste fallback'ine düş.
     }
-    const snap = await getDocs(query(collection(db, collectionName), limit(50)));
+    const snap = onlyStatus
+      ? await getDocs(query(base, where('status', '==', onlyStatus), limit(200)))
+      : await getDocs(query(base, limit(50)));
     const rows = snap.docs.map(d => ({ id: d.id, ...(d.data() as any) }));
     rows.sort((a: any, b: any) => createdAtMs(b.createdAt) - createdAtMs(a.createdAt));
-    return rows;
+    return rows.slice(0, 50);
   };
 
   const loadUsers = async () => {
@@ -186,9 +204,21 @@ export const AdminPage: React.FC = () => {
   const loadReports = async () => {
     setLoading(true);
     try {
-      setReports(await fetchRecentDocs('reports'));
+      // Yalnız açık şikayetler kuyrukta görünür; arşivlenenler `resolved` olur (G-10).
+      setReports(await fetchRecentDocs('reports', 'open'));
     } catch {
       addToast(t('admin_reports_load_failed', { defaultValue: 'Şikayetler yüklenemedi' }), 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loadAuditLog = async () => {
+    setLoading(true);
+    try {
+      setAuditRows(await fetchRecentDocs('adminActions'));
+    } catch {
+      addToast(t('admin_audit_load_failed'), 'error');
     } finally {
       setLoading(false);
     }
@@ -309,6 +339,7 @@ export const AdminPage: React.FC = () => {
     if (tab === 'reports') loadReports();
     if (tab === 'confessions') loadConfessionQueue();
     if (tab === 'data') loadDataRequests();
+    if (tab === 'audit') loadAuditLog();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab]);
 
@@ -427,6 +458,7 @@ export const AdminPage: React.FC = () => {
           { id: 'reports', icon: Flag, label: t('admin_tab_reports', 'Şikayetler') },
           { id: 'confessions', icon: Ghost, label: t('admin_tab_confessions') },
           { id: 'data', icon: Inbox, label: t('admin_tab_data', 'Veri Talepleri') },
+          { id: 'audit', icon: History, label: t('admin_tab_audit') },
         ] as const).map((tabItem) => {
           const Icon = tabItem.icon;
           const active = tab === tabItem.id;
@@ -722,6 +754,37 @@ export const AdminPage: React.FC = () => {
               </div>
             ))}
             {dataRequests.length === 0 && !loading && <p className="text-xs text-neutral-600 font-bold uppercase text-center py-6">{t('admin_no_data_requests', 'Talep yok')}</p>}
+          </div>
+        </section>
+      )}
+
+      {tab === 'audit' && (
+        <section className="bg-neutral-900 border-2 border-white/20 p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-black uppercase text-white">{t('admin_section_audit')}</h2>
+            <button onClick={loadAuditLog} className="p-2 text-neutral-400 hover:text-white" title={t('refresh')}><RefreshCw size={16} /></button>
+          </div>
+          <p className="text-[10px] text-neutral-500 uppercase font-bold">{t('admin_audit_hint')}</p>
+          {loading && <p className="text-xs text-neutral-500 font-bold uppercase">{t('loading')}</p>}
+          <div className="space-y-2">
+            {auditRows.map((row) => (
+              <div key={row.id} className="border-2 border-white/10 p-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[10px] font-black uppercase px-2 py-0.5 border border-amber-400 text-amber-300">{row.action ?? '?'}</span>
+                  <span className="text-[10px] text-neutral-400 font-mono break-all">{row.target ?? '—'}</span>
+                  <span className="text-[10px] text-neutral-500 ml-auto">{row.createdAt ? new Date(createdAtMs(row.createdAt)).toLocaleString(currentLang) : '—'}</span>
+                </div>
+                <div className="text-[10px] text-neutral-500 font-mono break-all mt-1">
+                  {row.actorEmail || row.actorUid || '—'}
+                  {row.details && Object.keys(row.details).length > 0 && (
+                    <span className="text-neutral-400"> · {JSON.stringify(row.details)}</span>
+                  )}
+                </div>
+              </div>
+            ))}
+            {auditRows.length === 0 && !loading && (
+              <p className="text-xs text-neutral-600 font-bold uppercase text-center py-6">{t('admin_audit_empty')}</p>
+            )}
           </div>
         </section>
       )}

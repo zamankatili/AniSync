@@ -4,8 +4,27 @@
  * Kimlik doğrulaması `requireApiAuth` üzerinden (üretimde Bearer token zorunlu).
  */
 import { GoogleGenAI } from '@google/genai';
-import { requireApiAuth } from './apiAuth';
+import { requireApiAuth, type ApiAuthResult } from './apiAuth';
 import { searchAniList } from './api/anilist';
+
+/** Girdi tavanları: prompt maliyeti ve kötüye kullanımı sınırlar. */
+export const MAX_TRANSLATE_CHARS = 2000;
+export const MAX_RECOMMENDATION_TITLES = 50;
+export const MAX_RECOMMENDATION_TITLE_CHARS = 100;
+export const MAX_RECOMMENDATION_GENRES = 30;
+export const MAX_RECOMMENDATION_GENRE_CHARS = 60;
+
+function validateStringList(
+  value: unknown,
+  maxItems: number,
+  maxChars: number,
+): value is string[] {
+  if (value === undefined || value === null) return true;
+  if (!Array.isArray(value) || value.length > maxItems) return false;
+  return value.every(
+    (item) => typeof item === 'string' && item.length <= maxChars,
+  );
+}
 
 let ai: GoogleGenAI | null = null;
 let aiInit = false;
@@ -22,39 +41,41 @@ export interface EndpointResult {
   body: any;
 }
 
-const hashText = (value: string): string => {
-  let result = 5381;
-  for (let i = 0; i < value.length; i += 1) {
-    result = ((result << 5) + result + value.charCodeAt(i)) | 0;
-  }
-  return (result >>> 0).toString(36);
-};
-
 const translationCache = new Map<string, string>();
 const MAX_TRANSLATION_CACHE = 300;
 
 // ─── POST /api/translate ───────────────────────────────────────
-export async function handleTranslate(body: any, headers: Record<string, unknown>): Promise<EndpointResult> {
-  const auth = await requireApiAuth(headers);
+export async function handleTranslate(
+  body: any,
+  headers: Record<string, unknown>,
+  preAuth?: ApiAuthResult,
+): Promise<EndpointResult> {
+  const auth = preAuth ?? (await requireApiAuth(headers));
   if (!auth.ok) return { status: auth.status ?? 401, body: { error: auth.error ?? 'Unauthorized' } };
 
   try {
-    const client = getGeminiClient();
-    if (!client) {
-      return { status: 503, body: { error: 'Gemini API key is not configured' } };
-    }
     const { text, targetLang } = body ?? {};
-    if (!text || !targetLang) {
+    if (typeof text !== 'string' || !text.trim() || typeof targetLang !== 'string' || !targetLang) {
       return { status: 400, body: { error: 'Missing text or targetLang' } };
     }
+    // Girdi tavanı: çok uzun metin Gemini kotasını tek istekte tüketemez.
+    if (text.length > MAX_TRANSLATE_CHARS) {
+      return { status: 400, body: { error: 'TEXT_TOO_LONG', maxChars: MAX_TRANSLATE_CHARS } };
+    }
 
-    const lang = String(targetLang).toLowerCase().slice(0, 2);
+    const lang = targetLang.toLowerCase().slice(0, 2);
     if (!['tr', 'en', 'ja', 'fr'].includes(lang)) {
       return { status: 400, body: { error: 'Unsupported target language' } };
     }
 
+    const client = getGeminiClient();
+    if (!client) {
+      return { status: 503, body: { error: 'Gemini API key is not configured' } };
+    }
+
     // Aynı çeviri tekrar istenirse Gemini kotasını harcamadan dön.
-    const cacheKey = `${lang}:${hashText(String(text))}:${String(text).length}`;
+    // Anahtar metnin tamamını içerir (hash çakışmasıyla yanlış çeviri olmaz).
+    const cacheKey = `${lang}:${text}`;
     const cached = translationCache.get(cacheKey);
     if (cached) {
       return { status: 200, body: { translation: cached, cached: true } };
@@ -65,6 +86,7 @@ export async function handleTranslate(body: any, headers: Record<string, unknown
     const response = await client.models.generateContent({
       model: 'gemini-3.1-pro-preview',
       contents: prompt,
+      config: { maxOutputTokens: 1600 },
     });
 
     const translation = response.text ?? '';
@@ -87,14 +109,33 @@ export async function handleTranslate(body: any, headers: Record<string, unknown
 }
 
 // ─── POST /api/ai-recommendations ──────────────────────────────
-export async function handleAiRecommendations(body: any, headers: Record<string, unknown>): Promise<EndpointResult> {
-  const auth = await requireApiAuth(headers);
+export async function handleAiRecommendations(
+  body: any,
+  headers: Record<string, unknown>,
+  preAuth?: ApiAuthResult,
+): Promise<EndpointResult> {
+  const auth = preAuth ?? (await requireApiAuth(headers));
   if (!auth.ok) return { status: auth.status ?? 401, body: { error: auth.error ?? 'Unauthorized' } };
 
   try {
     const { savedTitles, savedGenres, language } = body ?? {};
-    const titlesList = Array.isArray(savedTitles) && savedTitles.length > 0 ? savedTitles.join(', ') : 'Attack on Titan, Demon Slayer, Jujutsu Kaisen';
-    const genresList = Array.isArray(savedGenres) && savedGenres.length > 0 ? savedGenres.join(', ') : 'Aksiyon, Fantezi, Gizem';
+    if (!validateStringList(savedTitles, MAX_RECOMMENDATION_TITLES, MAX_RECOMMENDATION_TITLE_CHARS)) {
+      return { status: 400, body: { error: 'INVALID_SAVED_TITLES' } };
+    }
+    if (!validateStringList(savedGenres, MAX_RECOMMENDATION_GENRES, MAX_RECOMMENDATION_GENRE_CHARS)) {
+      return { status: 400, body: { error: 'INVALID_SAVED_GENRES' } };
+    }
+    if (language !== undefined && language !== null && (typeof language !== 'string' || language.length > 16)) {
+      return { status: 400, body: { error: 'INVALID_LANGUAGE' } };
+    }
+    const titles = Array.isArray(savedTitles)
+      ? savedTitles.map((t) => t.trim()).filter(Boolean)
+      : [];
+    const genres = Array.isArray(savedGenres)
+      ? savedGenres.map((g) => g.trim()).filter(Boolean)
+      : [];
+    const titlesList = titles.length > 0 ? titles.slice(0, 20).join(', ') : 'Attack on Titan, Demon Slayer, Jujutsu Kaisen';
+    const genresList = genres.length > 0 ? genres.slice(0, 12).join(', ') : 'Aksiyon, Fantezi, Gizem';
     const lang = typeof language === 'string' && language.trim() ? language.trim().slice(0, 5) : 'tr';
 
     const client = getGeminiClient();
@@ -116,7 +157,8 @@ Kural: yalnızca gerçekten var olan animeler öner. Puan, bölüm sayısı, gö
 
     const response = await client.models.generateContent({
       model: 'gemini-3.8-flash',
-      contents: prompt
+      contents: prompt,
+      config: { maxOutputTokens: 900 },
     });
 
     let rawText = response.text || '';
@@ -185,8 +227,12 @@ interface ModerateRoomResult {
   reason: string;
 }
 
-export async function handleModerateRoom(body: any, headers: Record<string, unknown>): Promise<EndpointResult> {
-  const auth = await requireApiAuth(headers);
+export async function handleModerateRoom(
+  body: any,
+  headers: Record<string, unknown>,
+  preAuth?: ApiAuthResult,
+): Promise<EndpointResult> {
+  const auth = preAuth ?? (await requireApiAuth(headers));
   if (!auth.ok) return { status: auth.status ?? 401, body: { error: auth.error ?? 'Unauthorized' } };
 
   const name = typeof body?.name === 'string' ? body.name.trim().slice(0, 60) : '';
@@ -216,6 +262,7 @@ Return ONLY this JSON object, no markdown, no explanation:
     const response = await client.models.generateContent({
       model: 'gemini-3.8-flash',
       contents: prompt,
+      config: { maxOutputTokens: 160 },
     });
 
     const raw = (response.text || '').replace(/```json/gi, '').replace(/```/g, '').trim();

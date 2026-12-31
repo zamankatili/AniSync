@@ -45,6 +45,7 @@ export const Profile = () => {
   const [isTasteModalOpen, setIsTasteModalOpen] = useState(false);
   const [targetProfile, setTargetProfile] = useState<Partial<UserProfile> | null>(null);
   const [targetWatchlist, setTargetWatchlist] = useState<WatchlistItem[]>([]);
+  const [targetWatchlistPrivate, setTargetWatchlistPrivate] = useState(false);
   const [targetProfileError, setTargetProfileError] = useState(false);
   const [loadingProfile, setLoadingProfile] = useState(false);
   const [deleteRequestPending, setDeleteRequestPending] = useState(false);
@@ -131,17 +132,24 @@ export const Profile = () => {
           // gösterilir; kendi profilin asla yerine konmaz.
           const docRef = doc(db, 'usersPublic', uid);
           const docSnap = await getDoc(docRef);
-          if (docSnap.exists()) {
-            setTargetProfile(docSnap.data() as Partial<UserProfile>);
-          } else {
-             setTargetProfile({ name: t('mysterious_viewer'), handle: 'unknown', avatarSeed: '123' });
-          }
+          const publicProfile: Partial<UserProfile> = docSnap.exists()
+            ? (docSnap.data() as Partial<UserProfile>)
+            : { name: t('mysterious_viewer'), handle: 'unknown', avatarSeed: '123' };
 
-          const wlistRef = collection(db, `users/${uid}/watchlist`);
-          const wlistSnap = await getDocs(wlistRef);
-          const wlist: WatchlistItem[] = [];
-          wlistSnap.forEach(d => wlist.push(d.data() as WatchlistItem));
-          setTargetWatchlist(wlist.sort((a,b) => new Date(b.addedAt).getTime() - new Date(a.addedAt).getTime()));
+          // İzleme listesi kişisel veridir; kurallar başkasına okumayı kapatır.
+          // Erişim yoksa uydurma 0/boş istatistik yerine dürüst "gizli" durumu.
+          try {
+            const wlistRef = collection(db, `users/${uid}/watchlist`);
+            const wlistSnap = await getDocs(wlistRef);
+            const wlist: WatchlistItem[] = [];
+            wlistSnap.forEach(d => wlist.push(d.data() as WatchlistItem));
+            setTargetWatchlist(wlist.sort((a,b) => new Date(b.addedAt).getTime() - new Date(a.addedAt).getTime()));
+            setTargetWatchlistPrivate(false);
+          } catch {
+            setTargetWatchlist([]);
+            setTargetWatchlistPrivate(true);
+          }
+          setTargetProfile(publicProfile);
         } catch (e) {
           console.error(e);
           setTargetProfileError(true);
@@ -400,7 +408,17 @@ export const Profile = () => {
         </div>
       </div>
 
+      {!isOwnProfile && targetWatchlistPrivate && (
+        <div className="bg-white border-4 border-black p-5 md:p-6 neo-shadow" role="status">
+          <p className="text-sm md:text-base font-black text-black uppercase tracking-widest">
+            {t('profile_watchlist_private')}
+          </p>
+        </div>
+      )}
+
       {/* Stats Grid */}
+      {(isOwnProfile || !targetWatchlistPrivate) && (
+      <>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
         {stats.map((stat, i) => (
           <motion.div 
@@ -460,6 +478,8 @@ export const Profile = () => {
           onSelectFeaturedBadge={handleSelectFeaturedBadge}
         />
       </motion.div>
+      </>
+      )}
 
       {/* Kendi sezon rozetleri (Faz 3): yalnız tamamlanmış sezon varsa */}
       {ownSeasonBadgeIds.length > 0 && (

@@ -47,11 +47,16 @@ async function verifyFirebaseIdToken(token) {
 }
 
 // src/lib/apiAuth.ts
+function headerValue(raw) {
+  if (typeof raw === "string") return raw;
+  if (Array.isArray(raw) && typeof raw[0] === "string") return raw[0];
+  return "";
+}
 async function requireApiAuth(headers) {
   const raw = headers && (headers["authorization"] ?? headers["Authorization"]);
-  const auth = typeof raw === "string" ? raw : "";
+  const auth = headerValue(raw);
   if (auth.startsWith("Bearer ")) {
-    const verified = await verifyFirebaseIdToken(auth.slice(7));
+    const verified = await verifyFirebaseIdToken(auth.slice(7).trim());
     if (verified) return { ok: true, uid: verified.uid };
     return { ok: false, status: 401, error: "Invalid token" };
   }
@@ -172,8 +177,8 @@ function getGeminiClient() {
   }
   return ai;
 }
-async function handleModerateRoom(body, headers) {
-  const auth = await requireApiAuth(headers);
+async function handleModerateRoom(body, headers, preAuth) {
+  const auth = preAuth ?? await requireApiAuth(headers);
   if (!auth.ok) return { status: auth.status ?? 401, body: { error: auth.error ?? "Unauthorized" } };
   const name = typeof body?.name === "string" ? body.name.trim().slice(0, 60) : "";
   const topic = typeof body?.topic === "string" ? body.topic.trim().slice(0, 160) : "";
@@ -197,7 +202,8 @@ Return ONLY this JSON object, no markdown, no explanation:
   try {
     const response = await client.models.generateContent({
       model: "gemini-3.8-flash",
-      contents: prompt
+      contents: prompt,
+      config: { maxOutputTokens: 160 }
     });
     const raw = (response.text || "").replace(/```json/gi, "").replace(/```/g, "").trim();
     let parsed;
@@ -327,9 +333,10 @@ function getRateLimitStore() {
   cachedStore = url && token ? createRedisStore(url, token) : createMemoryStore();
   return cachedStore;
 }
-async function enforceRateLimit(req, res, rule) {
+async function enforceRateLimit(req, res, rule, identity) {
   if (process.env.RATE_LIMIT_DISABLED === "1") return true;
-  const key = `anisync:rl:${rule.name}:${clientKeyFromHeaders(req?.headers)}`;
+  const subject = identity ? `uid:${hashClientKey(identity)}` : `ip:${clientKeyFromHeaders(req?.headers)}`;
+  const key = `anisync:rl:${rule.name}:${subject}`;
   let storeResult;
   try {
     storeResult = await getRateLimitStore().consume(key, rule.windowMs);
@@ -351,14 +358,62 @@ async function enforceRateLimit(req, res, rule) {
   return false;
 }
 
+// src/lib/apiGuard.ts
+var DEFAULT_ALLOWED_ORIGINS = [
+  "https://anisync-tau.vercel.app",
+  "capacitor://localhost",
+  "http://localhost",
+  "https://localhost"
+];
+function getAllowedOrigins() {
+  const extra = String(process.env.API_ALLOWED_ORIGINS ?? "").split(",").map((item) => item.trim().replace(/\/+$/, "")).filter(Boolean);
+  return [.../* @__PURE__ */ new Set([...DEFAULT_ALLOWED_ORIGINS, ...extra])];
+}
+function isOriginAllowed(origin) {
+  if (!origin) return false;
+  const normalized = origin.trim().replace(/\/+$/, "");
+  return getAllowedOrigins().includes(normalized);
+}
+function applyApiCors(req, res) {
+  const rawOrigin = req?.headers?.origin;
+  const origin = Array.isArray(rawOrigin) ? rawOrigin[0] : rawOrigin;
+  if (!origin) return;
+  res.setHeader("Vary", "Origin");
+  if (isOriginAllowed(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+  }
+}
+function handleApiPreflight(req, res) {
+  applyApiCors(req, res);
+  if (String(req?.method ?? "").toUpperCase() !== "OPTIONS") return false;
+  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  res.setHeader("Access-Control-Max-Age", "86400");
+  res.status(204).end?.();
+  return true;
+}
+async function guardApiRequest(req, res, rule) {
+  applyApiCors(req, res);
+  const auth = await requireApiAuth(req.headers);
+  if (!auth.ok) {
+    res.setHeader("Cache-Control", "no-store");
+    res.status(auth.status ?? 401).json({ error: auth.error ?? "Unauthorized" });
+    return null;
+  }
+  if (!await enforceRateLimit(req, res, rule, auth.uid)) return null;
+  return auth;
+}
+
 // server/api/moderate-room.ts
 async function handler(req, res) {
+  if (handleApiPreflight(req, res)) return;
   if (req.method !== "POST") {
-    res.setHeader("Allow", "POST");
+    res.setHeader("Allow", "POST, OPTIONS");
     return res.status(405).json({ error: "Method not allowed" });
   }
-  if (!await enforceRateLimit(req, res, RATE_LIMITS["moderate-room"])) return;
-  const r = await handleModerateRoom(req.body, req.headers ?? {});
+  const auth = await guardApiRequest(req, res, RATE_LIMITS["moderate-room"]);
+  if (!auth) return;
+  const r = await handleModerateRoom(req.body, req.headers ?? {}, auth);
   res.setHeader("Cache-Control", "no-store");
   res.status(r.status).json(r.body);
 }

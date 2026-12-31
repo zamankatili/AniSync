@@ -70,7 +70,16 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
       addToast(t('login_to_upload_photo'), 'error');
       return;
     }
-    
+
+    // Sunucu tarafı storage.rules ile aynı sözleşme: yalnız JPG/PNG/WebP,
+    // en fazla 5 MB. Geçersiz dosya Storage'a hiç gönderilmez.
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+    if (!allowedTypes.includes(file.type) || file.size > 5 * 1024 * 1024) {
+      addToast(t('photo_invalid_file'), 'error');
+      e.target.value = '';
+      return;
+    }
+
     setIsUploading(true);
     try {
       const storageRef = ref(storage, `users/${currentUser.uid}/profile_${Date.now()}`);

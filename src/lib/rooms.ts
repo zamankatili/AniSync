@@ -11,6 +11,7 @@
 import {
   collection,
   doc,
+  getDoc,
   addDoc,
   onSnapshot,
   limit,
@@ -150,11 +151,26 @@ export async function submitRoomRequest(
   verdict: AiVerdict,
   reason: string,
 ): Promise<string> {
+  // Kural (G-04) `requestedBy.karma` değerini `users/{uid}.xpTotal` ile
+  // karşılaştırır; yerel XP geçmişi senkronlanmadan sapmasın diye taze
+  // doküman değerini okuyup onu yazıyoruz.
+  let verifiedKarma = 0;
+  try {
+    const ownSnap = await getDoc(doc(roomsDb, 'users', requestedBy.uid));
+    if (ownSnap.exists()) {
+      const raw = (ownSnap.data() as { xpTotal?: unknown }).xpTotal;
+      if (typeof raw === 'number' && Number.isFinite(raw) && raw >= 0) {
+        verifiedKarma = Math.floor(raw);
+      }
+    }
+  } catch {
+    // Okunamazsa 0 yazılır; kural gerçek değerle eşleşmezse istek reddedilir.
+  }
   const ref = await addDoc(collection(roomsDb, 'roomRequests'), {
     name,
     topic,
     icon,
-    requestedBy,
+    requestedBy: { ...requestedBy, karma: verifiedKarma },
     status: 'pending',
     votes: 0,
     voters: [],
