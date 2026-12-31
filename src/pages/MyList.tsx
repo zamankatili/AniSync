@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAppStore } from '../context/AppStore';
 import { WatchStatus, Anime, UserNamedList } from '../types';
 import { motion, AnimatePresence } from 'motion/react';
@@ -77,6 +77,14 @@ export const MyList = () => {
   const filteredList = filterMode === 'status'
     ? watchlist.filter(item => item.status === activeTab)
     : watchlist.filter(item => activeCustomList?.animeIds?.includes(item.anime.mal_id));
+
+  // P-05: büyük listelerde ilk 60 kart render edilir; kalanı istek üzerine gelir.
+  const [visibleCount, setVisibleCount] = useState(60);
+  useEffect(() => {
+    setVisibleCount(60);
+  }, [filterMode, activeTab, selectedCustomListId]);
+  const visibleList = filteredList.slice(0, visibleCount);
+  const hasMoreInList = filteredList.length > visibleCount;
 
   const handleStatusChange = (mal_id: number, e: React.ChangeEvent<HTMLSelectElement>) => {
     const status = e.target.value as WatchStatus;
@@ -359,6 +367,7 @@ export const MyList = () => {
           </button>
         </div>
       ) : (
+        <>
         <motion.div 
           layout
           className={cn(
@@ -367,7 +376,7 @@ export const MyList = () => {
           )}
         >
           <AnimatePresence>
-            {filteredList.map((item) => {
+            {visibleList.map((item) => {
               // Find which named lists this anime belongs to
               const assignedLists = userNamedLists.filter(l => l.animeIds?.includes(item.anime.mal_id));
 
@@ -562,6 +571,18 @@ export const MyList = () => {
             })}
           </AnimatePresence>
         </motion.div>
+        {hasMoreInList && (
+          <div className="mt-8 flex justify-center">
+            <button
+              type="button"
+              onClick={() => setVisibleCount((count) => count + 60)}
+              className="min-h-11 px-8 py-3 bg-black text-white font-black uppercase text-xs tracking-widest border-4 border-black hover:bg-rose-600 transition-colors neo-shadow"
+            >
+              {t('my_list_load_more')}
+            </button>
+          </div>
+        )}
+        </>
       )}
 
       {/* MODALS */}

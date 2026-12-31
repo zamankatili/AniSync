@@ -14,7 +14,7 @@ interface AnimeCardProps {
   compact?: boolean;
 }
 
-export const AnimeCard: React.FC<AnimeCardProps> = ({ anime, compact = false }) => {
+const AnimeCardComponent: React.FC<AnimeCardProps> = ({ anime, compact = false }) => {
   const watchlist = useWatchlist();
   const { addToWatchlist, incrementEpisode, decrementEpisode } = useWatchlistActions();
   const { addToast } = useToastStore();
@@ -173,3 +173,6 @@ export const AnimeCard: React.FC<AnimeCardProps> = ({ anime, compact = false }) 
     </motion.div>
   );
 };
+
+// P-05: kart listeleri (Discover/Profile/Similar) gereksiz yeniden render olmasın.
+export const AnimeCard = React.memo(AnimeCardComponent);

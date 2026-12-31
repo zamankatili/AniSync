@@ -118,3 +118,16 @@
 - [ ] **Veri ve güvenlik**: Firestore'da ayrı koleksiyon (örn. `userFeedback`); istemci yalnızca kendi kaydını oluşturabilir, okuma/yönetim yalnız admin (mevcut AdminPage kuyruğu ile aynı desen). Hız sınırı/spam koruması (rate limit, alan uzunluğu, opsiyonel auth zorunluluğu). KVKK/gizlilik metnine eklenmeli; ekran görüntüsü yüklenecekse Storage kuralları ve maliyet sınırları.
 - [ ] **Admin akışı**: AdminPage'te yeni geri bildirim kuyruğu, durumlar (yeni / incelendi / çözüldü), mevcut rapor/moderasyon kuyruğuyla tutarlı audit kaydı. Otomatik "çözüldü" iddiası yok.
 - [ ] **Ürün geri bildirimi döngüsü**: çözülen/uygulanan öneriler için kısa bir değişiklik notu veya teşekkür geri bildirimi; kullanıcıya kendi kaydını takip edebileceği bir referans kodu (opsiyonel).
+
+## Trafik / büyüme stratejisi (Not — 1 Ocak 2027)
+
+**Kullanıcı sorusu:** Artık siteye trafik çekmek gerekiyor; öneri ve sıralama istendi.
+
+- [ ] **Önce ölçüm ve gerçeklık kapısı**: Search Console + Bing Webmaster doğrulaması, sitemap gönderimi, GA4 rıza sonrası acquisition ve aktivasyon (kayıt, ilk liste, D1/D7 dönüş) panosu. Sahte sayaç/vaat yok.
+- [ ] **Teknik SEO / indekslenebilirlik (öncelik 1)**: SPA rotaları için sunucu tarafı meta/OG + gerekiyorsa prerender; halka açık sayfalar (bölüm/karakter/oyun/sezon takvimi/rehber) için özgün title, description, canonical, hreflang, JSON-LD ve iç bağlantı. Sitemap'i gerçek içerikle besle.
+- [ ] **Programatik SEO içerik sayfaları (öncelik 2)**: "Kış 2026 sezonu animeleri", "Cuma günü yayınlanan animeler", tür/yıl sayfaları, "X gibi animeler", karakter ansiklopedisi, anime/manga haber sayfaları (RSS'ten, kaynak atıflı). TR + EN önce, sonra FR/JA. Her sayfa gerçek veri ve kullanışlı tablolarla.
+- [ ] **Paylaşılabilir günlük döngü (öncelik 3)**: AniSync DLE sonucu için emoji grid + kopyala/paylaş; günün anketi ve haftalık challenge sonucu paylaşım kartı; Watch Party davet linki; herkese açık liste/profil sayfası (rıza ile) ve OG görseli. Wordle/Heardle tarzı organik döngü.
+- [ ] **Topluluk dağıtımı (öncelik 4)**: Türk anime Discord sunucuları, r/WeebTurks ve ilgili subreddit'ler, Ekşi Sözlük başlığı, anime podcast/yayıncı iş birlikleri; her kanal için özgün içerik (spam değil). Yabancı tarafta EN/FR toplulukları. Lansman: Product Hunt / Hacker News "Show HN" ancak ürün gerçekten hazır ve dürüst olduğunda.
+- [ ] **Kısa video / sosyal içerik motoru**: Music Quiz, Voice Duel, karakter testi ve DLE turlarından 15-30 sn'lik klipler; haftalık yayın takvimi görselleri; X/TikTok/Instagram/YouTube Shorts. Otomatik üretim için küçük şablon aracı.
+- [ ] **Geri dönüş kancaları**: Yayın hatırlatıcıları (mevcut), PWA kurulum teşviki, dürüst push/bildirim tercihi, "izleme listesi %X tamamlandı" gibi paylaşılabilir ilerleme kartları. Retention kanıtlanmadan ücretli reklama bütçe ayırma.
+- [ ] **Geri bildirim modülü** (yukarıdaki not) trafiği dönüşüme çevirmek için: gelen kullanıcının ilk deneyimini ve hatalarını görünür kılmak.

@@ -1399,6 +1399,7 @@ export default {
       "no_posts_category_desc": "İlk güncellemeyi paylaşarak topluluk nabzını sen başlat!",
       "share_now": "Şimdi Paylaşım Yap",
       "forum_load_more": "Daha Fazla Göster",
+      "my_list_load_more": "Daha Fazla Göster",
       "forum_load_more_loading": "Yükleniyor...",
       "forum_feed_window": "Yalnız son gönderiler canlı — daha eskiler istek üzerine yüklenir",
       "create_post_title": "TOPLULUK AKIŞINA PAYLAŞIM YAP",

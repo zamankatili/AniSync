@@ -1,9 +1,9 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
-import { animeLifeSimTranslations } from './i18nAnimeLifeSim';
-import { adminTranslations } from './i18nAdmin';
-import { productPassTranslations } from './i18nProductPass';
+import { alsLoaders } from './i18nSide/alsLoaders';
+import { adminLoaders } from './i18nSide/adminLoaders';
+import { productPassLoaders } from './i18nSide/productPassLoaders';
 import { languageForCountry } from './lib/countryLanguage';
 
 /**
@@ -28,12 +28,19 @@ async function loadLocale(lng: string) {
   const loader = loaders[base];
   if (!loader) return;
   if (loadedBase.has(base)) return;
-  const mod = await loader();
+  // P-03: yan paketler de (Life Sim / Admin / Product-pass) yalnız istenen dil
+  // için dinamik import edilir; entry'ye 4 dilin tamamı girmez.
+  const [mod, als, admin, productPass] = await Promise.all([
+    loader(),
+    alsLoaders[base]?.(),
+    adminLoaders[base]?.(),
+    productPassLoaders[base]?.(),
+  ]);
   const translation = {
     ...mod.default.translation,
-    ...(animeLifeSimTranslations as any)[base],
-    ...(adminTranslations as any)[base],
-    ...(productPassTranslations as any)[base],
+    ...(als ?? {}),
+    ...(admin ?? {}),
+    ...(productPass ?? {}),
   };
   i18n.addResourceBundle(base, 'translation', translation, true, true);
   loadedBase.add(base);

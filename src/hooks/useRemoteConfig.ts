@@ -4,9 +4,14 @@
  * - Firestore'dan realtime onSnapshot ile güncellenir
  * - Okuma başarısızsa varsayılanlarla devam eder (bakım modu false)
  * - Bakım modu için bakımcı/admin geçişi (claims veya env e-postası) dışarıda yapılır
+ *
+ * P-11: abonelik modül düzeyinde paylaşılır (`useSyncExternalStore`). Birden
+ * fazla bileşen (`AnnouncementBanner`, `MaintenanceGate`, `GlobalChat`,
+ * `AdminPage`) aynı `config/app` dokümanı için tek onSnapshot kurar; ilk
+ * abone başlatır, son abone ayrılınca dinleyici kapanır.
  */
-import { useEffect, useState } from 'react';
-import { doc, onSnapshot } from 'firebase/firestore';
+import { useSyncExternalStore } from 'react';
+import { doc, onSnapshot, type Unsubscribe } from 'firebase/firestore';
 import { db } from '../firebase';
 import {
   DEFAULT_REMOTE_CONFIG,
@@ -15,42 +20,90 @@ import {
   type RemoteConfig,
 } from '../lib/adminConfig';
 
-export function useRemoteConfig() {
-  const [config, setConfig] = useState<RemoteConfig>(() => {
-    return loadCachedRemoteConfig() ?? DEFAULT_REMOTE_CONFIG;
-  });
-  const [loaded, setLoaded] = useState(false);
-  const [error, setError] = useState<Error | null>(null);
+export interface RemoteConfigState {
+  config: RemoteConfig;
+  loaded: boolean;
+  error: Error | null;
+}
 
-  useEffect(() => {
-    const ref = doc(db, 'config', 'app');
-    const unsubscribe = onSnapshot(
-      ref,
-      (snapshot) => {
-        if (!snapshot.exists()) {
-          setConfig(DEFAULT_REMOTE_CONFIG);
-          saveCachedRemoteConfig(DEFAULT_REMOTE_CONFIG);
-          return;
-        }
-        const data = snapshot.data() as Partial<RemoteConfig>;
-        const merged: RemoteConfig = {
-          ...DEFAULT_REMOTE_CONFIG,
-          ...data,
-          featureFlags: { ...DEFAULT_REMOTE_CONFIG.featureFlags, ...(data.featureFlags ?? {}) },
-          limits: data.limits,
-        };
-        setConfig(merged);
-        saveCachedRemoteConfig(merged);
-        setLoaded(true);
-      },
-      (err) => {
-        console.warn('[useRemoteConfig] could not read config/app:', err);
-        setError(err as Error);
-        setLoaded(true); // güvensiz hatada bile uygulamayı kilitleme
+type Listener = () => void;
+
+let state: RemoteConfigState = {
+  config: loadCachedRemoteConfig() ?? DEFAULT_REMOTE_CONFIG,
+  loaded: false,
+  error: null,
+};
+
+const listeners = new Set<Listener>();
+let unsubscribeSnapshot: Unsubscribe | null = null;
+
+function emit(next: RemoteConfigState) {
+  state = next;
+  listeners.forEach((listener) => listener());
+}
+
+function startSubscription() {
+  if (unsubscribeSnapshot) return;
+  const ref = doc(db, 'config', 'app');
+  unsubscribeSnapshot = onSnapshot(
+    ref,
+    (snapshot) => {
+      if (!snapshot.exists()) {
+        saveCachedRemoteConfig(DEFAULT_REMOTE_CONFIG);
+        emit({ config: DEFAULT_REMOTE_CONFIG, loaded: true, error: null });
+        return;
       }
-    );
-    return () => unsubscribe();
-  }, []);
+      const data = snapshot.data() as Partial<RemoteConfig>;
+      const merged: RemoteConfig = {
+        ...DEFAULT_REMOTE_CONFIG,
+        ...data,
+        featureFlags: { ...DEFAULT_REMOTE_CONFIG.featureFlags, ...(data.featureFlags ?? {}) },
+        limits: data.limits,
+      };
+      saveCachedRemoteConfig(merged);
+      emit({ config: merged, loaded: true, error: null });
+    },
+    (err) => {
+      console.warn('[useRemoteConfig] could not read config/app:', err);
+      // Güvensiz hatada bile uygulamayı kilitleme.
+      emit({ ...state, error: err as Error, loaded: true });
+    },
+  );
+}
 
-  return { config, loaded, error };
+function stopSubscription() {
+  unsubscribeSnapshot?.();
+  unsubscribeSnapshot = null;
+}
+
+function subscribe(listener: Listener) {
+  listeners.add(listener);
+  if (listeners.size === 1) startSubscription();
+  return () => {
+    listeners.delete(listener);
+    if (listeners.size === 0) stopSubscription();
+  };
+}
+
+function getSnapshot(): RemoteConfigState {
+  return state;
+}
+
+function getServerSnapshot(): RemoteConfigState {
+  return {
+    config: DEFAULT_REMOTE_CONFIG,
+    loaded: false,
+    error: null,
+  };
+}
+
+export function useRemoteConfig(): RemoteConfigState {
+  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+}
+
+/** Testler için: paylaşılan abonelik durumunu sıfırlar. */
+export function resetRemoteConfigStoreForTests(): void {
+  stopSubscription();
+  listeners.clear();
+  state = { config: DEFAULT_REMOTE_CONFIG, loaded: false, error: null };
 }

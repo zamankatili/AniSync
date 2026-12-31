@@ -518,22 +518,33 @@ export const GlobalChat = () => {
     };
   }, [isOpen, retryNonce]);
 
-  // RSVP — etkinlik bandı görünürken canlı dinle (sayı + kendi durumu tek kaynaktan).
+  // RSVP (P-09): sınırsız koleksiyon dinleyicisi yerine 60 sn'lik agregasyon
+  // sayımı + yalnız kendi dokümanımızın okunması. Katılımcı sayısıyla doğrusal
+  // okuma maliyeti ortadan kalkar.
   useEffect(() => {
     if (!eventVisible || !isOpen) return;
     const myUid = currentUser?.uid ?? null;
-    const unsubscribe = onSnapshot(
-      collection(db, 'chatEventRsvps'),
-      (snap) => {
-        setEventAttendees(snap.size);
-        if (myUid) setEventJoined(snap.docs.some((d) => d.id === myUid));
-      },
-      (err) => {
-        console.warn('RSVP listener error:', err);
-        setEventAttendees(null);
+    let alive = true;
+    const loadRsvp = async () => {
+      try {
+        const [countSnap, mineSnap] = await Promise.all([
+          getCountFromServer(collection(db, 'chatEventRsvps')),
+          myUid ? getDoc(doc(db, 'chatEventRsvps', myUid)) : Promise.resolve(null),
+        ]);
+        if (!alive) return;
+        setEventAttendees(countSnap.data().count);
+        if (mineSnap) setEventJoined(mineSnap.exists());
+      } catch (err) {
+        console.warn('RSVP count error:', err);
+        if (alive) setEventAttendees(null);
       }
-    );
-    return () => unsubscribe();
+    };
+    void loadRsvp();
+    const id = window.setInterval(() => void loadRsvp(), 60_000);
+    return () => {
+      alive = false;
+      window.clearInterval(id);
+    };
   }, [eventVisible, isOpen, currentUser?.uid]);
 
   const handleToggleEvent = async () => {
@@ -548,10 +559,12 @@ export const GlobalChat = () => {
       if (eventJoined) {
         await deleteDoc(mineRef);
         setEventJoined(false);
+        setEventAttendees((prev) => (prev === null ? prev : Math.max(0, prev - 1)));
         addToast(t('chat_event_left'), 'info');
       } else {
         await setDoc(mineRef, { uid: currentUser.uid, createdAt: new Date().toISOString() });
         setEventJoined(true);
+        setEventAttendees((prev) => (prev === null ? prev : prev + 1));
         addToast(t('chat_event_joined'), 'success');
       }
     } catch (err) {

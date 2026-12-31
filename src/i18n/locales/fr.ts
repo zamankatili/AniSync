@@ -1399,6 +1399,7 @@ export default {
       "no_posts_category_desc": "Lance le pouls de la communauté en partageant la première mise à jour !",
       "share_now": "Partager Maintenant",
       "forum_load_more": "Afficher Plus",
+      "my_list_load_more": "Afficher Plus",
       "forum_load_more_loading": "Chargement...",
       "forum_feed_window": "Seuls les derniers posts sont en direct — les plus anciens se chargent à la demande",
       "create_post_title": "CRÉER UN POST POUR LE FIL COMMUNAUTAIRE",

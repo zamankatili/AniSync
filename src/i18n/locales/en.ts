@@ -1399,6 +1399,7 @@ export default {
       "no_posts_category_desc": "Start the community pulse by sharing the first update!",
       "share_now": "Share Now",
       "forum_load_more": "Show More",
+      "my_list_load_more": "Show More",
       "forum_load_more_loading": "Loading...",
       "forum_feed_window": "Only the latest posts are live — older ones load on demand",
       "create_post_title": "CREATE A POST FOR THE COMMUNITY FEED",

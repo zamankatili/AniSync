@@ -102,6 +102,9 @@ export const DailyPickModal: React.FC<DailyPickModalProps> = ({
                   alt={anime.displayTitle}
                   className="h-28 w-20 shrink-0 border-2 border-white object-cover"
                   referrerPolicy="no-referrer"
+                  loading="eager"
+                  fetchPriority="high"
+                  decoding="async"
                 />
                 <div className="flex min-w-0 flex-col justify-center">
                   <div lang="en" className="mb-1 font-black uppercase tracking-wider text-white">

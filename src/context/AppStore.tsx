@@ -976,14 +976,40 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       }
     })();
 
-    // Hesabın watchlist'ini dinle.
+    // Hesabın watchlist'ini dinle (P-13): ilk snapshot'ta tam liste kurulur,
+    // sonraki snapshot'larda yalnız `docChanges()` uygulanır; ekleme tarihi
+    // parse'ı her değişimde değil, değişen doküman için yapılır.
     const wq = collection(db, `users/${uid}/watchlist`);
+    const watchlistEntries = new Map<string, { item: WatchlistItem; ts: number }>();
+    let watchlistPrimed = false;
+    const emitWatchlist = () => {
+      const wlist = Array.from(watchlistEntries.values())
+        .sort((a, b) => b.ts - a.ts)
+        .map((entry) => entry.item);
+      setWatchlist(wlist);
+    };
+    const toEntry = (docSnap: { id: string; data: () => unknown }): { item: WatchlistItem; ts: number } => {
+      const item = docSnap.data() as WatchlistItem;
+      const ts = new Date(item.addedAt).getTime();
+      return { item, ts: Number.isNaN(ts) ? 0 : ts };
+    };
     const unsubWatchlist = onSnapshot(wq, (snapshot) => {
-      const wlist: WatchlistItem[] = [];
-      snapshot.forEach((docSnap) => {
-        wlist.push(docSnap.data() as WatchlistItem);
-      });
-      setWatchlist(wlist.sort((a, b) => new Date(b.addedAt).getTime() - new Date(a.addedAt).getTime()));
+      if (!watchlistPrimed) {
+        watchlistEntries.clear();
+        snapshot.forEach((docSnap) => {
+          watchlistEntries.set(docSnap.id, toEntry(docSnap));
+        });
+        watchlistPrimed = true;
+      } else {
+        snapshot.docChanges().forEach((change) => {
+          if (change.type === 'removed') {
+            watchlistEntries.delete(change.doc.id);
+          } else {
+            watchlistEntries.set(change.doc.id, toEntry(change.doc));
+          }
+        });
+      }
+      emitWatchlist();
     }, (err) => {
       console.warn('Watchlist listener permission or network error:', err);
     });
@@ -1155,13 +1181,32 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
   }, []);
 
+  // P-13: girişli kullanıcıda kalıcı kaynak Firestore'dur; tam listeyi her
+  // değişimde localStorage'a serialize etmeyi bırak. Misafirde yazım 300 ms
+  // debounce edilir (hızlı bölüm +/− tıklamaları tek yazıma iner).
   useEffect(() => {
-    localStorage.setItem('anisync_watchlist', JSON.stringify(watchlist));
-  }, [watchlist]);
+    if (currentUser) return;
+    const id = window.setTimeout(() => {
+      try {
+        localStorage.setItem('anisync_watchlist', JSON.stringify(watchlist));
+      } catch {
+        // localStorage kapalıysa yoksay
+      }
+    }, 300);
+    return () => window.clearTimeout(id);
+  }, [watchlist, currentUser]);
 
   useEffect(() => {
-    localStorage.setItem('anisync_profile', JSON.stringify(userProfile));
-  }, [userProfile]);
+    if (currentUser) return;
+    const id = window.setTimeout(() => {
+      try {
+        localStorage.setItem('anisync_profile', JSON.stringify(userProfile));
+      } catch {
+        // localStorage kapalıysa yoksay
+      }
+    }, 300);
+    return () => window.clearTimeout(id);
+  }, [userProfile, currentUser]);
 
   // ── Named lists: çoklu cihaz senkronu ────────────────────────────────
   // Eski davranış: her state değişiminde dokümanın tamamı yazılıyordu
