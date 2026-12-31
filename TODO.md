@@ -109,3 +109,12 @@
 
 ## Tek komutla doğrulama
 `npm run verify` → tsc + eslint + vitest + build. CI (`.github/workflows/ci.yml`) aynı adımları atıyor.
+
+## Kullanıcı geri bildirimi modülü (Not — 1 Ocak 2027)
+
+**Kullanıcı notu:** https://aevum-8clf.onrender.com/ oyununda kullanıcıların hata ve önerilerini bildirebildikleri bir modül var; benzeri AniSync'e de lazım.
+
+- [ ] **Uygulama içi geri bildirim modülü (hata + öneri)**: her sayfadan erişilebilen sade bir form (tür: hata / öneri / diğer; başlık; açıklama; opsiyonel ekran görüntüsü veya sayfa URL'si). Erişilebilir dialog (`useDialogA11y`), 44px hedefler, 4 dil (TR/EN/JA/FR) ve dürüst başarı/hata durumları.
+- [ ] **Veri ve güvenlik**: Firestore'da ayrı koleksiyon (örn. `userFeedback`); istemci yalnızca kendi kaydını oluşturabilir, okuma/yönetim yalnız admin (mevcut AdminPage kuyruğu ile aynı desen). Hız sınırı/spam koruması (rate limit, alan uzunluğu, opsiyonel auth zorunluluğu). KVKK/gizlilik metnine eklenmeli; ekran görüntüsü yüklenecekse Storage kuralları ve maliyet sınırları.
+- [ ] **Admin akışı**: AdminPage'te yeni geri bildirim kuyruğu, durumlar (yeni / incelendi / çözüldü), mevcut rapor/moderasyon kuyruğuyla tutarlı audit kaydı. Otomatik "çözüldü" iddiası yok.
+- [ ] **Ürün geri bildirimi döngüsü**: çözülen/uygulanan öneriler için kısa bir değişiklik notu veya teşekkür geri bildirimi; kullanıcıya kendi kaydını takip edebileceği bir referans kodu (opsiyonel).
