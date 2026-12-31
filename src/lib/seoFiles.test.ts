@@ -26,10 +26,9 @@ describe('SEO route map', () => {
     expect(new Set(locs).size).toBe(locs.length);
   });
 
-  it('keeps sitemap lastmod in sync with the route map', () => {
-    const lastmods = [...sitemap.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].map((m) => m[1]);
-    const expected = PUBLIC_SITEMAP_ROUTES.map((route) => route.lastmod);
-    expect(new Set(lastmods)).toEqual(new Set(expected));
+  it('does not publish fabricated lastmod timestamps in the sitemap', () => {
+    expect(sitemap).not.toContain('<lastmod>');
+    expect(PUBLIC_SITEMAP_ROUTES.every((route) => !('lastmod' in route))).toBe(true);
   });
 
   it('never lists private or legacy routes in the sitemap', () => {

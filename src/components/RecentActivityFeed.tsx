@@ -25,6 +25,23 @@ const playNeoChime = () => {
   playUiTap();
 };
 
+const activityListLabel = (
+  data: { actionType?: string; status?: string; listName?: string },
+  t: (key: string) => string,
+) => {
+  if (data.actionType === 'added_to_custom_list') {
+    return data.listName || t('custom_list_default_name');
+  }
+  switch (data.status) {
+    case 'watching': return t('recent_activity_watching');
+    case 'completed': return t('recent_activity_completed');
+    case 'on_hold': return t('recent_activity_on_hold');
+    case 'dropped': return t('recent_activity_dropped');
+    case 'plan_to_watch': return t('recent_activity_plan_to_watch');
+    default: return data.listName || t('watchlist_default_name');
+  }
+};
+
 interface RecentActivityFeedProps {
   compact?: boolean;
   onViewAll?: () => void;
@@ -86,8 +103,8 @@ export const RecentActivityFeed: React.FC<RecentActivityFeedProps> = ({
               userName: data.userName || 'Otaku',
               animeTitle: data.animeTitle || 'Anime',
               animeImage: data.animeImage || '',
-              listName: data.listName || t('watchlist_default_name'),
-              time: new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+              listName: activityListLabel(data, t),
+              time: new Date().toLocaleTimeString(i18n.language || undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' })
             });
 
             if (useSoundStore.getState().enabled) {
@@ -128,7 +145,7 @@ export const RecentActivityFeed: React.FC<RecentActivityFeedProps> = ({
             animeImage: data.animeImage || '',
             actionType: data.actionType || 'added_to_watchlist',
             status: data.status || 'plan_to_watch',
-            listName: data.listName || 'İzleme Listesi',
+            listName: data.listName || t('watchlist_default_name'),
             score: data.score ?? null,
             genres: data.genres || [],
             episodes: data.episodes ?? null,
@@ -148,7 +165,7 @@ export const RecentActivityFeed: React.FC<RecentActivityFeedProps> = ({
     );
 
     return () => unsubscribe();
-  }, [maxItems, t]);
+  }, [maxItems, t, i18n.language]);
 
   const isAnimeInWatchlist = (animeId: number) => {
     return watchlist.some((item) => item.anime.mal_id === animeId);

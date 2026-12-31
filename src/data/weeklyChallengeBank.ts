@@ -698,7 +698,7 @@ export const WEEKLY_50_CHALLENGE_BANK: ChallengeQuestion[] = [
       { id: "kira_way", text: "Kira gibi dünyayı tamamen temizlemek için kullanırdım." },
       { id: "destroy", text: "Hemen defteri yakar ve varlığını unuturdum." }
     ],
-    explanation: "Topluluk oylamalarında insanların %50'si gücün yozlaştıracağı korkusuyla defteri yok etmeyi savunurken, %35'i azılı suçlular için cezayı düşünüyor.",
+    explanation: "Bu bir görüş sorusudur; doğru ya da yanlış cevap yoktur. Seçimin yalnızca bu cihazdaki istatistiklerine işlenir.",
     isOpinionPoll: true
   },
   {

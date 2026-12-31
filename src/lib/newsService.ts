@@ -1,5 +1,6 @@
 import { apiUrl } from './apiBase';
-import { getAnimeSeason } from './season';
+import { getAnimeSeasonLabel } from './season';
+import i18n from '../i18n';
 
 export interface AnimeNewsItem {
   id: string | number;
@@ -15,9 +16,18 @@ export interface AnimeNewsItem {
   isHot?: boolean;
 }
 
+export type NewsSourceKind =
+  | 'live_rss'
+  | 'cache_stale'
+  | 'local_cache'
+  | 'local_cache_stale'
+  | 'jikan_schedule'
+  | 'unavailable';
+
 export interface NewsFetchResult {
   news: AnimeNewsItem[];
   source: string;
+  sourceKind: NewsSourceKind;
   isGrounded: boolean;
   /** Canlı kaynak değilse true (önbellek/çevrimdışı). */
   stale: boolean;
@@ -58,7 +68,8 @@ export async function fetchLiveNews(forceRefresh = false): Promise<NewsFetchResu
         if (Date.now() - parsed.timestamp < NEWS_CACHE_TTL && Array.isArray(parsed.news) && parsed.news.length > 0) {
           return {
             news: parsed.news,
-            source: 'Yerel Önbellek',
+            source: i18n.t('news_source_local_cache'),
+            sourceKind: 'local_cache',
             isGrounded: true,
             stale: false,
             fetchedAt: new Date(parsed.timestamp).toISOString(),
@@ -78,7 +89,8 @@ export async function fetchLiveNews(forceRefresh = false): Promise<NewsFetchResu
       if (Array.isArray(parsed.news) && parsed.news.length > 0) {
         staleCandidate = {
           news: parsed.news,
-          source: 'Yerel Önbellek (bayat)',
+          source: i18n.t('news_source_local_cache_stale'),
+          sourceKind: 'local_cache_stale',
           isGrounded: false,
           stale: true,
           fetchedAt: new Date(parsed.timestamp).toISOString(),
@@ -118,9 +130,11 @@ export async function fetchLiveNews(forceRefresh = false): Promise<NewsFetchResu
           try {
             localStorage.setItem(NEWS_CACHE_KEY, JSON.stringify({ news, timestamp: Date.now() }));
           } catch (_e) { /* yoksay */ }
+          const sourceKind: NewsSourceKind = serverStale ? 'cache_stale' : 'live_rss';
           return {
             news,
-            source: data?.source || 'AniSync Haber Motoru',
+            source: i18n.t(sourceKind === 'live_rss' ? 'news_source_live_rss' : 'news_source_cache_stale'),
+            sourceKind,
             isGrounded: !serverStale,
             stale: serverStale,
             fetchedAt: data?.fetchedAt || fetchedAt,
@@ -135,7 +149,7 @@ export async function fetchLiveNews(forceRefresh = false): Promise<NewsFetchResu
   // 3. Hiçbir haber kaynağı yoksa: yayındaki sezon animeleri — HABER DEĞİL,
   //    "sezon takvimi" olarak dürüstçe etiketlenir (sahte haber üretilmez).
   try {
-    const season = getAnimeSeason();
+    const seasonLabel = getAnimeSeasonLabel(i18n.language);
     const jikanController = new AbortController();
     const jikanTimeout = setTimeout(() => jikanController.abort(), 5000);
     const jikanRes = await fetch('https://api.jikan.moe/v4/seasons/now?limit=8', { signal: jikanController.signal });
@@ -148,23 +162,29 @@ export async function fetchLiveNews(forceRefresh = false): Promise<NewsFetchResu
           const malId = anime.mal_id;
           return {
             id: `season_${malId || idx}`,
-            title: `${title} — ${season.labelTR} sezonunda yayında`,
+            title: i18n.t('news_season_title', { title, season: seasonLabel }),
             summary: anime.synopsis
               ? `${stripHtml(anime.synopsis).slice(0, 180)}…`
-              : `${title} serisinin bu sezonki bölümleri yayınlanıyor.`,
-            source: 'MyAnimeList (Jikan) — Sezon Takvimi',
+              : i18n.t('news_season_summary_fallback', { title }),
+            source: i18n.t('news_source_jikan_schedule'),
             category: 'SEZON' as const,
             date: fetchedAt,
             publishedAt: fetchedAt,
             imageUrl: anime.images?.webp?.large_image_url || anime.images?.jpg?.large_image_url || LOCAL_IMAGE,
             linkUrl: anime.url || (malId ? `https://myanimelist.net/anime/${malId}` : undefined),
-            isHot: idx < 2,
           };
         });
         try {
           localStorage.setItem(NEWS_CACHE_KEY, JSON.stringify({ news, timestamp: Date.now() }));
         } catch (_e) { /* yoksay */ }
-        return { news, source: 'Jikan — Canlı Sezon Takvimi (haber akışı değil)', isGrounded: true, stale: false, fetchedAt };
+        return {
+          news,
+          source: i18n.t('news_source_jikan_live_schedule'),
+          sourceKind: 'jikan_schedule',
+          isGrounded: true,
+          stale: false,
+          fetchedAt,
+        };
       }
     }
   } catch (_jikanErr) {
@@ -173,7 +193,14 @@ export async function fetchLiveNews(forceRefresh = false): Promise<NewsFetchResu
 
   // 5. Hiçbir kaynak yok → bayat önbellek ya da boş durum (uydurma içerik YOK)
   if (staleCandidate) return staleCandidate;
-  return { news: [], source: 'Haber akışı alınamadı', isGrounded: false, stale: true, fetchedAt };
+  return {
+    news: [],
+    source: i18n.t('news_source_unavailable'),
+    sourceKind: 'unavailable',
+    isGrounded: false,
+    stale: true,
+    fetchedAt,
+  };
 }
 
 function isGroundedOrFresh(data: any): boolean {

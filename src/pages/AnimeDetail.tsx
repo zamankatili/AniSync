@@ -4,7 +4,7 @@ import { useAnimeData } from '../hooks/useAnimeData';
 import { PageMeta } from '../components/PageMeta';
 import { Anime } from '../types';
 import { motion } from 'motion/react';
-import { Star, ArrowLeft, Loader2, PlayCircle, Plus, Check, ListVideo, Heart, Tv2, Sparkles } from 'lucide-react';
+import { Star, ArrowLeft, Loader2, PlayCircle, Plus, Minus, Check, ListVideo, Heart, Tv2, Sparkles } from 'lucide-react';
 import { useAppStore } from '../context/AppStore';
 import { useToastStore } from '../store/useToastStore';
 import { cn, getSafeImageUrl, handleImageError } from '../lib/utils';
@@ -25,7 +25,7 @@ export const AnimeDetail = () => {
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   
-  const { watchlist, addToWatchlist, updateWatchlistItem, userProfile } = useAppStore();
+  const { watchlist, addToWatchlist, updateWatchlistItem, incrementEpisode, decrementEpisode, userProfile } = useAppStore();
   const { addToast } = useToastStore();
 
   const watchlistItem = anime ? watchlist.find(item => item.anime.mal_id === anime.mal_id) : null;
@@ -238,9 +238,39 @@ export const AnimeDetail = () => {
                   >
                     <option value="watching"> {t('watching')}</option>
                     <option value="completed"> {t('completed')}</option>
+                    <option value="on_hold"> {t('on_hold')}</option>
                     <option value="plan_to_watch"> {t('plan_to_watch')}</option>
                     <option value="dropped"> {t('dropped')}</option>
                   </select>
+                  <div className="flex items-center justify-between gap-2 border-4 border-black bg-white p-2">
+                    <button
+                      type="button"
+                      onClick={() => decrementEpisode(anime.mal_id)}
+                      disabled={(watchlistItem.episodesWatched || 0) <= 0}
+                      aria-label={t('episode_decrement_aria')}
+                      className="flex min-h-[44px] min-w-[44px] items-center justify-center border-2 border-black bg-black text-white font-black text-lg disabled:opacity-40 disabled:cursor-not-allowed hover:bg-rose-600 transition-colors"
+                    >
+                      <Minus size={18} strokeWidth={3} />
+                    </button>
+                    <span className="text-black font-black uppercase text-sm text-center">
+                      {t('episode_label')} {watchlistItem.episodesWatched || 0} / {anime.episodes || '?'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const res = await incrementEpisode(anime.mal_id);
+                        if (res.completed) {
+                          addToast(t('anime_card_completed', { title: res.title }), 'success');
+                        } else {
+                          addToast(t('episode_watched_toast', { ep: res.newEp }), 'info');
+                        }
+                      }}
+                      aria-label={t('episode_increment_aria')}
+                      className="flex min-h-[44px] min-w-[44px] items-center justify-center border-2 border-black bg-black text-white font-black text-lg hover:bg-rose-600 transition-colors"
+                    >
+                      <Plus size={18} strokeWidth={3} />
+                    </button>
+                  </div>
                 </div>
               )}
               

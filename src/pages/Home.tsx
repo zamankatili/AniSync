@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAppStore } from '../context/AppStore';
 import { useToastStore } from '../store/useToastStore';
 import {
-  Sparkles, Search as SearchIcon, Image as ImageIcon, Flame,
+  Sparkles, Flame,
   Activity, Music, ChevronRight, Tv2, Newspaper, BookOpen,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -388,15 +388,7 @@ export const Home = () => {
                     onChange={(e) => setNewPostContent(e.target.value)}
                     className="w-full bg-transparent border-b-2 border-white/20 px-0 py-2 text-xl font-bold uppercase tracking-wider text-white placeholder-neutral-700 focus:border-rose-500 min-h-[60px] resize-none outline-none transition-colors"
                   />
-                  <div className="flex items-center justify-between pt-4 mt-2">
-                    <div className="flex items-center gap-3">
-                      <button onClick={() => addToast(t('image_feature_soon'), 'info')} type="button" aria-label={t('image_feature_soon')} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-white hover:text-rose-500 transition-colors">
-                        <ImageIcon size={24} strokeWidth={2.5} />
-                      </button>
-                      <button onClick={() => addToast(t('tag_feature_soon'), 'info')} type="button" aria-label={t('tag_feature_soon')} className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-white hover:text-rose-500 transition-colors">
-                        <SearchIcon size={24} strokeWidth={2.5} />
-                      </button>
-                    </div>
+                  <div className="flex items-center justify-end pt-4 mt-2">
                     <button 
                       type="submit"
                       disabled={!newPostContent.trim()}

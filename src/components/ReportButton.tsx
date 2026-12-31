@@ -64,7 +64,7 @@ export const ReportButton: React.FC<Props> = ({ target, className, compact }) =>
       const reportRef = doc(db, 'reports', `${currentUser.uid}_${reportTargetKey(target.targetPath)}`);
       const existing = await getDoc(reportRef);
       if (existing.exists()) {
-        addToast(t('report_already_submitted', { defaultValue: 'Bu içeriği zaten şikayet ettiniz.' }), 'info');
+        addToast(t('report_already_submitted'), 'info');
         setOpen(false);
         return;
       }
@@ -77,11 +77,11 @@ export const ReportButton: React.FC<Props> = ({ target, className, compact }) =>
         status: 'open',
         createdAt: serverTimestamp(),
       });
-      addToast(t('report_submitted', { defaultValue: 'Şikayetiniz alındı. Teşekkürler.' }), 'success');
+      addToast(t('report_submitted'), 'success');
       setOpen(false);
     } catch (err) {
       console.warn('Report submit failed:', err);
-      addToast(t('report_failed', { defaultValue: 'Şikayet gönderilemedi.' }), 'error');
+      addToast(t('report_failed'), 'error');
     } finally {
       setBusy(false);
     }
@@ -130,7 +130,7 @@ export const ReportButton: React.FC<Props> = ({ target, className, compact }) =>
         <div className="fixed inset-0 z-[120] bg-black/80 flex items-center justify-center p-4" role="dialog" aria-modal="true" onClick={() => setOpen(false)}>
           <div ref={panelRef} tabIndex={-1} className="max-w-sm w-full bg-neutral-950 border-2 border-white p-5 space-y-4 outline-none" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-black uppercase text-white">{t('report_title', { defaultValue: 'Şikayet et' })}</h3>
+              <h3 className="text-sm font-black uppercase text-white">{t('report_title')}</h3>
               <button type="button" onClick={() => setOpen(false)} className="flex min-h-[44px] min-w-[44px] items-center justify-center text-neutral-400 hover:text-white" aria-label={t('close')}><X size={16} /></button>
             </div>
             {target.targetLabel && <p className="text-[11px] text-neutral-500 font-mono break-all">{target.targetLabel}</p>}
@@ -153,10 +153,10 @@ export const ReportButton: React.FC<Props> = ({ target, className, compact }) =>
             </div>
             <textarea
               value={note}
-              aria-label={t('report_note_placeholder', { defaultValue: 'Açıklama (isteğe bağlı)…' })}
+              aria-label={t('report_note_placeholder')}
               maxLength={500}
               onChange={(e) => setNote(e.target.value)}
-              placeholder={t('report_note_placeholder', { defaultValue: 'Açıklama (isteğe bağlı)…' })}
+              placeholder={t('report_note_placeholder')}
               rows={2}
               className="w-full bg-black border-2 border-white/20 focus:border-rose-500 text-white text-xs p-2 outline-none resize-none"
             />
@@ -166,7 +166,7 @@ export const ReportButton: React.FC<Props> = ({ target, className, compact }) =>
               className="w-full py-3 bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white font-black uppercase text-xs border-2 border-white flex items-center justify-center gap-2"
             >
               {busy ? <Loader2 size={14} className="animate-spin" /> : <Flag size={14} />}
-              {t('report_submit', { defaultValue: 'Gönder' })}
+              {t('report_submit')}
             </button>
           </div>
         </div>

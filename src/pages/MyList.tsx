@@ -12,6 +12,7 @@ import {
   LayoutGrid, 
   List as ListIcon, 
   Plus, 
+  Minus,
   FileUp, 
   Grid3X3,
   BookmarkPlus,
@@ -42,6 +43,7 @@ export const MyList = () => {
     updateWatchlistItem, 
     removeFromWatchlist, 
     incrementEpisode,
+    decrementEpisode,
     userNamedLists,
     deleteUserNamedList,
     toggleAnimeInNamedList,
@@ -62,6 +64,7 @@ export const MyList = () => {
 
   const tabs: { id: WatchStatus; labelKey: string; icon: React.FC<any>; color: string }[] = [
     { id: 'watching', labelKey: 'watching', icon: PlaySquare, color: 'text-black' },
+    { id: 'on_hold', labelKey: 'on_hold', icon: Clock, color: 'text-black' },
     { id: 'plan_to_watch', labelKey: 'plan_to_watch', icon: Clock, color: 'text-black' },
     { id: 'completed', labelKey: 'completed', icon: CheckCircle, color: 'text-black' },
     { id: 'dropped', labelKey: 'dropped', icon: XCircle, color: 'text-black' },
@@ -451,19 +454,36 @@ export const MyList = () => {
                           <span className="text-black">
                             {t('episode_label')} <span className="text-rose-600">{item.episodesWatched || 0}</span> / {item.anime.episodes || '?'}
                           </span>
-                          <button
-                            onClick={async () => {
-                              const res = await incrementEpisode(item.anime.mal_id);
-                              if (res.completed) {
-                                addToast(t('congrats_completed', { title: res.title }), 'success');
-                              } else {
-                                addToast(t('episode_watched_toast', { ep: res.newEp }), 'info');
-                              }
-                            }}
-                            className="flex min-h-[32px] items-center gap-1 bg-black text-white hover:bg-rose-600 px-2 py-0.5 text-[10px] font-black border border-black transition-colors"
-                          >
-                            <Plus size={12} strokeWidth={3} /> {t('plus_one_episode')}
-                          </button>
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                const next = Math.max(0, (item.episodesWatched || 0) - 1);
+                                await decrementEpisode(item.anime.mal_id);
+                                addToast(t('episode_decrement_toast', { ep: next }), 'info');
+                              }}
+                              disabled={(item.episodesWatched || 0) <= 0}
+                              aria-label={t('episode_decrement_aria')}
+                              className="flex min-h-[44px] min-w-[44px] items-center justify-center bg-white text-black hover:bg-rose-600 hover:text-white text-[10px] font-black border-2 border-black transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                            >
+                              <Minus size={14} strokeWidth={3} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                const res = await incrementEpisode(item.anime.mal_id);
+                                if (res.completed) {
+                                  addToast(t('congrats_completed', { title: res.title }), 'success');
+                                } else {
+                                  addToast(t('episode_watched_toast', { ep: res.newEp }), 'info');
+                                }
+                              }}
+                              aria-label={t('episode_increment_aria')}
+                              className="flex min-h-[44px] items-center gap-1 bg-black text-white hover:bg-rose-600 px-2 py-0.5 text-[10px] font-black border border-black transition-colors"
+                            >
+                              <Plus size={12} strokeWidth={3} /> {t('plus_one_episode')}
+                            </button>
+                          </div>
                         </div>
                         <div className="w-full bg-neutral-300 h-1.5 border border-black overflow-hidden">
                           <div 
@@ -500,6 +520,7 @@ export const MyList = () => {
                         className="bg-white border-2 border-black text-[11px] py-1 min-h-[32px] px-1.5 text-black font-black uppercase tracking-wider focus:outline-none max-w-[110px] shrink-0 hover:bg-black hover:text-white transition-colors"
                       >
                         <option value="watching">{t('watching')}</option>
+                        <option value="on_hold">{t('on_hold')}</option>
                         <option value="plan_to_watch">{t('plan_to_watch')}</option>
                         <option value="completed">{t('completed')}</option>
                         <option value="dropped">{t('dropped')}</option>

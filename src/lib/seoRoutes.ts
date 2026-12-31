@@ -25,29 +25,28 @@ export const SITE_BASE_URL = 'https://anisync-tau.vercel.app';
 
 export interface SitemapRoute {
   path: string;
-  lastmod: string;
   changefreq: 'daily' | 'weekly' | 'monthly' | 'yearly';
   priority: string;
 }
 
 /** Arama motorlarına açık, gerçek içerikli rotalar. */
 export const PUBLIC_SITEMAP_ROUTES: SitemapRoute[] = [
-  { path: '/', lastmod: '2026-11-13', changefreq: 'daily', priority: '1.0' },
-  { path: '/discover', lastmod: '2026-11-13', changefreq: 'daily', priority: '0.9' },
-  { path: '/calendar', lastmod: '2026-11-13', changefreq: 'daily', priority: '0.8' },
-  { path: '/lists', lastmod: '2026-11-13', changefreq: 'weekly', priority: '0.8' },
-  { path: '/challenge', lastmod: '2026-11-13', changefreq: 'daily', priority: '0.8' },
-  { path: '/anime-life-sim', lastmod: '2026-11-13', changefreq: 'weekly', priority: '0.8' },
-  { path: '/arcade', lastmod: '2026-11-13', changefreq: 'weekly', priority: '0.7' },
-  { path: '/music-quiz', lastmod: '2026-11-13', changefreq: 'daily', priority: '0.7' },
-  { path: '/voice-duel', lastmod: '2026-11-13', changefreq: 'weekly', priority: '0.7' },
-  { path: '/dle', lastmod: '2026-11-13', changefreq: 'daily', priority: '0.7' },
-  { path: '/lore', lastmod: '2026-11-14', changefreq: 'weekly', priority: '0.6' },
-  { path: '/scenes', lastmod: '2026-11-14', changefreq: 'weekly', priority: '0.7' },
-  { path: '/text-adventure', lastmod: '2026-11-13', changefreq: 'weekly', priority: '0.7' },
-  { path: '/privacy', lastmod: '2026-11-13', changefreq: 'yearly', priority: '0.3' },
-  { path: '/terms', lastmod: '2026-11-13', changefreq: 'yearly', priority: '0.3' },
-  { path: '/guidelines', lastmod: '2026-11-13', changefreq: 'yearly', priority: '0.3' },
+  { path: '/', changefreq: 'daily', priority: '1.0' },
+  { path: '/discover', changefreq: 'daily', priority: '0.9' },
+  { path: '/calendar', changefreq: 'daily', priority: '0.8' },
+  { path: '/lists', changefreq: 'weekly', priority: '0.8' },
+  { path: '/challenge', changefreq: 'daily', priority: '0.8' },
+  { path: '/anime-life-sim', changefreq: 'weekly', priority: '0.8' },
+  { path: '/arcade', changefreq: 'weekly', priority: '0.7' },
+  { path: '/music-quiz', changefreq: 'daily', priority: '0.7' },
+  { path: '/voice-duel', changefreq: 'weekly', priority: '0.7' },
+  { path: '/dle', changefreq: 'daily', priority: '0.7' },
+  { path: '/lore', changefreq: 'weekly', priority: '0.6' },
+  { path: '/scenes', changefreq: 'weekly', priority: '0.7' },
+  { path: '/text-adventure', changefreq: 'weekly', priority: '0.7' },
+  { path: '/privacy', changefreq: 'yearly', priority: '0.3' },
+  { path: '/terms', changefreq: 'yearly', priority: '0.3' },
+  { path: '/guidelines', changefreq: 'yearly', priority: '0.3' },
 ];
 
 /** Kişisel/oturum gerektiren sayfalar: sitemap'e girmez, meta'da noindex alır. */

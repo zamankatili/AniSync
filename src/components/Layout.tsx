@@ -315,6 +315,14 @@ export const Layout = () => {
         }}
       />
 
+      {/* Klavye kullanıcıları için içeriğe atlama bağlantısı */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:bg-white focus:text-black focus:px-4 focus:py-2 focus:border-4 focus:border-black focus:font-black focus:uppercase focus:text-xs"
+      >
+        {t('skip_to_content')}
+      </a>
+
       {/* Seasonal ambience (decorative; no weather/live data) */}
       <Suspense fallback={null}>
         <SeasonalAmbience />
@@ -330,9 +338,9 @@ export const Layout = () => {
             A
           </div>
           <div className="min-w-0">
-            <h1 className="text-2xl font-black tracking-tighter uppercase text-white leading-none">AniSync</h1>
+            <div className="text-2xl font-black tracking-tighter uppercase text-white leading-none">AniSync</div>
             <span className="text-[9px] font-black uppercase tracking-widest text-neutral-400 block truncate">
-              {activeConfig.nameTR.split(' ')[0]}
+              {t(`theme_${activeConfig.id}_name`).split(' ')[0]}
             </span>
           </div>
         </div>
@@ -407,7 +415,7 @@ export const Layout = () => {
       </aside>
 
       {/* Main Content Area */}
-      <main ref={mainRef} className="flex-1 min-w-0 flex flex-col h-full relative overflow-y-auto overflow-x-hidden scroll-smooth safe-area-top">
+      <main id="main-content" tabIndex={-1} ref={mainRef} className="flex-1 min-w-0 flex flex-col h-full relative overflow-y-auto overflow-x-hidden scroll-smooth safe-area-top outline-none">
         {/* Dynamic Atmospheric Top Ambiance Bar */}
         <div 
           className="h-1.5 w-full shrink-0 transition-all duration-700 z-50 sticky top-0"
@@ -487,7 +495,7 @@ export const Layout = () => {
                  >
                    A
                  </div>
-                 <h1 className="min-w-0 font-black text-white uppercase tracking-tighter text-lg sm:text-xl truncate">AniSync</h1>
+                 <span className="min-w-0 font-black text-white uppercase tracking-tighter text-lg sm:text-xl truncate">AniSync</span>
                </div>
 
                <div className="flex shrink-0 items-center gap-1 sm:gap-2">
@@ -575,9 +583,10 @@ export const Layout = () => {
 
         {/* Desktop Topbar */}
         <header className="hidden md:flex items-center justify-between p-6 sticky top-1.5 z-50 bg-black/90 backdrop-blur-md border-b-2 border-white/10">
-           <div 
+           <button
+             type="button"
              onClick={() => { feedback('open'); openModal('globalSearch'); }}
-             className="relative w-96 flex-1 max-w-xl cursor-pointer group"
+             className="relative w-96 flex-1 max-w-xl cursor-pointer group text-left"
            >
              <Search size={20} strokeWidth={2.5} className="absolute left-4 top-1/2 -translate-y-1/2 text-white group-hover:text-rose-500 transition-colors" />
              <div 
@@ -588,7 +597,7 @@ export const Layout = () => {
                  Ctrl + K
                </span>
              </div>
-           </div>
+           </button>
            
            <div className="flex items-center gap-4 ml-6">
              {/* Atmospheric Theme Switcher */}

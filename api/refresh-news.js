@@ -240,7 +240,7 @@ async function handler(req, res) {
     res.setHeader("Cache-Control", "no-store");
     res.status(200).json({
       news: result.items,
-      source: result.stale ? "\xD6nbellek (bayat)" : "Canl\u0131 RSS (ANN / Google News)",
+      source: result.stale ? "cache_stale" : "live_rss",
       isGrounded: !result.stale,
       stale: result.stale,
       fetchedAt: result.fetchedAt,

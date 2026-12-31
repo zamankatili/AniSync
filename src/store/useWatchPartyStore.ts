@@ -5,6 +5,8 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import { FALLBACK_ANIME_COVER } from '../lib/utils';
+import { useToastStore } from './useToastStore';
+import i18n from '../i18n';
 import { 
   WatchPartyRoomData, WatchPartyMessage, FloatingReaction,
   REACTION_TYPES, extractYouTubeId
@@ -339,6 +341,7 @@ export const useWatchPartyStore = create<WatchPartyState>((set, get) => ({
       await updateDoc(roomRef, updateData);
     } catch (err) {
       if (prevRoom) set({ activeRoom: prevRoom });
+      useToastStore.getState().addToast(i18n.t('watch_party_sync_failed'), 'error');
       console.warn('Firestore togglePlay error:', err);
     }
   },
@@ -362,6 +365,7 @@ export const useWatchPartyStore = create<WatchPartyState>((set, get) => ({
       await updateDoc(roomRef, updateData);
     } catch (err) {
       if (prevRoom) set({ activeRoom: prevRoom });
+      useToastStore.getState().addToast(i18n.t('watch_party_sync_failed'), 'error');
       console.warn('Firestore seek error:', err);
     }
   },
@@ -379,6 +383,7 @@ export const useWatchPartyStore = create<WatchPartyState>((set, get) => ({
       await updateDoc(roomRef, { isLocked });
     } catch (err) {
       if (prevRoom) set({ activeRoom: prevRoom });
+      useToastStore.getState().addToast(i18n.t('watch_party_lock_failed'), 'error');
       console.warn('Firestore toggleLock error:', err);
     }
   },
@@ -391,7 +396,7 @@ export const useWatchPartyStore = create<WatchPartyState>((set, get) => ({
     const newMsg: Omit<WatchPartyMessage, 'id'> = {
       roomId,
       uid: user.uid,
-      userName: user.displayName || 'Anonim',
+      userName: user.displayName || i18n.t('watch_party_default_anonymous'),
       userAvatar: user.photoURL || user.displayName || 'Otaku',
       text: text.trim(),
       // Firestore SDK `undefined` alanı reddeder; alan yoksa hiç gönderme.
@@ -417,6 +422,7 @@ export const useWatchPartyStore = create<WatchPartyState>((set, get) => ({
       // Yazım reddedilirse (örn. misafir uid / kural) iyimser mesajı geri al;
       // "gönderilmiş" gibi görünmesin.
       set((st) => ({ messages: st.messages.filter((m) => m.id !== tempId) }));
+      useToastStore.getState().addToast(i18n.t('watch_party_message_failed'), 'error');
       console.warn('Could not post room message to Firestore:', err);
     }
   },
@@ -430,7 +436,7 @@ export const useWatchPartyStore = create<WatchPartyState>((set, get) => ({
       id: 'react-' + Date.now() + '-' + Math.random().toString(36).substring(2, 6),
       roomId,
       uid: user.uid,
-      userName: user.displayName || 'İzleyici',
+      userName: user.displayName || i18n.t('watch_party_default_viewer'),
       emoji: foundType.emoji,
       label: foundType.label,
       color: foundType.color,
@@ -450,6 +456,7 @@ export const useWatchPartyStore = create<WatchPartyState>((set, get) => ({
       });
     } catch (err) {
       set((st) => ({ reactions: st.reactions.filter((r) => r.id !== reactionPayload.id) }));
+      useToastStore.getState().addToast(i18n.t('watch_party_reaction_failed'), 'error');
       console.warn('Firestore reaction add error:', err);
     }
   },

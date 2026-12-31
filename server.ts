@@ -60,11 +60,12 @@ async function startServer() {
 
   // Canlı anime haber hattı — src/lib/rssIngest.ts ile paylaşılır (Vercel /api/refresh-news de aynı).
   // Eski sürümdeki hardcoded "küratörlü 2026 haberleri" kaldırıldı (uydurma tarihler).
+  // Makine-okunur sezon anahtarı (ör. "2026-winter"); istemci kendi diline çevirir.
   const seasonLabelServer = () => {
     const d = new Date();
     const m = d.getMonth();
-    const season = m <= 1 || m === 11 ? 'Kış' : m <= 4 ? 'İlkbahar' : m <= 7 ? 'Yaz' : 'Sonbahar';
-    return `${d.getFullYear()} ${season}`;
+    const season = m <= 1 || m === 11 ? 'winter' : m <= 4 ? 'spring' : m <= 7 ? 'summer' : 'fall';
+    return `${d.getFullYear()}-${season}`;
   };
 
   // Cron çağırır; canlı RSS'i çekip önbelleği tazeler (12 saatte bir).
@@ -80,7 +81,7 @@ async function startServer() {
     const result = await ingestAnimeNews(true);
     res.json({
       news: result.items,
-      source: result.stale ? 'Önbellek (bayat)' : 'Canlı RSS (ANN / Google News)',
+      source: result.stale ? 'cache_stale' : 'live_rss',
       isGrounded: !result.stale,
       stale: result.stale,
       fetchedAt: result.fetchedAt,
@@ -124,7 +125,7 @@ async function startServer() {
     const result = await ingestAnimeNews(forceRefresh);
     res.json({
       news: result.items,
-      source: result.stale ? 'Önbellek (bayat)' : 'Canlı RSS (ANN / Google News)',
+      source: result.stale ? 'cache_stale' : 'live_rss',
       isGrounded: !result.stale,
       stale: result.stale,
       cached: result.cached,
@@ -206,10 +207,10 @@ async function startServer() {
           if (!airingScheduleCache) {
             airingScheduleCache = { data: {}, timestamp: now };
           }
-          airingScheduleCache.data[day] = { items: transformed, source: "Jikan API v4", liveSync: true, stale: false, fetchedAt };
+          airingScheduleCache.data[day] = { items: transformed, source: "jikan", liveSync: true, stale: false, fetchedAt };
           airingScheduleCache.timestamp = now;
 
-          return res.json({ schedule: transformed, source: "Jikan API v4", liveSync: true, stale: false, fetchedAt, season });
+          return res.json({ schedule: transformed, source: "jikan", liveSync: true, stale: false, fetchedAt, season });
         }
       }
     } catch (_err) {
@@ -223,13 +224,13 @@ async function startServer() {
     }
     airingScheduleCache.data[day] = {
       items: [],
-      source: "Kaynak yok (çevrimdışı)",
+      source: "unavailable",
       liveSync: false,
       stale: true,
       fetchedAt,
     };
 
-    return res.json({ schedule: [], source: "Kaynak yok (çevrimdışı)", liveSync: false, stale: true, fetchedAt, season });
+    return res.json({ schedule: [], source: "unavailable", liveSync: false, stale: true, fetchedAt, season });
   });
 
   // 2. Automated Trending & Seasonal Anime Sync
@@ -367,7 +368,7 @@ async function startServer() {
 
     const urls = PUBLIC_SITEMAP_ROUTES.map(
       (route) =>
-        `  <url>\n    <loc>${host}${route.path}</loc>\n    <lastmod>${route.lastmod}</lastmod>\n    <changefreq>${route.changefreq}</changefreq>\n    <priority>${route.priority}</priority>\n${sitemapAlternateLines(route.path, host).join("\n")}\n  </url>`,
+        `  <url>\n    <loc>${host}${route.path}</loc>\n    <changefreq>${route.changefreq}</changefreq>\n    <priority>${route.priority}</priority>\n${sitemapAlternateLines(route.path, host).join("\n")}\n  </url>`,
     ).join("\n");
 
     res.header("Content-Type", "application/xml; charset=utf-8");

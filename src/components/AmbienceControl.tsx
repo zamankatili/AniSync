@@ -774,7 +774,7 @@ export const AmbienceControl: React.FC<AmbienceControlProps> = ({ variant = 'pop
         <div
           role="dialog"
           aria-label={t('ambience_title')}
-          className="absolute right-0 top-full z-[9999] mt-2 max-h-[calc(100dvh-2rem)] w-[21rem] max-w-[calc(100vw-1rem)] overflow-y-auto border-4 border-white bg-black p-3.5 shadow-2xl neo-shadow-white"
+          className="absolute right-0 top-full z-[70] mt-2 max-h-[calc(100dvh-2rem)] w-[21rem] max-w-[calc(100vw-1rem)] overflow-y-auto border-4 border-white bg-black p-3.5 shadow-2xl neo-shadow-white"
           style={{ borderColor: profile.palette.accent }}
         >
           {panel}

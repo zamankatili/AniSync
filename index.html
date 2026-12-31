@@ -35,12 +35,16 @@
     <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="/icons/icon-512.png" />
 
-    <!-- Canonical/OG URL are managed per route by SEOManager (react-helmet-async). -->
+    <!-- Canonical/OG URL per route are updated by SEOManager (react-helmet-async). -->
 
     <!-- OpenGraph Social Share Cards (Facebook, Discord, WhatsApp, LinkedIn) -->
+    <!-- Static fallback for crawlers without JS; self-hosted image, no hotlinking. -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="AniSync" />
-    <meta property="og:image" content="https://cdn.myanimelist.net/images/anime/1015/138006l.webp" />
+    <meta property="og:url" content="https://anisync-tau.vercel.app/" />
+    <meta property="og:title" content="AniSync — Anime, Manga, Novel &amp; Game Tracker, Watch Party &amp; Community" />
+    <meta property="og:description" content="Track anime, manga, novels and games, follow the airing calendar, join watch parties and discover new favorites." />
+    <meta property="og:image" content="https://anisync-tau.vercel.app/icons/icon-512.png" />
     <meta property="og:locale" content="en_US" />
     <meta property="og:locale:alternate" content="tr_TR" />
     <meta property="og:locale:alternate" content="ja_JP" />
@@ -48,7 +52,9 @@
 
     <!-- Twitter / X Cards -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:image" content="https://cdn.myanimelist.net/images/anime/1015/138006l.webp" />
+    <meta name="twitter:title" content="AniSync — Anime, Manga, Novel &amp; Game Tracker, Watch Party &amp; Community" />
+    <meta name="twitter:description" content="Track anime, manga, novels and games, follow the airing calendar, join watch parties and discover new favorites." />
+    <meta name="twitter:image" content="https://anisync-tau.vercel.app/icons/icon-512.png" />
     <!-- Dil alternatifleri: kök için statik (JS'siz crawler'lar), diğer rotalarda
          SEOManager/PageMeta üretir. `?lang=` parametresi i18n.ts
          `detection.lookupQuerystring: 'lang'` ile okunur. -->

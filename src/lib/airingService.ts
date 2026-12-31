@@ -1,7 +1,8 @@
 import { DayOfWeek } from '../types';
 import { AiringAnime, AIRING_SCHEDULE } from '../data/airingSchedule';
 import { apiUrl } from './apiBase';
-import { getAnimeSeason } from './season';
+import { getAnimeSeason, getAnimeSeasonLabel } from './season';
+import i18n from '../i18n';
 
 export interface ScheduleFetchResult {
   list: AiringAnime[];
@@ -304,7 +305,7 @@ async function fetchJikanDay(day: DayOfWeek): Promise<AiringAnime[] | null> {
         genres: (anime.genres || []).map((g: any) => g?.name).filter(Boolean),
         synopsis: anime.synopsis ? `${anime.synopsis.slice(0, 180)}…` : '',
         streamingOn: [],
-        seasonYear: getAnimeSeason().labelTR,
+        seasonYear: getAnimeSeasonLabel(i18n.language),
       } satisfies AiringAnime;
     });
   } catch {
@@ -341,11 +342,11 @@ async function fetchServerDay(day: DayOfWeek): Promise<{ list: AiringAnime[]; li
       genres: Array.isArray(item.genres) ? item.genres : [],
       synopsis: item.synopsis || '',
       streamingOn: [],
-      seasonYear: getAnimeSeason().labelTR,
+      seasonYear: getAnimeSeasonLabel(i18n.language),
     }));
 
     const live = Boolean(json?.liveSync) && !json?.stale;
-    return { list, live, source: json?.source || 'AniSync Senkronizasyon' };
+    return { list, live, source: i18n.t('schedule_source_server') };
   } catch {
     clearTimeout(timeout);
     return null;
@@ -357,7 +358,7 @@ const baseResult = (source: string, isLive: boolean, stale: boolean, fetchedAt?:
   isLive,
   stale,
   fetchedAt: fetchedAt || new Date().toISOString(),
-  seasonLabel: getAnimeSeason().labelTR,
+  seasonLabel: getAnimeSeasonLabel(i18n.language),
 });
 
 /**
@@ -387,7 +388,7 @@ export async function fetchScheduleWeek(): Promise<WeekScheduleResult> {
       if (any) {
         return {
           days,
-          ...baseResult('AniList (önbellek)', true, false, new Date(Date.now() - age).toISOString()),
+          ...baseResult(i18n.t('schedule_source_anilist_cache'), true, false, new Date(Date.now() - age).toISOString()),
           counts: Object.fromEntries(
             DAY_KEYS.map((day) => [day, days[day]?.length ?? 0]),
           ) as Partial<Record<DayOfWeek, number>>,
@@ -418,7 +419,7 @@ export async function fetchScheduleWeek(): Promise<WeekScheduleResult> {
       days[day] = fromAniList;
       writeDayCache(dateKey, fromAniList);
       liveCount += 1;
-      lastSource = 'AniList (canlı)';
+      lastSource = i18n.t('schedule_source_anilist_live');
       continue;
     }
 
@@ -435,7 +436,7 @@ export async function fetchScheduleWeek(): Promise<WeekScheduleResult> {
       days[day] = fromJikan;
       writeDayCache(dateKey, fromJikan);
       fallbackUsed = true;
-      lastSource = 'Jikan API v4 (canlı)';
+      lastSource = i18n.t('schedule_source_jikan_live');
     }
   }
 
@@ -457,7 +458,7 @@ export async function fetchScheduleWeek(): Promise<WeekScheduleResult> {
     }
     return {
       days: archive,
-      ...baseResult('Örnek veri (çevrimdışı — güncel sezon değil)', false, true),
+      ...baseResult(i18n.t('schedule_source_archive'), false, true),
       counts: Object.fromEntries(DAY_KEYS.map((day) => [day, archive[day]?.length ?? 0])) as Partial<
         Record<DayOfWeek, number>
       >,
@@ -466,7 +467,7 @@ export async function fetchScheduleWeek(): Promise<WeekScheduleResult> {
 
   return {
     days,
-    ...baseResult(lastSource || 'AniList (canlı)', !fallbackUsed, fallbackUsed),
+    ...baseResult(lastSource || i18n.t('schedule_source_anilist_live'), !fallbackUsed, fallbackUsed),
     counts: Object.fromEntries(DAY_KEYS.map((day) => [day, days[day]?.length ?? 0])) as Partial<
       Record<DayOfWeek, number>
     >,
@@ -483,7 +484,7 @@ export async function fetchLiveScheduleForDay(day: DayOfWeek): Promise<ScheduleF
       currentEpisode: undefined,
       airingAt: undefined,
     }));
-    return { ...baseResult('Örnek veri (çevrimdışı — güncel sezon değil)', false, true), list: archive };
+    return { ...baseResult(i18n.t('schedule_source_archive'), false, true), list: archive };
   }
   return { ...baseResult(week.source, week.isLive, week.stale, week.fetchedAt), list };
 }

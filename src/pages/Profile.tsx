@@ -581,7 +581,7 @@ export const Profile = () => {
           )}
         </div>
 
-        {/* Right Col - Favorites (Mock) */}
+        {/* Right Col - Favorites */}
         <div className="space-y-6">
           <div className="flex items-center justify-between mb-6 pb-4 border-b-4 border-white/20">
             <h2 className="text-2xl font-black text-white flex items-center gap-3 uppercase tracking-tighter">

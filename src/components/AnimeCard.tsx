@@ -1,6 +1,6 @@
 import React from 'react';
 import { Anime } from '../types';
-import { Star, Plus, Check } from 'lucide-react';
+import { Star, Plus, Minus, Check } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useWatchlist, useWatchlistActions } from '../hooks/useAppStoreSelectors';
 import { useToastStore } from '../store/useToastStore';
@@ -16,7 +16,7 @@ interface AnimeCardProps {
 
 export const AnimeCard: React.FC<AnimeCardProps> = ({ anime, compact = false }) => {
   const watchlist = useWatchlist();
-  const { addToWatchlist, incrementEpisode } = useWatchlistActions();
+  const { addToWatchlist, incrementEpisode, decrementEpisode } = useWatchlistActions();
   const { addToast } = useToastStore();
   const { t } = useAppTranslation();
   const navigate = useNavigate();
@@ -96,23 +96,44 @@ export const AnimeCard: React.FC<AnimeCardProps> = ({ anime, compact = false }) 
           )}
         </div>
 
-        {/* Add / +1 Button */}
-        <button 
-          onClick={handleAdd}
-          title={isWatching ? t('anime_card_title_increment') : inWatchlist ? t('anime_card_title_in_list') : t('anime_card_title_start_watching')}
-          className="absolute top-3 right-3 min-w-10 h-10 px-2 border-2 border-black flex items-center justify-center text-black bg-white font-black hover:bg-amber-400 transition-colors z-10 neo-shadow-white text-xs uppercase"
-        >
-          {isWatching ? (
-            <span className="flex items-center gap-0.5"><Plus size={14} strokeWidth={3} />1</span>
-          ) : inWatchlist ? (
-            <Check size={18} strokeWidth={3} />
-          ) : (
-            <Plus size={18} strokeWidth={3} />
+        {/* Add / −1 / +1 Buttons */}
+        <div className="absolute top-3 right-3 flex items-center gap-1.5 z-10">
+          {isWatching && (
+            <button
+              type="button"
+              onClick={async (e) => {
+                e.stopPropagation();
+                e.preventDefault();
+                await decrementEpisode(anime.mal_id);
+                addToast(t('episode_decrement_toast', { ep: Math.max(0, (watchItem?.episodesWatched || 0) - 1) }), 'info');
+              }}
+              disabled={(watchItem?.episodesWatched || 0) <= 0}
+              aria-label={t('episode_decrement_aria')}
+              title={t('episode_decrement_aria')}
+              className="min-w-11 h-11 px-2 border-2 border-black flex items-center justify-center text-black bg-white font-black hover:bg-amber-400 transition-colors neo-shadow-white disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <Minus size={16} strokeWidth={3} />
+            </button>
           )}
-        </button>
+          <button 
+            type="button"
+            onClick={handleAdd}
+            aria-label={isWatching ? t('anime_card_title_increment') : inWatchlist ? t('anime_card_title_in_list') : t('anime_card_title_start_watching')}
+            title={isWatching ? t('anime_card_title_increment') : inWatchlist ? t('anime_card_title_in_list') : t('anime_card_title_start_watching')}
+            className="min-w-11 h-11 px-2 border-2 border-black flex items-center justify-center text-black bg-white font-black hover:bg-amber-400 transition-colors neo-shadow-white text-xs uppercase"
+          >
+            {isWatching ? (
+              <span className="flex items-center gap-0.5"><Plus size={14} strokeWidth={3} />1</span>
+            ) : inWatchlist ? (
+              <Check size={18} strokeWidth={3} />
+            ) : (
+              <Plus size={18} strokeWidth={3} />
+            )}
+          </button>
+        </div>
 
         {/* Hover info for desktop - centered over image */}
-        <div className="absolute inset-0 flex flex-col items-center justify-center p-5 text-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-black/85 backdrop-blur-[2px] z-0 pointer-events-none">
+        <div className="absolute inset-0 flex flex-col items-center justify-center p-5 text-center opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-300 bg-black/85 backdrop-blur-[2px] z-0 pointer-events-none">
           <p lang="en" className="text-white text-xs font-bold leading-relaxed line-clamp-6 uppercase tracking-wide text-center">
             {anime.synopsis || t('anime_card_no_synopsis')}
           </p>

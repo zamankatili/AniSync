@@ -9,13 +9,12 @@ export const ThemeSwitcher: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
   const { currentTheme, isAutoMode, setTheme, toggleAutoMode } = useThemeStore();
   const { addToast } = useToastStore();
-  const { t, i18n } = useAppTranslation();
+  const { t } = useAppTranslation();
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const activeConfig = THEME_CONFIGS[currentTheme] || THEME_CONFIGS.noon;
-  const isTurkish = (i18n.language || 'tr').startsWith('tr');
-  const themeName = (cfg: (typeof THEME_CONFIGS)[TimeThemeId]) => (isTurkish ? cfg.nameTR : cfg.nameEN);
-  const themeDesc = (cfg: (typeof THEME_CONFIGS)[TimeThemeId]) => (isTurkish ? cfg.descriptionTR : cfg.descriptionEN);
+  const themeName = (cfg: (typeof THEME_CONFIGS)[TimeThemeId]) => t(`theme_${cfg.id}_name`);
+  const themeDesc = (cfg: (typeof THEME_CONFIGS)[TimeThemeId]) => t(`theme_${cfg.id}_desc`);
   const themeRange = (cfg: (typeof THEME_CONFIGS)[TimeThemeId]) =>
     cfg.id === 'light' ? t('theme_light_range') : cfg.timeRange;
 
@@ -40,7 +39,7 @@ export const ThemeSwitcher: React.FC = () => {
     const cfg = THEME_CONFIGS[themeKey];
     setTheme(themeKey);
     setIsOpen(false);
-    addToast(t('theme_selected_toast', { icon: cfg.icon, name: isTurkish ? cfg.nameTR : cfg.nameEN }), 'info');
+    addToast(t('theme_selected_toast', { icon: cfg.icon, name: themeName(cfg) }), 'info');
   };
 
   const handleToggleAuto = () => {
@@ -91,7 +90,7 @@ export const ThemeSwitcher: React.FC = () => {
       {/* Dropdown Menu */}
       {isOpen && (
         <div 
-          className="absolute top-full right-0 mt-2 w-80 max-w-[calc(100vw-1rem)] bg-black border-4 border-white neo-shadow-white p-3.5 z-[9999] flex flex-col gap-3 shadow-2xl"
+          className="absolute top-full right-0 mt-2 w-80 max-w-[calc(100vw-1rem)] bg-black border-4 border-white neo-shadow-white p-3.5 z-[70] flex flex-col gap-3 shadow-2xl"
           style={{ borderColor: activeConfig.accentColor }}
         >
           {/* Header */}

@@ -4,11 +4,7 @@ export type TimeThemeId = 'dawn' | 'noon' | 'twilight' | 'midnight' | 'light';
 
 export interface ThemeConfig {
   id: TimeThemeId;
-  nameTR: string;
-  nameEN: string;
   timeRange: string;
-  descriptionTR: string;
-  descriptionEN: string;
   accentColor: string; // Hex color
   secondaryColor: string;
   glowColor: string;
@@ -20,11 +16,7 @@ export interface ThemeConfig {
 export const THEME_CONFIGS: Record<TimeThemeId, ThemeConfig> = {
   dawn: {
     id: 'dawn',
-    nameTR: 'Tokyo Şafağı',
-    nameEN: 'Tokyo Dawn',
     timeRange: '06:00 - 11:59',
-    descriptionTR: 'Sıcak altın sarısı ve gün doğumu portakalı.',
-    descriptionEN: 'Warm golden yellow and sunrise orange.',
     accentColor: '#f59e0b',
     secondaryColor: '#ea580c',
     glowColor: 'rgba(245, 158, 11, 0.28)',
@@ -34,11 +26,7 @@ export const THEME_CONFIGS: Record<TimeThemeId, ThemeConfig> = {
   },
   noon: {
     id: 'noon',
-    nameTR: 'Akihabara Öğlesi',
-    nameEN: 'Akihabara Noon',
     timeRange: '12:00 - 17:59',
-    descriptionTR: 'Klasik Neo-Brutalist yüksek kontrast, kıpkırmızı enerji.',
-    descriptionEN: 'Classic neo-brutalist high contrast with crimson energy.',
     accentColor: '#e11d48',
     secondaryColor: '#ffffff',
     glowColor: 'rgba(225, 29, 72, 0.28)',
@@ -48,11 +36,7 @@ export const THEME_CONFIGS: Record<TimeThemeId, ThemeConfig> = {
   },
   twilight: {
     id: 'twilight',
-    nameTR: 'Shinjuku Alacakaranlık',
-    nameEN: 'Shinjuku Twilight',
     timeRange: '18:00 - 21:59',
-    descriptionTR: 'Neon gün batımı, fuşya ve lavanta moru vurgular.',
-    descriptionEN: 'Neon sunset with fuchsia and lavender accents.',
     accentColor: '#d946ef',
     secondaryColor: '#a855f7',
     glowColor: 'rgba(217, 70, 239, 0.32)',
@@ -62,11 +46,7 @@ export const THEME_CONFIGS: Record<TimeThemeId, ThemeConfig> = {
   },
   midnight: {
     id: 'midnight',
-    nameTR: 'Neo-Tokyo Gece',
-    nameEN: 'Neo-Tokyo Midnight',
     timeRange: '22:00 - 05:59',
-    descriptionTR: 'Cyberpunk gece, elektrik cyan ve neon yeşili zarafet.',
-    descriptionEN: 'Cyberpunk night with electric cyan and neon green.',
     accentColor: '#06b6d4',
     secondaryColor: '#10b981',
     glowColor: 'rgba(6, 182, 212, 0.30)',
@@ -76,11 +56,7 @@ export const THEME_CONFIGS: Record<TimeThemeId, ThemeConfig> = {
   },
   light: {
     id: 'light',
-    nameTR: 'Yüksek Kontrast Işık',
-    nameEN: 'High-Contrast Light',
-    timeRange: 'Aydınlık Mod',
-    descriptionTR: 'Beyaz zemin üzerine siyah yüksek kontrastlı aydınlık tema.',
-    descriptionEN: 'Bright theme with high-contrast black on white.',
+    timeRange: 'light',
     accentColor: '#000000',
     secondaryColor: '#ffffff',
     glowColor: 'rgba(0, 0, 0, 0.08)',

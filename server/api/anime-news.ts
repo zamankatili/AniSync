@@ -22,7 +22,7 @@ export default async function handler(req: any, res: any) {
     );
     res.status(200).json({
       news: result.items,
-      source: result.stale ? 'Önbellek (bayat)' : 'Canlı RSS (ANN / Google News)',
+      source: result.stale ? 'cache_stale' : 'live_rss',
       isGrounded: !result.stale,
       stale: result.stale,
       cached: result.cached,
@@ -32,7 +32,7 @@ export default async function handler(req: any, res: any) {
     res.setHeader('Cache-Control', 'no-store');
     res.status(502).json({
       news: [],
-      source: 'Haber akışı alınamadı',
+      source: 'unavailable',
       isGrounded: false,
       stale: true,
       fetchedAt: new Date().toISOString(),

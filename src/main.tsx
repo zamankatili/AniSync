@@ -26,7 +26,7 @@ const mount = () => {
             belirir — kabul edilebilir trade-off, bkz. design/03 raporu. */}
         <MotionConfig reducedMotion="user">
           {/* Tüm uygulamayı saran güvenlik ağı: Layout veya provider çökse bile beyaz ekran yerine hata kartı gösterir. */}
-          <AnimeErrorBoundary fallbackTitle="AniSync yüklenirken bir sorun oluştu">
+          <AnimeErrorBoundary fallbackTitle={i18n.t('error_boundary_fallback_title')}>
             <App />
           </AnimeErrorBoundary>
         </MotionConfig>

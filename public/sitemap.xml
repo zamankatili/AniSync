@@ -3,7 +3,6 @@
         xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://anisync-tau.vercel.app/</loc>
-    <lastmod>2026-11-13</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
     <xhtml:link rel="alternate" hreflang="tr" href="https://anisync-tau.vercel.app/?lang=tr" />
@@ -14,7 +13,6 @@
   </url>
   <url>
     <loc>https://anisync-tau.vercel.app/discover</loc>
-    <lastmod>2026-11-13</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
     <xhtml:link rel="alternate" hreflang="tr" href="https://anisync-tau.vercel.app/discover?lang=tr" />
@@ -25,7 +23,6 @@
   </url>
   <url>
     <loc>https://anisync-tau.vercel.app/calendar</loc>
-    <lastmod>2026-11-13</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="tr" href="https://anisync-tau.vercel.app/calendar?lang=tr" />
@@ -36,7 +33,6 @@
   </url>
   <url>
     <loc>https://anisync-tau.vercel.app/lists</loc>
-    <lastmod>2026-11-13</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="tr" href="https://anisync-tau.vercel.app/lists?lang=tr" />
@@ -47,7 +43,6 @@
   </url>
   <url>
     <loc>https://anisync-tau.vercel.app/challenge</loc>
-    <lastmod>2026-11-13</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="tr" href="https://anisync-tau.vercel.app/challenge?lang=tr" />
@@ -58,7 +53,6 @@
   </url>
   <url>
     <loc>https://anisync-tau.vercel.app/anime-life-sim</loc>
-    <lastmod>2026-11-13</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="tr" href="https://anisync-tau.vercel.app/anime-life-sim?lang=tr" />
@@ -69,7 +63,6 @@
   </url>
   <url>
     <loc>https://anisync-tau.vercel.app/arcade</loc>
-    <lastmod>2026-11-13</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
     <xhtml:link rel="alternate" hreflang="tr" href="https://anisync-tau.vercel.app/arcade?lang=tr" />
@@ -80,7 +73,6 @@
   </url>
   <url>
     <loc>https://anisync-tau.vercel.app/music-quiz</loc>
-    <lastmod>2026-11-13</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.7</priority>
     <xhtml:link rel="alternate" hreflang="tr" href="https://anisync-tau.vercel.app/music-quiz?lang=tr" />
@@ -91,7 +83,6 @@
   </url>
   <url>
     <loc>https://anisync-tau.vercel.app/voice-duel</loc>
-    <lastmod>2026-11-13</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
     <xhtml:link rel="alternate" hreflang="tr" href="https://anisync-tau.vercel.app/voice-duel?lang=tr" />
@@ -102,7 +93,6 @@
   </url>
   <url>
     <loc>https://anisync-tau.vercel.app/dle</loc>
-    <lastmod>2026-11-13</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.7</priority>
     <xhtml:link rel="alternate" hreflang="tr" href="https://anisync-tau.vercel.app/dle?lang=tr" />
@@ -113,7 +103,6 @@
   </url>
   <url>
     <loc>https://anisync-tau.vercel.app/lore</loc>
-    <lastmod>2026-11-14</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
     <xhtml:link rel="alternate" hreflang="tr" href="https://anisync-tau.vercel.app/lore?lang=tr" />
@@ -124,7 +113,6 @@
   </url>
   <url>
     <loc>https://anisync-tau.vercel.app/scenes</loc>
-    <lastmod>2026-11-14</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
     <xhtml:link rel="alternate" hreflang="tr" href="https://anisync-tau.vercel.app/scenes?lang=tr" />
@@ -135,7 +123,6 @@
   </url>
   <url>
     <loc>https://anisync-tau.vercel.app/text-adventure</loc>
-    <lastmod>2026-11-13</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
     <xhtml:link rel="alternate" hreflang="tr" href="https://anisync-tau.vercel.app/text-adventure?lang=tr" />
@@ -146,7 +133,6 @@
   </url>
   <url>
     <loc>https://anisync-tau.vercel.app/privacy</loc>
-    <lastmod>2026-11-13</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
     <xhtml:link rel="alternate" hreflang="tr" href="https://anisync-tau.vercel.app/privacy?lang=tr" />
@@ -157,7 +143,6 @@
   </url>
   <url>
     <loc>https://anisync-tau.vercel.app/terms</loc>
-    <lastmod>2026-11-13</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
     <xhtml:link rel="alternate" hreflang="tr" href="https://anisync-tau.vercel.app/terms?lang=tr" />
@@ -168,7 +153,6 @@
   </url>
   <url>
     <loc>https://anisync-tau.vercel.app/guidelines</loc>
-    <lastmod>2026-11-13</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
     <xhtml:link rel="alternate" hreflang="tr" href="https://anisync-tau.vercel.app/guidelines?lang=tr" />

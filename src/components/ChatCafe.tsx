@@ -218,7 +218,7 @@ export const ChatCafe: React.FC<ChatCafeProps> = ({ chat, onClose }) => {
           />
         </div>
 
-        <main className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <section aria-label={t('chat_rooms_title')} className="flex min-h-0 min-w-0 flex-1 flex-col">
           <ChatMessageList
             key={chat.activeRoomId}
             timeline={chat.timeline}
@@ -247,7 +247,7 @@ export const ChatCafe: React.FC<ChatCafeProps> = ({ chat, onClose }) => {
               disabledReason={chat.composerDisabledReason ?? undefined}
             />
           </div>
-        </main>
+        </section>
 
         <div className="hidden min-h-0 w-[300px] shrink-0 xl:flex">
           <ChatCafeSidebar myKarma={chat.myKarma} levelInfo={chat.levelInfo} />

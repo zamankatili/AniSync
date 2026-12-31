@@ -6,9 +6,18 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import { useToastStore } from '../store/useToastStore';
 import { cn, getSafeImageUrl } from '../lib/utils';
-import { fetchLiveNews, AnimeNewsItem } from '../lib/newsService';
+import { fetchLiveNews, AnimeNewsItem, type NewsSourceKind } from '../lib/newsService';
 import { useAppTranslation } from '../hooks/useAppTranslation';
 import { formatRelativeTime } from '../lib/relativeTime';
+
+const NEWS_SOURCE_LABEL_KEY: Record<NewsSourceKind, string> = {
+  live_rss: 'news_source_live_rss',
+  cache_stale: 'news_source_cache_stale',
+  local_cache: 'news_source_local_cache',
+  local_cache_stale: 'news_source_local_cache_stale',
+  jikan_schedule: 'news_source_jikan_live_schedule',
+  unavailable: 'news_source_unavailable',
+};
 
 export const AnimeNewsFeed: React.FC = () => {
   const { t, currentLang } = useAppTranslation();
@@ -17,8 +26,9 @@ export const AnimeNewsFeed: React.FC = () => {
   const [activeCategory, setActiveCategory] = useState<string>('ALL');
   const [searchFilter, setSearchFilter] = useState<string>('');
   const [lastUpdated, setLastUpdated] = useState<string>('');
-  const [sourceLabel, setSourceLabel] = useState<string>('');
+  const [sourceKind, setSourceKind] = useState<NewsSourceKind | null>(null);
   const [isStale, setIsStale] = useState<boolean>(false);
+  const sourceLabel = sourceKind ? t(NEWS_SOURCE_LABEL_KEY[sourceKind]) : '';
   const [savedNewsIds, setSavedNewsIds] = useState<Set<string | number>>(new Set());
   const { addToast } = useToastStore();
 
@@ -28,12 +38,12 @@ export const AnimeNewsFeed: React.FC = () => {
       const result = await fetchLiveNews(isManualRefresh);
       setNews(result.news);
       setIsStale(result.stale);
-      setSourceLabel(result.source);
+      setSourceKind(result.sourceKind);
       setLastUpdated(new Intl.DateTimeFormat(currentLang.slice(0, 2) || 'tr', {
         hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short',
       }).format(new Date(result.fetchedAt)));
       if (isManualRefresh) {
-        addToast(t('news_updated_toast', { source: result.source }), 'success');
+        addToast(t('news_updated_toast', { source: t(NEWS_SOURCE_LABEL_KEY[result.sourceKind]) }), 'success');
       }
     } catch (err) {
       console.warn('Anime news fetch failed:', err);
@@ -93,7 +103,7 @@ export const AnimeNewsFeed: React.FC = () => {
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-xl md:text-2xl font-black uppercase text-white tracking-tight">
-                {t('live_news_header')}
+                {sourceKind === 'jikan_schedule' || isStale ? t('news_header_cached') : t('live_news_header')}
               </h2>
               {sourceLabel && (
                 <span className="bg-cyan-500 text-black font-black text-[10px] px-2 py-0.5 border border-white uppercase flex items-center gap-1 neo-shadow-2-white">

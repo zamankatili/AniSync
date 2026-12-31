@@ -174,17 +174,21 @@ export const AnimeRadioPlayer: React.FC = () => {
               <div className="flex items-center justify-between border-t border-white/20 pt-2">
                 <div className="flex items-center gap-1.5">
                   <button
+                    type="button"
                     onClick={prevStation}
-                    className="p-2 bg-neutral-900 text-white hover:bg-neutral-800 border border-white/20 transition-colors cursor-pointer"
+                    className="flex min-h-[44px] min-w-[44px] items-center justify-center bg-neutral-900 text-white hover:bg-neutral-800 border border-white/20 transition-colors cursor-pointer"
                     title={t('anime_radio_title_prev')}
+                    aria-label={t('anime_radio_title_prev')}
                   >
                     <SkipBack size={14} />
                   </button>
 
                   <button
+                    type="button"
                     onClick={togglePlay}
-                    className="p-2.5 bg-rose-600 text-white hover:bg-white hover:text-black font-black border-2 border-white transition-colors cursor-pointer"
+                    className="flex min-h-[44px] min-w-[44px] items-center justify-center bg-rose-600 text-white hover:bg-white hover:text-black font-black border-2 border-white transition-colors cursor-pointer"
                     title={isPlaying ? t('anime_radio_title_pause') : t('anime_radio_title_play')}
+                    aria-label={isPlaying ? t('anime_radio_title_pause') : t('anime_radio_title_play')}
                   >
                     {isBuffering ? (
                       <Loader2 size={16} className="animate-spin" />
@@ -196,9 +200,11 @@ export const AnimeRadioPlayer: React.FC = () => {
                   </button>
 
                   <button
+                    type="button"
                     onClick={nextStation}
-                    className="p-2 bg-neutral-900 text-white hover:bg-neutral-800 border border-white/20 transition-colors cursor-pointer"
+                    className="flex min-h-[44px] min-w-[44px] items-center justify-center bg-neutral-900 text-white hover:bg-neutral-800 border border-white/20 transition-colors cursor-pointer"
                     title={t('anime_radio_title_next')}
+                    aria-label={t('anime_radio_title_next')}
                   >
                     <SkipForward size={14} />
                   </button>
@@ -281,9 +287,11 @@ export const AnimeRadioPlayer: React.FC = () => {
               )}
             </button>
 
-            <div
+            <button
+              type="button"
               onClick={() => setPlayerOpen(true)}
-              className="flex items-center gap-2 pl-1 cursor-pointer"
+              aria-label={t('anime_radio_pill_title')}
+              className="flex items-center gap-2 pl-1 cursor-pointer text-left"
             >
               <div className="flex flex-col">
                 <span className="text-[9px] font-black uppercase text-amber-400 flex items-center gap-1 leading-none">
@@ -300,7 +308,7 @@ export const AnimeRadioPlayer: React.FC = () => {
               )}
 
               <ChevronUp size={14} className="text-neutral-400 group-hover:text-white transition-colors" />
-            </div>
+            </button>
           </div>
         )}
       </div>

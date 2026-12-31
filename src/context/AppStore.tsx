@@ -1235,7 +1235,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         .then(() => {
           namedListsLastSyncedRef.current = JSON.stringify(payload);
         })
-        .catch(err => console.warn('Could not sync namedLists to Firestore:', err));
+        .catch(err => {
+          useToastStore.getState().addToast(i18n.t('named_lists_sync_failed'), 'error');
+          console.warn('Could not sync namedLists to Firestore:', err);
+        });
     }, 700);
 
     return () => {
@@ -1312,7 +1315,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         .then(() => {
           retentionLastSyncedRef.current = payloadSerialized;
         })
-        .catch((err) => console.warn('Could not sync retention to Firestore:', err));
+        .catch((err) => {
+          useToastStore.getState().addToast(i18n.t('retention_sync_failed'), 'error');
+          console.warn('Could not sync retention to Firestore:', err);
+        });
     }, 700);
 
     return () => {
@@ -1435,6 +1441,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
 
     try {
+      const statusLabelKey = ({
+        watching: 'recent_activity_watching',
+        completed: 'recent_activity_completed',
+        on_hold: 'recent_activity_on_hold',
+        dropped: 'recent_activity_dropped',
+        plan_to_watch: 'recent_activity_plan_to_watch',
+      } as const)[status];
       await addDoc(collection(db, 'recentActivities'), {
         userId: currentUser.uid,
         userName: currentUser.displayName || userProfile.name || userProfile.handle || 'Otaku',
@@ -1445,7 +1458,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         animeImage: anime.images?.webp?.large_image_url || anime.images?.webp?.image_url || anime.images?.jpg?.image_url || '',
         actionType: 'added_to_watchlist',
         status,
-        listName: status === 'watching' ? 'İzleniyor' : status === 'completed' ? 'Tamamlandı' : status === 'plan_to_watch' ? 'İzlenecekler' : status === 'on_hold' ? 'Beklemede' : 'Bırakılanlar',
+        listName: i18n.t(statusLabelKey),
         score: anime.score ?? null,
         genres: anime.genres?.map(g => g.name) || [],
         episodes: anime.episodes ?? null,
@@ -1506,7 +1519,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           animeImage: item.anime.images?.webp?.large_image_url || item.anime.images?.webp?.image_url || '',
           actionType: 'status_changed',
           status: 'completed',
-          listName: 'Tamamlandı',
+          listName: i18n.t('recent_activity_completed'),
           score: item.userScore || item.anime.score || null,
           genres: item.anime.genres?.map(g => g.name) || [],
           episodes: totalEp,
@@ -1578,11 +1591,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         userAvatarSeed: userProfile.avatarSeed || 'Me',
         userAvatar: currentUser.photoURL || null,
         animeId: items[0].anime.mal_id,
-        animeTitle: `${items.length} Anime İçe Aktarıldı`,
+        animeTitle: i18n.t('recent_activity_imported_title', { count: items.length }),
         animeImage: items[0].anime.images?.webp?.image_url || '',
         actionType: 'added_to_watchlist',
         status: 'watching',
-        listName: 'İçe Aktarma',
+        listName: i18n.t('recent_activity_imported_list'),
         score: null,
         genres: ['Import', 'MAL/AniList'],
         episodes: items.length,
